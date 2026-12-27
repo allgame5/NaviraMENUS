@@ -10,8 +10,8 @@ public final class SceneRenderer {
 	private static final int FIRE_FRAMES = 8;
 	private static final long FIRE_FRAME_MILLIS = 120;
 
-	private static final int FLAKES = 70;
-	private static final int SPARKS = 10;
+	private static final int FLAKES = 34;
+	private static final int SPARKS = 6;
 
 	private SceneRenderer() {
 	}
@@ -60,7 +60,7 @@ public final class SceneRenderer {
 			float sway = 0.012F * (float) Math.sin(seconds * (0.4F + random(i, 8)) + i);
 			int x = (int) (fraction(random(i, 9) + sway) * width);
 			int y = (int) (fall * (height + 4)) - 2;
-			gfx.fill(x, y, x + 1, y + 1, argb(0.12F + 0.5F * depth, 0xEEF2FA));
+			gfx.fill(x, y, x + 1, y + 1, argb(0.10F + 0.32F * depth, 0xEEF2FA));
 		}
 	}
 

@@ -52,10 +52,10 @@ import -window root "$bild"
 # Danach typische Untermenüs öffnen: Optionen, Musik-Regler und „Neue Welt“ mit Tabs.
 foto() { import -window root "vorschau-$mc-$1.png"; }
 klick() { xdotool mousemove "$1" "$2" sleep 1 click 1 sleep 5; }
-klick 234 510 && foto optionen
+klick 234 483 && foto optionen
 klick 874 289 && foto musik
 xdotool key Escape sleep 3 key Escape sleep 4
-klick 400 250 && foto welt
+klick 400 282 && foto welt
 
 # Kleine Vorschaubilder auch ins Protokoll, als Base64-JPEG.
 for datei in "$bild" "vorschau-$mc-optionen.png" "vorschau-$mc-musik.png" "vorschau-$mc-welt.png"; do
@@ -73,9 +73,9 @@ abweichung() {
 }
 hintergrund=$(abweichung 280x60+580+8)
 frei=$(abweichung 50x40+738+300)
-knopf=$(abweichung 300x100+300+195)
-logo=$(abweichung 330x80+80+60)
-figur=$(abweichung 70x250+919+170)
+knopf=$(abweichung 300x60+300+252)
+logo=$(abweichung 330x90+80+85)
+figur=$(abweichung 70x250+910+170)
 echo "::notice title=Messung $mc::Hintergrund $hintergrund, frei neben dem Menü $frei (klein = richtig) | Knöpfe $knopf, Navira-Logo $logo, Figur $figur (groß = vorhanden)"
 
 grep -i "naviramenus" client.log | grep -iE "warn|error" | head -n 5 | while read -r zeile; do

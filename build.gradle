@@ -57,7 +57,12 @@ jar { exclude 'assets/**' }
 
 // Startet eine fertige Mod-Datei wie im echten Launcher: gradlew fertigTest -Pmc=1.21.4 -Pjar=Pfad.jar
 if (project.hasProperty('jar')) {
-	dependencies { productionRuntimeMods("net.fabricmc.fabric-api:fabric-api:${target.fabric_api}") { transitive = false } }
+	repositories { maven { url = 'https://maven.terraformersmc.com/' } }
+	dependencies {
+		productionRuntimeMods("net.fabricmc.fabric-api:fabric-api:${target.fabric_api}") { transitive = false }
+		// Weitere Mods, mit denen das Zusammenspiel geprüft wird.
+		(target.test_mods ?: []).each { mod -> productionRuntimeMods(mod) { transitive = false } }
+	}
 	tasks.register('fertigTest', net.fabricmc.loom.task.prod.ClientProductionRunTask) {
 		mods.setFrom(file(project.property('jar')), configurations.productionRuntimeMods)
 		useXVFB = false

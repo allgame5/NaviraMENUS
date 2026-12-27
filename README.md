@@ -10,8 +10,8 @@ Fabric-Mod, die das Hauptmenü und alle weiteren Menüs von Minecraft in den Sti
 ## Was sich ändert
 
 - Hintergrund „Lagerfeuer im Schnee“ mit bewegten Flammen, Funken und Schnee, auch hinter Optionen, Weltauswahl und Mehrspieler
-- eigene Startseite: große Kacheln für Einzelspieler, Mehrspieler und Realms, eine Leiste für kleine Knöpfe (auch von anderen Mods), rechts dein drehbarer Skin auf einer leuchtenden Bühne
-- runde Glas-Knöpfe, blaue Auswahl, Regler mit blauem Füllstand, passende Textfelder, Tabs, Häkchen und Scrollbalken in allen Menüs
+- eigene Startseite: Navira-Logo, blauer Hauptknopf, Pillen-Knöpfe wie auf der Website, kleine Knöpfe (auch von anderen Mods) in einer Reihe, rechts dein drehbarer Skin
+- runde Glas-Knöpfe, blaue Auswahl, Regler als feine Linie mit rundem Griff, passende Textfelder, Tabs, Häkchen und Scrollbalken in allen Menüs
 - glatte Schrift Manrope im ganzen Spiel; Zeichen, die sie nicht hat, bleiben in der Minecraft-Schrift
 
 ## Automatischer Build

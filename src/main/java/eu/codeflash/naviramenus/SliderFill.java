@@ -2,23 +2,35 @@ package eu.codeflash.naviramenus;
 
 import net.minecraft.client.gui.components.AbstractWidget;
 
-/** Blauer Füllstand hinter jedem Schieberegler. */
+/** Schieberegler als feine Linie mit rundem Griff. Die Griffe von Minecraft sind dafür unsichtbar. */
 public final class SliderFill {
 	private static final int TEXTURE_WIDTH = 400;
+	private static final int MARGIN = 9;
 
 	private SliderFill() {
 	}
 
 	public static void paint(Gfx gfx, AbstractWidget slider, double value) {
-		int width = slider.getWidth() - 2;
+		int width = slider.getWidth() - 2 * MARGIN;
 
-		// Die Textur ist genau für die übliche Höhe von 20 gezeichnet.
-		if (slider.getHeight() != 20 || width > TEXTURE_WIDTH || width < 20) {
+		if (width <= 0) {
 			return;
 		}
 
 		double clamped = Math.max(0D, Math.min(1D, value));
-		int visible = clamped >= 1D ? width : (int) Math.round(3 + clamped * (width - 6));
-		gfx.bar(Gfx.Image.SLIDER_FILL, slider.getX() + 1, slider.getY() + 1, width, 18, visible, TEXTURE_WIDTH);
+		int filled = (int) Math.round(clamped * width);
+		int x = slider.getX() + MARGIN;
+		int y = slider.getY() + slider.getHeight() - 5;
+
+		if (width <= TEXTURE_WIDTH) {
+			gfx.bar(Gfx.Image.SLIDER_TRACK, x, y, width, 2, width, TEXTURE_WIDTH);
+			gfx.bar(Gfx.Image.SLIDER_FILL, x, y, width, 2, filled, TEXTURE_WIDTH);
+		} else {
+			gfx.fill(x, y, x + width, y + 2, 0x28FFFFFF);
+			gfx.fill(x, y, x + filled, y + 2, 0xFF5B93FF);
+		}
+
+		int size = slider.isHovered() || slider.isFocused() ? 6 : 4;
+		gfx.image(Gfx.Image.SLIDER_KNOB, x + filled - size / 2, y + 1 - size / 2, size, size);
 	}
 }
