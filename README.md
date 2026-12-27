@@ -31,3 +31,9 @@ Jeder Push startet **Actions → Mod bauen**: alle Versionen bauen, in eine Jar 
 - Die kleinen Realms-Hinweissymbole und der gelbe Splash-Text im Hauptmenü sind ausgeblendet.
 - In sehr kleinen Fenstern bleibt das Menü mittig und ohne Figur.
 - Rubik steht unter der SIL Open Font License (`font-license.txt`).
+
+## Lizenz
+
+**All Rights Reserved** – Copyright © 2026 allgame5 (Navira)
+
+Du darfst die Mod aus offiziellen Quellen laden und privat spielen. Kopieren, verändern, erneut hochladen oder Teile daraus verwenden geht nur mit schriftlicher Erlaubnis. Es gilt der Text in [LICENSE](LICENSE). Fremde Bestandteile behalten ihre eigenen Lizenzen.
