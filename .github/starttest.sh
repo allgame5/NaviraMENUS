@@ -7,7 +7,8 @@ mc="$1"
 jar="$(realpath "$2")"
 bild="vorschau-$mc.png"
 mkdir -p run
-printf 'onboardAccessibility:false\nskipMultiplayerWarning:true\nnarrator:0\n' > run/options.txt
+# Ohne Grafikkarte läuft OpenGL auf dem Testrechner zuverlässiger als Vulkan (ab 26.x wählbar).
+printf 'version:999999\npreferredGraphicsBackend:"opengl"\nonboardAccessibility:false\nskipMultiplayerWarning:true\nnarrator:0\n' > run/options.txt
 
 Xvfb :99 -screen 0 1280x720x24 &
 export DISPLAY=:99 LIBGL_ALWAYS_SOFTWARE=1 SDL_AUDIODRIVER=dummy ALSOFT_DRIVERS=null
@@ -26,7 +27,7 @@ ende() {
   exit 1
 }
 
-for _ in $(seq 1 160); do
+for _ in $(seq 1 110); do
   sleep 5
   if ! kill -0 "$client" 2>/dev/null; then
     # Ein Maven-Server hat nicht geantwortet: noch einmal versuchen.
@@ -61,7 +62,7 @@ abweichung() {
   compare -metric RMSE a.png b.png null: 2>&1 | sed -E 's/.*\(([0-9.e-]+)\).*/\1/'
 }
 hintergrund=$(abweichung 300x70+600+10)
-frei=$(abweichung 60x40+780+300)
+frei=$(abweichung 60x40+735+300)
 knopf=$(abweichung 200x40+120+334)
 logo=$(abweichung 440x90+115+155)
 figur=$(abweichung 70x250+977+250)
@@ -75,6 +76,7 @@ grep -iE "warn|error" client.log | grep -iE "nine|scaling|font|manrope|mcmeta|sp
 done
 
 if awk "BEGIN{exit !($hintergrund > 0.12 || $logo < 0.05 || $figur < 0.03)}"; then
+  tail -n 80 client.log
   echo "::error title=Minecraft $mc::Das Navira-Hauptmenü ist nicht zu sehen."
   exit 1
 fi

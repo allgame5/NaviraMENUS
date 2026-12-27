@@ -61,6 +61,7 @@ if (project.hasProperty('jar')) {
 	tasks.register('fertigTest', net.fabricmc.loom.task.prod.ClientProductionRunTask) {
 		mods.setFrom(file(project.property('jar')), configurations.productionRuntimeMods)
 		useXVFB = false
+		jvmArgs.add('-Drenderpearl.vulkan.allowcpudevice=true')
 		programArgs.addAll('--width', '1280', '--height', '720', '--username', 'Navira')
 	}
 }
