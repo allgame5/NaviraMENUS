@@ -33,8 +33,16 @@ jobs:
         with:
           distribution: microsoft
           java-version: '25'
-      - run: chmod +x ./gradlew
-      - run: ./gradlew build -Pmc=${{ matrix.mc }} --stacktrace
+          cache: gradle
+      # Maven-Server antworten manchmal kurz nicht, deshalb bis zu drei Versuche.
+      - run: |
+          chmod +x ./gradlew
+          ./gradlew build -Pmc=${{ matrix.mc }} && exit 0
+          for pause in 45 90; do
+            sleep $pause
+            ./gradlew build -Pmc=${{ matrix.mc }} --refresh-dependencies --stacktrace && exit 0
+          done
+          exit 1
       - uses: actions/upload-artifact@v7
         with:
           name: teil-${{ matrix.mc }}
@@ -74,6 +82,7 @@ jobs:
         with:
           distribution: microsoft
           java-version: '25'
+          cache: gradle
       - uses: actions/download-artifact@v7
         with:
           name: NaviraMenus

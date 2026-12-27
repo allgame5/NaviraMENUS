@@ -13,8 +13,12 @@ Xvfb :99 -screen 0 1280x720x24 &
 export DISPLAY=:99 LIBGL_ALWAYS_SOFTWARE=1 SDL_AUDIODRIVER=dummy ALSOFT_DRIVERS=null
 sleep 2
 
-./gradlew fertigTest -Pmc="$mc" -Pjar="$jar" > client.log 2>&1 &
-client=$!
+starten() {
+  ./gradlew fertigTest -Pmc="$mc" -Pjar="$jar" "$@" > client.log 2>&1 &
+  client=$!
+}
+starten
+versuche=1
 
 ende() {
   tail -n 60 client.log
@@ -22,9 +26,18 @@ ende() {
   exit 1
 }
 
-for _ in $(seq 1 100); do
+for _ in $(seq 1 160); do
   sleep 5
-  kill -0 "$client" 2>/dev/null || ende "Beim Start beendet."
+  if ! kill -0 "$client" 2>/dev/null; then
+    # Ein Maven-Server hat nicht geantwortet: noch einmal versuchen.
+    if [ "$versuche" -lt 3 ] && grep -qE "Could not (resolve|download|GET|HEAD)|Failed to download" client.log; then
+      versuche=$((versuche + 1))
+      sleep 45
+      starten --refresh-dependencies
+      continue
+    fi
+    ende "Beim Start beendet."
+  fi
   if grep -q "gui.png-atlas" client.log; then
     sleep 30
     break
