@@ -9,15 +9,29 @@ on:
 permissions:
   contents: read
 
+# Ein neuer Push beendet den alten Lauf desselben Zweigs, das spart Actions-Minuten.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   versionen:
     runs-on: ubuntu-24.04
     outputs:
       liste: ${{ steps.lesen.outputs.liste }}
+      test: ${{ steps.lesen.outputs.test }}
     steps:
       - uses: actions/checkout@v6
+      # Auf main wird jede Version gestartet, auf anderen Zweigen nur die älteste und 26.2.
       - id: lesen
-        run: echo "liste=$(jq -c 'keys_unsorted' targets.json)" >> "$GITHUB_OUTPUT"
+        run: |
+          alle=$(jq -c 'keys_unsorted' targets.json)
+          echo "liste=$alle" >> "$GITHUB_OUTPUT"
+          if [ "$GITHUB_REF" = refs/heads/main ]; then
+            echo "test=$alle" >> "$GITHUB_OUTPUT"
+          else
+            echo 'test=["1.21.1","26.2"]' >> "$GITHUB_OUTPUT"
+          fi
 
   jar:
     name: Bauen ${{ matrix.mc }}
@@ -75,7 +89,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        mc: ${{ fromJson(needs.versionen.outputs.liste) }}
+        mc: ${{ fromJson(needs.versionen.outputs.test) }}
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-java@v5

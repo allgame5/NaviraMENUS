@@ -105,13 +105,22 @@ xdotool key e sleep 4
 foto kreativ
 xdotool key Escape sleep 2 key Escape sleep 3
 foto pause
+# Navira-Einstellungen: Hotbar und Fenster abschalten, übernehmen, danach das Bild ohne beides.
+klick 1856 64
+foto einstellungen
+klick 1200 476
+klick 1200 572
+klick 1200 764
+sleep 25
+xdotool key Escape sleep 3 key e sleep 4
+foto vanilla
 
 # Kleine Vorschaubilder auch ins Protokoll, als Base64-JPEG.
 for datei in "$bild" "vorschau-$mc-optionen.png" "vorschau-$mc-musik.png" "vorschau-$mc-welt.png"; do
   [ -f "$datei" ] || continue
   echo "VORSCHAU $(convert "$datei" -quality 82 jpg:- | base64 -w 0)"
 done
-for datei in cheats start hud inventar rezeptbuch kreativ pause; do
+for datei in cheats start hud inventar rezeptbuch kreativ pause einstellungen vanilla; do
   echo "SPIELBILD $datei $(convert "vorschau-$mc-$datei.png" -quality 80 jpg:- | base64 -w 0)"
 done
 for datei in vorschau-"$mc"-block-*.png; do

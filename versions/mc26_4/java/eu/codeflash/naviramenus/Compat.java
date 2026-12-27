@@ -10,6 +10,7 @@ import net.minecraft.client.gui.components.PlayerSkinWidget;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import net.minecraft.sounds.SoundEvent;
 
 /** Alles, was in Minecraft 26.4 – 26.4.1 anders heißt als in anderen Versionen. */
 public final class Compat {
@@ -23,6 +24,19 @@ public final class Compat {
 	/** Der gerade offene Bildschirm oder {@code null}. */
 	public static Screen screen(Minecraft client) {
 		return client.gui.screen();
+	}
+
+	public static void open(java.util.function.UnaryOperator<Screen> next) {
+		Minecraft client = Minecraft.getInstance();
+		client.gui.setScreen(next.apply(screen(client)));
+	}
+
+	public static Identifier id(String path) {
+		return Identifier.fromNamespaceAndPath("naviramenus", path);
+	}
+
+	public static SoundEvent sound(String name) {
+		return SoundEvent.createVariableRangeEvent(id(name));
 	}
 
 	/** Vanillas eigene, mit der Maus drehbare Skin-Vorschau. */

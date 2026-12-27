@@ -13,13 +13,17 @@ Fabric-Mod, die das Hauptmenü und alle weiteren Menüs von Minecraft in den Sti
 - eigene Startseite: Navira-Logo, blauer Hauptknopf, leicht abgerundete Glas-Knöpfe, kleine Knöpfe (auch von anderen Mods) in einer Reihe, rechts dein drehbarer Skin
 - leicht abgerundete Glas-Knöpfe, Regler mit blauer Füllung und schmalem Griff, passende Textfelder, Tabs, Häkchen und Scrollbalken in allen Menüs
 - glatte Schrift Rubik im ganzen Spiel; Zeichen, die sie nicht hat, bleiben in der Minecraft-Schrift
-
 - im Spiel: neue Hotbar, plastische 3D-Herzen, -Keulen, -Rüstung und -Luftblasen, XP-Leiste, Bossleisten und Fadenkreuz
 - Inventar, Kreativmenü, Rezeptbuch, Truhen, Werkbank, Öfen und alle anderen Vanilla-Fenster als dunkles Glas (Fenster anderer Mods bleiben, wie sie sind)
 
+- Klänge für Knöpfe und Meldungen
+- Einstellungen über den Paletten-Knopf auf der Startseite und oben rechts im Pausemenü: Schnee, Figur, Klänge, Hotbar, Fenster und Schrift einzeln abschaltbar
+
+Items und Blöcke bleiben unverändert.
+
 ## Automatischer Build
 
-Jeder Push startet **Actions → Mod bauen**: alle Versionen bauen, in eine Jar packen, die Jar in jeder Version wirklich starten und danach das Release aktualisieren.
+Jeder Push startet **Actions → Mod bauen**: alle Versionen bauen und in eine Jar packen. Auf `main` startet die Jar danach in jeder Version, erst dann wird das Release aktualisiert. Andere Zweige testen nur 1.21.1 und 26.2, um Actions-Minuten zu sparen.
 
 - `src/main` – gemeinsamer Code, Texturen, Schrift und Übersetzungen
 - `versions/<ära>` – nur das, was in dieser Minecraft-Version anders heißt
@@ -30,4 +34,6 @@ Jeder Push startet **Actions → Mod bauen**: alle Versionen bauen, in eine Jar 
 
 - Die kleinen Realms-Hinweissymbole und der gelbe Splash-Text im Hauptmenü sind ausgeblendet.
 - In sehr kleinen Fenstern bleibt das Menü mittig und ohne Figur.
-- Rubik steht unter der SIL Open Font License (`font-license.txt`).
+- Schrift: Rubik, SIL Open Font License (`font-license.txt`)
+- Symbole: überwiegend [Lucide](https://lucide.dev), ISC und MIT (`lucide-license.txt`)
+- Klänge: [Kenney](https://kenney.nl/assets/interface-sounds), CC0 (`kenney-license.txt`)

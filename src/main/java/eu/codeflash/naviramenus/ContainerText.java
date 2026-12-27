@@ -30,7 +30,8 @@ public final class ContainerText {
 	}
 
 	private static boolean inOwnContainer() {
-		return Compat.screen(Minecraft.getInstance()) instanceof AbstractContainerScreen<?> screen
+		return Pack.WINDOWS.active()
+				&& Compat.screen(Minecraft.getInstance()) instanceof AbstractContainerScreen<?> screen
 				&& screen.getClass().getName().startsWith("net.minecraft.");
 	}
 }

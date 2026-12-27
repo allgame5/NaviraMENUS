@@ -43,7 +43,7 @@ public interface Gfx {
 	}
 
 	enum Image {
-		BACKGROUND, FIRE, LOGO, HERO, TILE, SHADOW, SLIDER_BASE, SLIDER_FILL, SLIDER_KNOB, ICONS;
+		BACKGROUND, FIRE, LOGO, HERO, TILE, SHADOW, SLIDER_BASE, SLIDER_FILL, SLIDER_KNOB, ICONS, SMALL, ROW, SWITCH, PANEL;
 
 		public final String path = "textures/gui/" + name().toLowerCase(java.util.Locale.ROOT) + ".png";
 	}

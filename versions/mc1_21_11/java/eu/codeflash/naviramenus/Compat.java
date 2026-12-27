@@ -10,6 +10,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import net.minecraft.sounds.SoundEvent;
 
 /** Alles, was in Minecraft 1.21.11 anders heißt als in anderen Versionen. */
 public final class Compat {
@@ -23,6 +24,19 @@ public final class Compat {
 	/** Der gerade offene Bildschirm oder {@code null}. */
 	public static Screen screen(Minecraft client) {
 		return client.screen;
+	}
+
+	public static void open(java.util.function.UnaryOperator<Screen> next) {
+		Minecraft client = Minecraft.getInstance();
+		client.setScreen(next.apply(screen(client)));
+	}
+
+	public static Identifier id(String path) {
+		return Identifier.fromNamespaceAndPath("naviramenus", path);
+	}
+
+	public static SoundEvent sound(String name) {
+		return SoundEvent.createVariableRangeEvent(id(name));
 	}
 
 	/** Vanillas eigene, mit der Maus drehbare Skin-Vorschau. */

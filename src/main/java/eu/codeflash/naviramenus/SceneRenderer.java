@@ -25,8 +25,11 @@ public final class SceneRenderer {
 
 		gfx.image(Gfx.Image.BACKGROUND, view.left(), view.top(), view.width(), view.height());
 		paintFire(gfx, view, (int) Math.floorMod(millis / FIRE_FRAME_MILLIS, (long) FIRE_FRAMES));
-		paintSparks(gfx, view, seconds);
-		paintSnow(gfx, width, height, seconds);
+
+		if (Settings.PARTICLES.on()) {
+			paintSparks(gfx, view, seconds);
+			paintSnow(gfx, width, height, seconds);
+		}
 
 		if (screen instanceof TitleView title) {
 			title.naviramenus$paintTitle(gfx);

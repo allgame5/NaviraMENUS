@@ -48,6 +48,7 @@ public final class TitleLayout {
 	private final Minecraft client = Minecraft.getInstance();
 	private final List<AbstractWidget> own = new ArrayList<>();
 	private final Map<AbstractWidget, Tile> tiles = new IdentityHashMap<>();
+	private final AbstractWidget settings;
 	private AbstractWidget player;
 	private int logoY;
 
@@ -55,7 +56,10 @@ public final class TitleLayout {
 		this.screen = screen;
 		current = this;
 
-		if (screen.width >= MIN_WIDTH && screen.height >= 200) {
+		this.settings = Painted.settingsButton(0, 0);
+		this.own.add(this.settings);
+
+		if (Settings.PLAYER.on() && screen.width >= MIN_WIDTH && screen.height >= 200) {
 			int height = playerHeight();
 			this.player = Compat.playerWidget(this.client, Math.round(height * 0.66F), height);
 			this.own.add(this.player);
@@ -112,7 +116,7 @@ public final class TitleLayout {
 				+ (multiplayer == null && realms == null ? 0 : TILE_HEIGHT + GAP)
 				+ others.size() * (20 + 3)
 				+ (options == null && quit == null ? 0 : TILE_HEIGHT + GAP)
-				+ (icons.isEmpty() ? 0 : 24);
+				+ 24;
 		int x = left();
 		int y = Math.max(4, (this.screen.height - 10 - content) / 2);
 		this.logoY = y;
@@ -145,6 +149,9 @@ public final class TitleLayout {
 			icons.get(i).setY(y);
 		}
 
+		this.settings.setX(x + 24 * icons.size());
+		this.settings.setY(y);
+
 		if (this.player != null) {
 			int top = playerTop();
 			this.player.setX(playerX() - this.player.getWidth() / 2);
@@ -167,6 +174,10 @@ public final class TitleLayout {
 
 	/** Zeichnet einen Knopf als Kachel. {@code false}: kein Knopf der Startseite, Minecraft zeichnet ihn selbst. */
 	public static boolean paintTile(Object button, Gfx gfx) {
+		if (Painted.paint(button, gfx)) {
+			return true;
+		}
+
 		if (current == null || !(button instanceof AbstractWidget widget)) {
 			return false;
 		}
@@ -203,7 +214,7 @@ public final class TitleLayout {
 		int textWidth = Math.max(1, this.client.font.width(text));
 		float fitted = Math.min(scale, (float) (width - 20 - iconSize - gap) / textWidth);
 		float start = x + (width - iconSize - gap - textWidth * fitted) / 2F;
-		gfx.image(Gfx.Image.ICONS, Math.round(start), y + (height - iconSize) / 2, iconSize * icon, 0F, iconSize, iconSize, iconSize * 5, iconSize);
+		Painted.icon(gfx, icon, Math.round(start), y + (height - iconSize) / 2, iconSize);
 		gfx.text(text, Math.round(start) + iconSize + gap, Math.round(y + height / 2F - 4F * fitted), fitted, argb);
 	}
 

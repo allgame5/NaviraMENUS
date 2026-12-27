@@ -46,10 +46,11 @@ metadata = {
 output.parent.mkdir(parents=True, exist_ok=True)
 with zipfile.ZipFile(output, "w", zipfile.ZIP_DEFLATED) as out:
     out.writestr("fabric.mod.json", json.dumps(metadata, ensure_ascii=False, indent=2))
-    assets = root / "src/main/resources/assets"
-    for file in sorted(assets.rglob("*")):
-        if file.is_file():
-            out.write(file, Path("assets") / file.relative_to(assets))
+    resources = root / "src/main/resources"
+    for folder in ("assets", "resourcepacks"):
+        for file in sorted((resources / folder).rglob("*")):
+            if file.is_file():
+                out.write(file, file.relative_to(resources))
     for jar in jars.values():
         out.write(jar, f"META-INF/jars/{jar.name}", zipfile.ZIP_STORED)
 print(f"{output} mit {len(jars)} Versionen, {output.stat().st_size / 1e6:.1f} MB")
