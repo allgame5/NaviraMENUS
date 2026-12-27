@@ -19,7 +19,7 @@ apply plugin: obfuscated ? 'net.fabricmc.fabric-loom-remap' : 'net.fabricmc.fabr
 
 group = 'eu.codeflash'
 version = "${mod_version}+mc${mcVersion}"
-base { archivesName = 'wintercamp' }
+base { archivesName = 'naviramenus' }
 
 // Gemeinsamer Code in src/main, versionsabhängiger Code in versions/<era>
 sourceSets.main.java.srcDir "versions/${target.era}/java"
@@ -41,13 +41,28 @@ loom.runs.client.programArgs '--width', '1280', '--height', '720'
 
 processResources {
 	def values = [
+		id       : 'naviramenus-mc' + mcVersion.replace('.', '-'),
+		mc       : mcVersion,
 		version  : project.version.toString(),
 		minecraft: target.range.toString(),
 		java     : javaVersion.toString(),
 		loader   : obfuscated ? '0.16.10' : (mcVersion.startsWith('26.4') ? '0.20.1' : '0.19.3')
 	]
 	inputs.properties values
-	filesMatching(['fabric.mod.json', 'wintercamp.mixins.json']) { expand values }
+	filesMatching(['fabric.mod.json', 'naviramenus.mixins.json']) { expand values }
+}
+
+// Texturen, Schrift und Texte kommen erst beim Zusammenbauen in die gemeinsame Datei.
+jar { exclude 'assets/**' }
+
+// Startet eine fertige Mod-Datei wie im echten Launcher: gradlew fertigTest -Pmc=1.21.4 -Pjar=Pfad.jar
+if (project.hasProperty('jar')) {
+	dependencies { productionRuntimeMods("net.fabricmc.fabric-api:fabric-api:${target.fabric_api}") { transitive = false } }
+	tasks.register('fertigTest', net.fabricmc.loom.task.prod.ClientProductionRunTask) {
+		mods.setFrom(file(project.property('jar')), configurations.productionRuntimeMods)
+		useXVFB = false
+		programArgs.addAll('--width', '1280', '--height', '720', '--username', 'Navira')
+	}
 }
 
 tasks.withType(JavaCompile).configureEach {

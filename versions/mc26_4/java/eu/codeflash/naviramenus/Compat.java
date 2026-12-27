@@ -1,0 +1,46 @@
+package eu.codeflash.naviramenus;
+
+import java.util.Arrays;
+
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
+import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.gui.components.PlayerSkinWidget;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.resources.Identifier;
+
+/** Alles, was in Minecraft 26.4 – 26.4.1 anders heißt als in anderen Versionen. */
+public final class Compat {
+	private static final Identifier[] IDS = Arrays.stream(Gfx.Image.values())
+			.map(image -> Identifier.fromNamespaceAndPath("naviramenus", image.path))
+			.toArray(Identifier[]::new);
+
+	private Compat() {
+	}
+
+	public static void open(Minecraft client, Screen screen) {
+		client.gui.setScreen(screen);
+	}
+
+	/** Vanillas eigene, mit der Maus drehbare Skin-Vorschau. */
+	public static AbstractWidget playerWidget(Minecraft client, int width, int height) {
+		return new PlayerSkinWidget(width, height, client.getEntityModels(),
+				client.getSkinManager().createLookup(client.getGameProfile(), false));
+	}
+
+	public static Gfx gfx(GuiGraphicsExtractor graphics) {
+		Identifier[] ids = IDS;
+		return new Gfx() {
+			@Override
+			public void fill(int x1, int y1, int x2, int y2, int argb) {
+				graphics.fill(x1, y1, x2, y2, argb);
+			}
+
+			@Override
+			public void image(Image image, int x, int y, float u, float v, int width, int height, int textureWidth, int textureHeight) {
+				graphics.blit(GuiPipeline.TEXTURED, ids[image.ordinal()], x, y, u, v, width, height, textureWidth, textureHeight);
+			}
+		};
+	}
+}

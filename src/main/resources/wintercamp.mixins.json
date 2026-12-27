@@ -1,7 +1,0 @@
-{
-	"required": true,
-	"package": "eu.codeflash.wintercamp.mixin",
-	"compatibilityLevel": "JAVA_${java}",
-	"client": [ "ScreenMixin", "TitleScreenMixin" ],
-	"injectors": { "defaultRequire": 1 }
-}

@@ -20,7 +20,7 @@ jobs:
         run: echo "liste=$(jq -c 'keys_unsorted' targets.json)" >> "$GITHUB_OUTPUT"
 
   jar:
-    name: Jar ${{ matrix.mc }}
+    name: Bauen ${{ matrix.mc }}
     needs: versionen
     runs-on: ubuntu-24.04
     strategy:
@@ -37,32 +37,31 @@ jobs:
       - run: ./gradlew build -Pmc=${{ matrix.mc }} --stacktrace
       - uses: actions/upload-artifact@v7
         with:
-          name: jar-${{ matrix.mc }}
-          path: build/libs/wintercamp-*.jar
+          name: teil-${{ matrix.mc }}
+          path: build/libs/naviramenus-*.jar
           if-no-files-found: error
 
-  alle-jars:
-    name: Alle Jars in einer ZIP
+  eine-jar:
+    name: Eine Jar für alle Versionen
     needs: jar
-    if: ${{ !cancelled() }}
     runs-on: ubuntu-24.04
     steps:
+      - uses: actions/checkout@v6
       - uses: actions/download-artifact@v7
         with:
-          pattern: jar-*
-          path: jars
+          pattern: teil-*
+          path: teile
           merge-multiple: true
+      - run: python3 .github/zusammenbauen.py teile fertig/NaviraMenus.jar
       - uses: actions/upload-artifact@v7
         with:
-          name: wintercamp-alle-versionen
-          path: jars
+          name: NaviraMenus
+          path: fertig/NaviraMenus.jar
 
-  # Startet jede Version wirklich und fotografiert das Hauptmenü.
-  # Ein Fehler hier hält die Jars nicht auf, zeigt aber, welche Version abstürzt.
-  vorschau:
+  # Startet die fertige Jar in jeder Minecraft-Version und fotografiert das Hauptmenü.
+  starttest:
     name: Starttest ${{ matrix.mc }}
-    needs: [versionen, jar]
-    if: ${{ !cancelled() && needs.versionen.result == 'success' }}
+    needs: [versionen, eine-jar]
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     strategy:
@@ -75,12 +74,12 @@ jobs:
         with:
           distribution: microsoft
           java-version: '25'
+      - uses: actions/download-artifact@v7
+        with:
+          name: NaviraMenus
+          path: fertig
       - run: sudo apt-get update && sudo apt-get install -y xvfb imagemagick libgl1-mesa-dri mesa-vulkan-drivers
-      - run: chmod +x ./gradlew && ./gradlew classes -Pmc=${{ matrix.mc }}
-      - name: Starten und fotografieren
-        env:
-          MC: ${{ matrix.mc }}
-        run: bash .github/starttest.sh "$MC"
+      - run: chmod +x ./gradlew && bash .github/starttest.sh "${{ matrix.mc }}" fertig/NaviraMenus.jar
       - uses: actions/upload-artifact@v7
         if: always()
         with:
@@ -88,3 +87,23 @@ jobs:
           path: |
             vorschau-*.png
             client.log
+
+  # Stellt die Jar nach bestandenem Test unter „Releases“ bereit.
+  release:
+    needs: [eine-jar, starttest]
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/download-artifact@v7
+        with:
+          name: NaviraMenus
+          path: fertig
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="v$(sed -n 's/^mod_version=//p' gradle.properties)"
+          gh release view "$tag" >/dev/null 2>&1 || gh release create "$tag" --target "$GITHUB_SHA" --title "Navira Menus $tag" --notes "Eine Datei für Minecraft 1.21 bis 26.4.1. Braucht Fabric und die Fabric API."
+          gh release upload "$tag" fertig/NaviraMenus.jar --clobber

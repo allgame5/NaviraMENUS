@@ -1,17 +1,17 @@
 {
 	"schemaVersion": 1,
-	"id": "wintercamp",
+	"id": "${id}",
 	"version": "${version}",
-	"name": "Winter Camp",
-	"description": "Verschneites Lagerfeuer-Hauptmenü mit deinem Skin, animiertem Hintergrund und passendem Design für alle Menüs.",
+	"name": "Navira Menus (Minecraft ${mc})",
+	"description": "Der Teil von Navira Menus für diese Minecraft-Version.",
 	"license": "ARR",
-	"icon": "assets/wintercamp/icon.png",
 	"environment": "client",
-	"mixins": [ { "config": "wintercamp.mixins.json", "environment": "client" } ],
+	"mixins": [ { "config": "naviramenus.mixins.json", "environment": "client" } ],
 	"depends": {
 		"fabricloader": ">=${loader}",
 		"minecraft": "${minecraft}",
 		"java": ">=${java}",
 		"fabric-api": "*"
-	}
+	},
+	"custom": { "modmenu": { "badges": [ "library" ], "parent": "naviramenus" } }
 }

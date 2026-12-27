@@ -1,39 +1,30 @@
-# Winter Camp
+# Navira Menus
 
-Fabric-Mod, die das Minecraft-Hauptmenü in ein verschneites Lagerfeuer-Camp verwandelt und alle anderen Menüs passend gestaltet.
-Läuft mit Minecraft **1.21 bis 26.4.1** und braucht die [Fabric API](https://modrinth.com/mod/fabric-api).
+Fabric-Mod, die das Hauptmenü und alle weiteren Menüs von Minecraft in den Stil des [Navira Launchers](https://navira.codeflash.eu/) bringt.
+**Eine einzige Datei** für Minecraft **1.21 bis 26.4.1**. Nötig sind Fabric und die [Fabric API](https://modrinth.com/mod/fabric-api).
 
-- Logo und Knöpfe links, dein Skin rechts am Feuer (mit der Maus drehbar), darunter „Aussehen ändern“
-- animierter Hintergrund mit Feuer, Lichterketten, Funken und Schnee, auch hinter den Optionen, der Weltauswahl und dem Mehrspieler-Menü
-- eigene Knöpfe, Regler, Textfelder, Tabs und Scrollbalken in allen Menüs, auch im Pausenmenü
-- Knöpfe anderer Mods in der Menüspalte (z. B. Mod Menu) wandern mit
+## Herunterladen
 
-## Jars herunterladen
+[**NaviraMenus.jar** unter Releases](https://github.com/allgame5/NaviraMENUS/releases/latest) holen und in den Ordner `mods` legen.
 
-Jeder Push baut alle Versionen: **Actions → Mod bauen → neuester Lauf → Artifacts → `wintercamp-alle-versionen`**.
+## Was sich ändert
 
-| Jar für | läuft mit |
-|---|---|
-| 1.21.1 | 1.21, 1.21.1 |
-| 1.21.3 | 1.21.2, 1.21.3 |
-| 1.21.4 | 1.21.4 |
-| 1.21.5 | 1.21.5 |
-| 1.21.8 | 1.21.6 – 1.21.8 |
-| 1.21.10 | 1.21.9, 1.21.10 |
-| 1.21.11 | 1.21.11 |
-| 26.1.2 | 26.1 – 26.1.2 |
-| 26.2 / 26.3 | 26.2 / 26.3 |
-| 26.4.1 | 26.4, 26.4.1 |
+- Hintergrund „Lagerfeuer im Schnee“ mit bewegten Flammen, Funken und Schnee, auch hinter Optionen, Weltauswahl und Mehrspieler
+- Navira-Logo statt Minecraft-Logo, Menü links, rechts eine Karte mit deinem drehbaren Skin und „Aussehen ändern“
+- runde Glas-Knöpfe, blaue Auswahl, passende Regler, Textfelder, Tabs, Häkchen und Scrollbalken in allen Menüs
+- glatte Schrift Manrope im ganzen Spiel; Zeichen, die sie nicht hat, bleiben in der Minecraft-Schrift
 
-Die Jobs „Starttest“ starten jede Version und legen ein Bild des Hauptmenüs als `vorschau-…` ab.
+## Automatischer Build
 
-## Aufbau
+Jeder Push startet **Actions → Mod bauen**: alle Versionen bauen, in eine Jar packen, die Jar in jeder Version wirklich starten und danach das Release aktualisieren.
 
-- `src/main` – gemeinsamer Code, Texturen und Übersetzungen
+- `src/main` – gemeinsamer Code, Texturen, Schrift und Übersetzungen
 - `versions/<ära>` – nur das, was in dieser Minecraft-Version anders heißt
-- `targets.json` – Liste der gebauten Versionen; ein neuer Eintrag wird automatisch mitgebaut
+- `targets.json` – Liste der gebauten Versionen
+- `.github/zusammenbauen.py` – packt alle Versionen in eine Datei
 
-## Bekannte Einschränkungen
+## Gut zu wissen
 
-- Die kleinen Realms-Hinweissymbole im Hauptmenü sind ausgeblendet.
-- In sehr kleinen Fenstern (unter 400 GUI-Pixeln Breite) bleibt das Menü mittig und ohne Spielfigur.
+- Die kleinen Realms-Hinweissymbole und der gelbe Splash-Text im Hauptmenü sind ausgeblendet.
+- In sehr kleinen Fenstern bleibt das Menü mittig und ohne Skin-Karte.
+- Manrope steht unter der SIL Open Font License (`font-license.txt`).

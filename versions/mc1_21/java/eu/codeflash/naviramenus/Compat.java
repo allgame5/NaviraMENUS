@@ -1,0 +1,53 @@
+package eu.codeflash.naviramenus;
+
+import java.util.Arrays;
+
+import com.mojang.blaze3d.systems.RenderSystem;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.gui.components.PlayerSkinWidget;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.resources.ResourceLocation;
+
+/** Alles, was in Minecraft 1.21 – 1.21.1 anders heißt als in anderen Versionen. */
+public final class Compat {
+	private static final ResourceLocation[] IDS = Arrays.stream(Gfx.Image.values())
+			.map(image -> ResourceLocation.fromNamespaceAndPath("naviramenus", image.path))
+			.toArray(ResourceLocation[]::new);
+
+	private Compat() {
+	}
+
+	public static void open(Minecraft client, Screen screen) {
+		client.setScreen(screen);
+	}
+
+	/** Vanillas eigene, mit der Maus drehbare Skin-Vorschau. */
+	public static AbstractWidget playerWidget(Minecraft client, int width, int height) {
+		return new PlayerSkinWidget(width, height, client.getEntityModels(),
+				client.getSkinManager().lookupInsecure(client.getGameProfile()));
+	}
+
+	public static Gfx gfx(GuiGraphics graphics) {
+		ResourceLocation[] ids = IDS;
+		return new Gfx() {
+			@Override
+			public void fill(int x1, int y1, int x2, int y2, int argb) {
+				graphics.fill(x1, y1, x2, y2, argb);
+			}
+
+			@Override
+			public void image(Image image, int x, int y, float u, float v, int width, int height, int textureWidth, int textureHeight) {
+				RenderSystem.enableBlend();
+				graphics.blit(ids[image.ordinal()], x, y, u, v, width, height, textureWidth, textureHeight);
+				RenderSystem.disableBlend();
+			}
+
+			@Override
+			public void finish() {
+				graphics.flush();
+			}
+		};
+	}
+}
