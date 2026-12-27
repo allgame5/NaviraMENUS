@@ -108,9 +108,9 @@ foto pause
 # Navira-Einstellungen: Hotbar und Fenster abschalten, übernehmen, danach das Bild ohne beides.
 klick 1856 64
 foto einstellungen
-klick 1200 476
-klick 1200 572
-klick 1200 764
+klick 1200 460
+klick 1200 556
+klick 1200 748
 sleep 25
 xdotool key Escape sleep 3 key e sleep 4
 foto vanilla

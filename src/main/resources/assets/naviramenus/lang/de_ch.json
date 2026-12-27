@@ -1,3 +1,13 @@
 {
-  "naviramenus.realms": "Realms"
+  "naviramenus.realms": "Realms",
+  "naviramenus.settings": "Navira-Einstellungen",
+  "naviramenus.settings.menus": "Menüs",
+  "naviramenus.settings.game": "Im Spiel",
+  "naviramenus.setting.particles": "Schnee und Funken",
+  "naviramenus.setting.player": "Figur auf der Startseite",
+  "naviramenus.setting.sounds": "Navira-Klänge",
+  "naviramenus.setting.hover": "Klang beim Überfahren",
+  "naviramenus.pack.hud": "Hotbar und Herzen",
+  "naviramenus.pack.windows": "Inventar und Fenster",
+  "naviramenus.pack.font": "Glatte Schrift"
 }
