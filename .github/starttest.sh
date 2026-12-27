@@ -23,6 +23,9 @@ versuche=1
 
 ende() {
   tail -n 60 client.log
+  for bericht in run/crash-reports/*.txt; do
+    [ -f "$bericht" ] && echo "ABSTURZBERICHT" && head -n 45 "$bericht"
+  done
   echo "::error title=Minecraft $mc::$1 $(grep -iE 'error|exception|incompatible|what went wrong' -A2 client.log | head -n 6 | tr '\n' ' ' | cut -c1-900)"
   exit 1
 }
