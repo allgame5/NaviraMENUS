@@ -6,7 +6,6 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyArg;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import eu.codeflash.naviramenus.Compat;
 import eu.codeflash.naviramenus.SceneRenderer;
@@ -68,11 +67,5 @@ abstract class TitleScreenMixin extends Screen implements TitleView {
 	@ModifyArg(method = "render", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/components/SplashRenderer;render(Lnet/minecraft/client/gui/GuiGraphics;ILnet/minecraft/client/gui/Font;I)V"), index = 1, require = 0)
 	private int naviramenus$hideSplash(int screenWidth) {
 		return -10000;
-	}
-
-	// Die Realms-Hinweissymbole kennen nur die Vanilla-Position und lägen sonst mitten im Bild.
-	@Inject(method = "realmsNotificationsEnabled", at = @At("HEAD"), cancellable = true, require = 0)
-	private void naviramenus$hideRealmsIcons(CallbackInfoReturnable<Boolean> cir) {
-		cir.setReturnValue(false);
 	}
 }
