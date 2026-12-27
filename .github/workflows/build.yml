@@ -1,0 +1,90 @@
+name: Mod bauen
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  versionen:
+    runs-on: ubuntu-24.04
+    outputs:
+      liste: ${{ steps.lesen.outputs.liste }}
+    steps:
+      - uses: actions/checkout@v6
+      - id: lesen
+        run: echo "liste=$(jq -c 'keys_unsorted' targets.json)" >> "$GITHUB_OUTPUT"
+
+  jar:
+    name: Jar ${{ matrix.mc }}
+    needs: versionen
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        mc: ${{ fromJson(needs.versionen.outputs.liste) }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-java@v5
+        with:
+          distribution: microsoft
+          java-version: '25'
+      - run: chmod +x ./gradlew
+      - run: ./gradlew build -Pmc=${{ matrix.mc }} --stacktrace
+      - uses: actions/upload-artifact@v7
+        with:
+          name: jar-${{ matrix.mc }}
+          path: build/libs/wintercamp-*.jar
+          if-no-files-found: error
+
+  alle-jars:
+    name: Alle Jars in einer ZIP
+    needs: jar
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          pattern: jar-*
+          path: jars
+          merge-multiple: true
+      - uses: actions/upload-artifact@v7
+        with:
+          name: wintercamp-alle-versionen
+          path: jars
+
+  # Startet jede Version wirklich und fotografiert das Hauptmenü.
+  # Ein Fehler hier hält die Jars nicht auf, zeigt aber, welche Version abstürzt.
+  vorschau:
+    name: Starttest ${{ matrix.mc }}
+    needs: [versionen, jar]
+    if: ${{ !cancelled() && needs.versionen.result == 'success' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        mc: ${{ fromJson(needs.versionen.outputs.liste) }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-java@v5
+        with:
+          distribution: microsoft
+          java-version: '25'
+      - run: sudo apt-get update && sudo apt-get install -y xvfb imagemagick libgl1-mesa-dri mesa-vulkan-drivers
+      - run: chmod +x ./gradlew && ./gradlew classes -Pmc=${{ matrix.mc }}
+      - name: Starten und fotografieren
+        env:
+          MC: ${{ matrix.mc }}
+        run: bash .github/starttest.sh "$MC"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: vorschau-${{ matrix.mc }}
+          path: |
+            vorschau-*.png
+            client.log

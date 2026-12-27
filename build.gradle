@@ -1,0 +1,56 @@
+import groovy.json.JsonSlurper
+
+plugins {
+	// Bis 1.21.11 ist Minecraft verschleiert (remap), ab 26.1 nicht mehr.
+	id 'net.fabricmc.fabric-loom-remap' version "${loom_version}" apply false
+	id 'net.fabricmc.fabric-loom' version "${loom_version}" apply false
+}
+
+def mcVersion = project.property('mc').toString()
+def targets = new JsonSlurper().parse(file('targets.json'))
+def target = targets[mcVersion]
+if (target == null) {
+	throw new GradleException("Unbekannte Version ${mcVersion}. Verfügbar: ${targets.keySet().join(', ')}")
+}
+def obfuscated = mcVersion.startsWith('1.')
+def javaVersion = target.java as int
+
+apply plugin: obfuscated ? 'net.fabricmc.fabric-loom-remap' : 'net.fabricmc.fabric-loom'
+
+group = 'eu.codeflash'
+version = "${mod_version}+mc${mcVersion}"
+base { archivesName = 'wintercamp' }
+
+// Gemeinsamer Code in src/main, versionsabhängiger Code in versions/<era>
+sourceSets.main.java.srcDir "versions/${target.era}/java"
+
+dependencies {
+	minecraft "com.mojang:minecraft:${mcVersion}"
+	if (obfuscated) {
+		mappings loom.officialMojangMappings()
+		modImplementation "net.fabricmc:fabric-loader:${loader_version}"
+		modImplementation "net.fabricmc.fabric-api:fabric-api:${target.fabric_api}"
+	} else {
+		implementation "net.fabricmc:fabric-loader:${loader_version}"
+		implementation "net.fabricmc.fabric-api:fabric-api:${target.fabric_api}"
+	}
+}
+
+// Fenstergröße für gradlew runClient (auch für die Vorschaubilder auf GitHub)
+loom.runs.client.programArgs '--width', '1280', '--height', '720'
+
+processResources {
+	def values = [
+		version  : project.version.toString(),
+		minecraft: target.range.toString(),
+		java     : javaVersion.toString(),
+		loader   : obfuscated ? '0.16.10' : (mcVersion.startsWith('26.4') ? '0.20.1' : '0.19.3')
+	]
+	inputs.properties values
+	filesMatching(['fabric.mod.json', 'wintercamp.mixins.json']) { expand values }
+}
+
+tasks.withType(JavaCompile).configureEach {
+	options.encoding = 'UTF-8'
+	options.release = javaVersion
+}
