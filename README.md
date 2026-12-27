@@ -37,3 +37,9 @@ Jeder Push startet **Actions → Mod bauen**: alle Versionen bauen und in eine J
 - Schrift: Rubik, SIL Open Font License (`font-license.txt`)
 - Symbole: überwiegend [Lucide](https://lucide.dev), ISC und MIT (`lucide-license.txt`)
 - Klänge: [Kenney](https://kenney.nl/assets/interface-sounds), CC0 (`kenney-license.txt`)
+
+## Lizenz
+
+**All Rights Reserved** – Copyright © 2026 allgame5 (Navira)
+
+Du darfst die Mod aus offiziellen Quellen laden und privat spielen. Kopieren, verändern, erneut hochladen oder Teile daraus verwenden geht nur mit schriftlicher Erlaubnis. Es gilt der Text in [LICENSE](LICENSE). Fremde Bestandteile behalten ihre eigenen Lizenzen.
