@@ -10,9 +10,9 @@ Fabric-Mod, die das Hauptmenü und alle weiteren Menüs von Minecraft in den Sti
 ## Was sich ändert
 
 - Hintergrund „Lagerfeuer im Schnee“ mit bewegten Flammen, Funken und Schnee, auch hinter Optionen, Weltauswahl und Mehrspieler
-- eigene Startseite: Navira-Logo, blauer Hauptknopf, Pillen-Knöpfe wie auf der Website, kleine Knöpfe (auch von anderen Mods) in einer Reihe, rechts dein drehbarer Skin
-- runde Glas-Knöpfe, blaue Auswahl, Regler als feine Linie mit rundem Griff, passende Textfelder, Tabs, Häkchen und Scrollbalken in allen Menüs
-- glatte Schrift Manrope im ganzen Spiel; Zeichen, die sie nicht hat, bleiben in der Minecraft-Schrift
+- eigene Startseite: Navira-Logo, blauer Hauptknopf, leicht abgerundete Glas-Knöpfe, kleine Knöpfe (auch von anderen Mods) in einer Reihe, rechts dein drehbarer Skin
+- leicht abgerundete Glas-Knöpfe, Regler mit blauer Füllung und schmalem Griff, passende Textfelder, Tabs, Häkchen und Scrollbalken in allen Menüs
+- glatte Schrift Rubik im ganzen Spiel; Zeichen, die sie nicht hat, bleiben in der Minecraft-Schrift
 
 ## Automatischer Build
 
@@ -27,4 +27,4 @@ Jeder Push startet **Actions → Mod bauen**: alle Versionen bauen, in eine Jar 
 
 - Die kleinen Realms-Hinweissymbole und der gelbe Splash-Text im Hauptmenü sind ausgeblendet.
 - In sehr kleinen Fenstern bleibt das Menü mittig und ohne Figur.
-- Manrope steht unter der SIL Open Font License (`font-license.txt`).
+- Rubik steht unter der SIL Open Font License (`font-license.txt`).

@@ -2,35 +2,48 @@ package eu.codeflash.naviramenus;
 
 import net.minecraft.client.gui.components.AbstractWidget;
 
-/** Schieberegler als feine Linie mit rundem Griff. Die Griffe von Minecraft sind dafür unsichtbar. */
+/**
+ * Schieberegler: dunkle Rinne, blaue Füllung bis zum Wert und ein heller Griff. Wird vor Minecraft
+ * gezeichnet, dessen eigene Reglerbilder durchsichtig sind. So liegt nur noch der Text darüber.
+ */
 public final class SliderFill {
 	private static final int TEXTURE_WIDTH = 400;
-	private static final int MARGIN = 9;
+	private static final int HEIGHT = 20;
+	/** Abstand der Füllung zum Rand des Reglers. */
+	private static final int INSET = 3;
+	private static final int KNOB_WIDTH = 6;
+	private static final int KNOB_HEIGHT = 16;
 
 	private SliderFill() {
 	}
 
 	public static void paint(Gfx gfx, AbstractWidget slider, double value) {
-		int width = slider.getWidth() - 2 * MARGIN;
+		int x = slider.getX();
+		int y = slider.getY();
+		int width = slider.getWidth();
+		int height = slider.getHeight();
+		int inner = width - 2 * INSET;
+		boolean highlighted = slider.active && (slider.isHovered() || slider.isFocused());
+		int state = highlighted ? 1 : 0;
 
-		if (width <= 0) {
+		if (inner <= KNOB_WIDTH) {
 			return;
 		}
 
+		// Mitte des Griffs, so wie Minecraft die Maus auswertet: 4 Pixel Rand auf jeder Seite.
 		double clamped = Math.max(0D, Math.min(1D, value));
-		int filled = (int) Math.round(clamped * width);
-		int x = slider.getX() + MARGIN;
-		int y = slider.getY() + slider.getHeight() - 5;
+		int knob = 4 + (int) Math.round(clamped * (width - 8));
+		int filled = Math.max(0, Math.min(inner, clamped >= 1D ? inner : knob - INSET));
 
-		if (width <= TEXTURE_WIDTH) {
-			gfx.bar(Gfx.Image.SLIDER_TRACK, x, y, width, 2, width, TEXTURE_WIDTH);
-			gfx.bar(Gfx.Image.SLIDER_FILL, x, y, width, 2, filled, TEXTURE_WIDTH);
+		if (height == HEIGHT && width <= TEXTURE_WIDTH) {
+			gfx.bar(Gfx.Image.SLIDER_BASE, x, y, width, HEIGHT, width, TEXTURE_WIDTH, state, 2);
+			gfx.bar(Gfx.Image.SLIDER_FILL, x + INSET, y + INSET, inner, 14, filled, TEXTURE_WIDTH - 4, state, 2);
 		} else {
-			gfx.fill(x, y, x + width, y + 2, 0x28FFFFFF);
-			gfx.fill(x, y, x + filled, y + 2, 0xFF5B93FF);
+			gfx.fill(x + 1, y + 1, x + width - 1, y + height - 1, 0xCD0B0E14);
+			gfx.fill(x + INSET, y + INSET, x + INSET + filled, y + height - INSET, highlighted ? 0xFF3D7DFA : 0xFF2F6FED);
 		}
 
-		int size = slider.isHovered() || slider.isFocused() ? 6 : 4;
-		gfx.image(Gfx.Image.SLIDER_KNOB, x + filled - size / 2, y + 1 - size / 2, size, size);
+		int knobX = Math.max(2, Math.min(width - KNOB_WIDTH - 2, knob - KNOB_WIDTH / 2));
+		gfx.image(Gfx.Image.SLIDER_KNOB, x + knobX, y + (height - KNOB_HEIGHT) / 2, KNOB_WIDTH, KNOB_HEIGHT);
 	}
 }

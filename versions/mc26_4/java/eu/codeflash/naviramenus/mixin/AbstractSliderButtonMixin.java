@@ -17,7 +17,7 @@ abstract class AbstractSliderButtonMixin {
 	@Shadow
 	protected double value;
 
-	@Inject(method = "extractWidgetRenderState", at = @At("TAIL"))
+	@Inject(method = "extractWidgetRenderState", at = @At("HEAD"))
 	private void naviramenus$paintFill(GuiGraphicsExtractor graphics, CallbackInfo ci) {
 		SliderFill.paint(Compat.gfx(graphics), (AbstractWidget) (Object) this, this.value);
 	}

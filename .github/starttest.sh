@@ -10,7 +10,7 @@ mkdir -p run
 # Ohne Grafikkarte läuft OpenGL auf dem Testrechner zuverlässiger als Vulkan (ab 26.x wählbar).
 printf 'version:999999\npreferredGraphicsBackend:"opengl"\nonboardAccessibility:false\nskipMultiplayerWarning:true\nnarrator:0\n' > run/options.txt
 
-Xvfb :99 -screen 0 1280x720x24 &
+Xvfb :99 -screen 0 1920x1080x24 &
 export DISPLAY=:99 LIBGL_ALWAYS_SOFTWARE=1 SDL_AUDIODRIVER=dummy ALSOFT_DRIVERS=null
 sleep 2
 
@@ -52,30 +52,30 @@ import -window root "$bild"
 # Danach typische Untermenüs öffnen: Optionen, Musik-Regler und „Neue Welt“ mit Tabs.
 foto() { import -window root "vorschau-$mc-$1.png"; }
 klick() { xdotool mousemove "$1" "$2" sleep 1 click 1 sleep 5; }
-klick 234 483 && foto optionen
-klick 874 289 && foto musik
+klick 324 704 && foto optionen
+klick 1230 435 && foto musik
 xdotool key Escape sleep 3 key Escape sleep 4
-klick 400 282 && foto welt
+klick 600 436 && foto welt
 
 # Kleine Vorschaubilder auch ins Protokoll, als Base64-JPEG.
 for datei in "$bild" "vorschau-$mc-optionen.png" "vorschau-$mc-musik.png" "vorschau-$mc-welt.png"; do
-  echo "VORSCHAU $(convert "$datei" -resize 960x540 -quality 80 jpg:- | base64 -w 0)"
+  echo "VORSCHAU $(convert "$datei" -quality 82 jpg:- | base64 -w 0)"
 done
 kill -0 "$client" 2>/dev/null || ende "Nach dem Start beendet."
 grep -Eq "MixinApplyError|InvalidInjectionException|Reported exception thrown|---- Minecraft Crash Report ----" client.log && ende "Abgestürzt."
 
 # Abweichung des Fotos von der Hintergrundgrafik (0 = gleich, 1 = völlig anders).
-convert src/main/resources/assets/naviramenus/textures/gui/background.png -resize '1280x720!' soll.png
+convert src/main/resources/assets/naviramenus/textures/gui/background.png -resize '1920x1080!' soll.png
 abweichung() {
   convert "$bild" -crop "$1" +repage -alpha off a.png
   convert soll.png -crop "$1" +repage -alpha off b.png
   compare -metric RMSE a.png b.png null: 2>&1 | sed -E 's/.*\(([0-9.e-]+)\).*/\1/'
 }
-hintergrund=$(abweichung 280x60+580+8)
-frei=$(abweichung 50x40+738+300)
-knopf=$(abweichung 300x60+300+252)
-logo=$(abweichung 330x90+80+85)
-figur=$(abweichung 70x250+910+170)
+hintergrund=$(abweichung 400x90+860+10)
+frei=$(abweichung 70x60+1010+420)
+knopf=$(abweichung 460x90+400+392)
+logo=$(abweichung 520x140+120+165)
+figur=$(abweichung 110x380+1365+300)
 echo "::notice title=Messung $mc::Hintergrund $hintergrund, frei neben dem Menü $frei (klein = richtig) | Knöpfe $knopf, Navira-Logo $logo, Figur $figur (groß = vorhanden)"
 
 grep -i "naviramenus" client.log | grep -iE "warn|error" | head -n 5 | while read -r zeile; do

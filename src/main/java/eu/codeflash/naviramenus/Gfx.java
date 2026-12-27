@@ -22,19 +22,19 @@ public interface Gfx {
 
 	/**
 	 * Eine abgerundete Leiste in beliebiger Breite: linke Hälfte vom Anfang, rechte vom Ende
-	 * der Textur. {@code visible} schneidet rechts ab, etwa beim Füllstand eines Reglers.
+	 * der Textur. {@code visible} schneidet rechts ab, etwa beim Füllstand eines Reglers. {@code state} wählt eines von mehreren Bildern untereinander.
 	 */
-	default void bar(Image image, int x, int y, int width, int height, int visible, int textureWidth) {
+	default void bar(Image image, int x, int y, int width, int height, int visible, int textureWidth, int state, int states) {
 		int half = width / 2;
 		int left = Math.min(half, visible);
 		int right = visible - left;
 
 		if (left > 0) {
-			image(image, x, y, 0F, 0F, left, height, textureWidth, height);
+			image(image, x, y, 0F, height * state, left, height, textureWidth, height * states);
 		}
 
 		if (right > 0) {
-			image(image, x + half, y, textureWidth - (width - half), 0F, right, height, textureWidth, height);
+			image(image, x + half, y, textureWidth - (width - half), height * state, right, height, textureWidth, height * states);
 		}
 	}
 
@@ -43,7 +43,7 @@ public interface Gfx {
 	}
 
 	enum Image {
-		BACKGROUND, FIRE, LOGO, HERO, TILE, SHADOW, SLIDER_TRACK, SLIDER_FILL, SLIDER_KNOB, ICONS;
+		BACKGROUND, FIRE, LOGO, HERO, TILE, SHADOW, SLIDER_BASE, SLIDER_FILL, SLIDER_KNOB, ICONS;
 
 		public final String path = "textures/gui/" + name().toLowerCase(java.util.Locale.ROOT) + ".png";
 	}

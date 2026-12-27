@@ -171,8 +171,7 @@ public final class TitleLayout {
 			gfx.image(Gfx.Image.SHADOW, playerX() - SHADOW_WIDTH / 2, feet - SHADOW_HEIGHT / 2, SHADOW_WIDTH, SHADOW_HEIGHT);
 
 			Component name = Component.literal(this.client.getUser().getName());
-			float scale = 1.2F;
-			gfx.text(name, playerX() - this.client.font.width(name) * scale / 2F, playerTop() - 13, scale, INK);
+			gfx.text(name, Math.round(playerX() - this.client.font.width(name) / 2F), playerTop() - 12, 1F, INK);
 		}
 	}
 
@@ -199,11 +198,11 @@ public final class TitleLayout {
 		int ink = widget.active ? WHITE : OFF;
 
 		if (tile == Tile.SINGLEPLAYER) {
-			gfx.state(Gfx.Image.HERO, hovered ? 1 : 0, 2, x, y, WIDTH, HERO_HEIGHT);
-			label(gfx, tile.ordinal(), widget.getMessage(), x, y, WIDTH, HERO_HEIGHT, 14, 1.2F, ink);
+			gfx.state(Gfx.Image.HERO, hovered ? 1 : 0, 2, x - 1, y - 1, WIDTH + 2, HERO_HEIGHT + 2);
+			label(gfx, tile.ordinal(), widget.getMessage(), x, y, WIDTH, HERO_HEIGHT, 14, 1F, ink);
 		} else {
 			Component text = tile == Tile.REALMS ? Component.translatable("naviramenus.realms") : widget.getMessage();
-			gfx.state(Gfx.Image.TILE, !widget.active ? 2 : hovered ? 1 : 0, 3, x, y, HALF, TILE_HEIGHT);
+			gfx.state(Gfx.Image.TILE, !widget.active ? 2 : hovered ? 1 : 0, 3, x - 1, y - 1, HALF + 2, TILE_HEIGHT + 2);
 			label(gfx, tile.ordinal(), text, x, y, HALF, TILE_HEIGHT, 11, 1F, ink);
 		}
 	}
@@ -215,7 +214,7 @@ public final class TitleLayout {
 		float fitted = Math.min(scale, (float) (width - 20 - iconSize - gap) / textWidth);
 		float start = x + (width - iconSize - gap - textWidth * fitted) / 2F;
 		gfx.image(Gfx.Image.ICONS, Math.round(start), y + (height - iconSize) / 2, iconSize * icon, 0F, iconSize, iconSize, iconSize * 5, iconSize);
-		gfx.text(text, Math.round(start) + iconSize + gap, y + height / 2F - 4F * fitted, fitted, argb);
+		gfx.text(text, Math.round(start) + iconSize + gap, Math.round(y + height / 2F - 4F * fitted), fitted, argb);
 	}
 
 	private Tile identify(AbstractWidget widget) {

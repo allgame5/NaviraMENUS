@@ -37,7 +37,7 @@ dependencies {
 }
 
 // Fenstergröße für gradlew runClient (auch für die Vorschaubilder auf GitHub)
-loom.runs.client.programArgs '--width', '1280', '--height', '720'
+loom.runs.client.programArgs '--width', '1920', '--height', '1080'
 
 processResources {
 	def values = [
@@ -67,7 +67,7 @@ if (project.hasProperty('jar')) {
 		mods.setFrom(file(project.property('jar')), configurations.productionRuntimeMods)
 		useXVFB = false
 		jvmArgs.add('-Drenderpearl.vulkan.allowcpudevice=true')
-		programArgs.addAll('--width', '1280', '--height', '720', '--username', 'Navira')
+		programArgs.addAll('--width', '1920', '--height', '1080', '--username', 'Navira')
 	}
 }
 

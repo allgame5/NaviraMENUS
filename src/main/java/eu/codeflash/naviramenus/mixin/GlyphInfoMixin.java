@@ -10,7 +10,7 @@ import com.mojang.blaze3d.font.GlyphInfo;
 public interface GlyphInfoMixin {
 	/**
 	 * @author allgame5
-	 * @reason weicherer Schatten für Manrope
+	 * @reason weicherer Schatten für glatte Schrift
 	 */
 	@Overwrite
 	default float getShadowOffset() {
