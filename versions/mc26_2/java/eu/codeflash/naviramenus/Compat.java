@@ -24,6 +24,11 @@ public final class Compat {
 		client.gui.setScreen(screen);
 	}
 
+	/** Der gerade offene Bildschirm oder {@code null}. */
+	public static Screen screen(Minecraft client) {
+		return client.gui.screen();
+	}
+
 	/** Vanillas eigene, mit der Maus drehbare Skin-Vorschau. */
 	public static AbstractWidget playerWidget(Minecraft client, int width, int height) {
 		return new PlayerSkinWidget(width, height, client.getEntityModels(),

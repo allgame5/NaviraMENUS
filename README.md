@@ -14,6 +14,9 @@ Fabric-Mod, die das Hauptmenü und alle weiteren Menüs von Minecraft in den Sti
 - leicht abgerundete Glas-Knöpfe, Regler mit blauer Füllung und schmalem Griff, passende Textfelder, Tabs, Häkchen und Scrollbalken in allen Menüs
 - glatte Schrift Rubik im ganzen Spiel; Zeichen, die sie nicht hat, bleiben in der Minecraft-Schrift
 
+- im Spiel: neue Hotbar, plastische 3D-Herzen, -Keulen, -Rüstung und -Luftblasen, XP-Leiste, Bossleisten und Fadenkreuz
+- Inventar, Kreativmenü, Rezeptbuch, Truhen, Werkbank, Öfen und alle anderen Vanilla-Fenster als dunkles Glas (Fenster anderer Mods bleiben, wie sie sind)
+
 ## Automatischer Build
 
 Jeder Push startet **Actions → Mod bauen**: alle Versionen bauen, in eine Jar packen, die Jar in jeder Version wirklich starten und danach das Release aktualisieren.

@@ -66,25 +66,37 @@ sleep 75
 foto start
 befehl "/gamerule doDaylightCycle false"
 befehl "/time set 6000"
+befehl "/gamemode creative"
 befehl "/tp @s 0 200 0 0 50"
+sleep 8
 befehl "/fill -3 199 -3 3 199 5 stone"
 befehl "/tp @s 0 200 0 0 50"
+befehl "/gamemode survival"
 befehl "/give @s iron_chestplate"
 befehl "/give @s diamond_sword"
+befehl "/give @s lapis_lazuli 30"
 befehl "/give @s golden_apple 12"
 befehl "/give @s oak_log 40"
 befehl "/xp add @s 25 points"
-befehl "/xp add @s 7 levels"
+befehl "/xp add @s 17 levels"
 befehl "/effect give @s hunger 20 60"
 befehl "/damage @s 7"
 xdotool key 2 sleep 8
 foto hud
 xdotool key e sleep 4
 foto inventar
+# Rezeptbuch auf und wieder zu
+klick 976 612
+foto rezeptbuch
+klick 1284 612
 xdotool key Escape sleep 2
 for block in chest crafting_table furnace enchanting_table anvil brewing_stand smithing_table loom stonecutter cartography_table grindstone hopper beacon; do
   befehl "/setblock 0 200 1 $block"
   xdotool click 3 sleep 3
+  if [ "$block" = enchanting_table ]; then
+    xdotool keydown shift mousemove 744 808 sleep 0.5 click 1 sleep 1 mousemove 816 808 click 1 sleep 2 keyup shift
+    xdotool mousemove 960 440 sleep 1
+  fi
   foto "block-$block"
   xdotool key Escape sleep 1.5
 done
@@ -99,7 +111,7 @@ for datei in "$bild" "vorschau-$mc-optionen.png" "vorschau-$mc-musik.png" "vorsc
   [ -f "$datei" ] || continue
   echo "VORSCHAU $(convert "$datei" -quality 82 jpg:- | base64 -w 0)"
 done
-for datei in cheats start hud inventar kreativ pause; do
+for datei in cheats start hud inventar rezeptbuch kreativ pause; do
   echo "SPIELBILD $datei $(convert "vorschau-$mc-$datei.png" -quality 80 jpg:- | base64 -w 0)"
 done
 for datei in vorschau-"$mc"-block-*.png; do
