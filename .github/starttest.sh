@@ -45,6 +45,11 @@ for _ in $(seq 1 160); do
 done
 
 import -window root "$bild"
+# Kleines Vorschaubild auch ins Protokoll, als Base64-JPEG.
+echo "VORSCHAU-ANFANG"
+convert "$bild" -resize 800x450 -quality 78 jpg:- | base64 -w 0
+echo
+echo "VORSCHAU-ENDE"
 kill -0 "$client" 2>/dev/null || ende "Nach dem Start beendet."
 grep -Eq "MixinApplyError|InvalidInjectionException|Reported exception thrown|---- Minecraft Crash Report ----" client.log && ende "Abgestürzt."
 
