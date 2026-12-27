@@ -7,10 +7,8 @@ import java.util.Map;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.AbstractWidget;
-import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.gui.screens.options.SkinCustomizationScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
 
@@ -51,7 +49,6 @@ public final class TitleLayout {
 	private final List<AbstractWidget> own = new ArrayList<>();
 	private final Map<AbstractWidget, Tile> tiles = new IdentityHashMap<>();
 	private AbstractWidget player;
-	private AbstractWidget appearance;
 	private int logoY;
 
 	public TitleLayout(Screen screen) {
@@ -61,12 +58,7 @@ public final class TitleLayout {
 		if (screen.width >= MIN_WIDTH && screen.height >= 200) {
 			int height = playerHeight();
 			this.player = Compat.playerWidget(this.client, Math.round(height * 0.66F), height);
-			this.appearance = Button.builder(Component.translatable("naviramenus.change_appearance"),
-							button -> Compat.open(this.client, new SkinCustomizationScreen(screen, this.client.options)))
-					.bounds(0, 0, 100, 20)
-					.build();
 			this.own.add(this.player);
-			this.own.add(this.appearance);
 		}
 
 		apply();
@@ -157,8 +149,6 @@ public final class TitleLayout {
 			int top = playerTop();
 			this.player.setX(playerX() - this.player.getWidth() / 2);
 			this.player.setY(top);
-			this.appearance.setX(playerX() - this.appearance.getWidth() / 2);
-			this.appearance.setY(top + this.player.getHeight() + 9);
 		}
 	}
 
@@ -280,6 +270,6 @@ public final class TitleLayout {
 	}
 
 	private int playerTop() {
-		return Math.max(24, (this.screen.height - this.player.getHeight() - 24) / 2 + 2);
+		return Math.max(24, (this.screen.height - this.player.getHeight()) / 2 + 4);
 	}
 }

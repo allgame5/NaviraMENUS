@@ -20,10 +20,6 @@ public final class Compat {
 	private Compat() {
 	}
 
-	public static void open(Minecraft client, Screen screen) {
-		client.gui.setScreen(screen);
-	}
-
 	/** Der gerade offene Bildschirm oder {@code null}. */
 	public static Screen screen(Minecraft client) {
 		return client.gui.screen();
