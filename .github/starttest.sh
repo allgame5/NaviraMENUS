@@ -46,13 +46,17 @@ for _ in $(seq 1 110); do
 done
 
 import -window root "$bild"
-# Danach die Optionen öffnen, um Hintergrund und Knöpfe der Untermenüs zu zeigen.
-xdotool mousemove 255 622 sleep 1 click 1 sleep 6 mousemove 420 330 sleep 2
-import -window root "vorschau-$mc-optionen.png"
+# Danach typische Untermenüs öffnen: Optionen, Musik-Regler und „Neue Welt“ mit Tabs.
+foto() { import -window root "vorschau-$mc-$1.png"; }
+klick() { xdotool mousemove "$1" "$2" sleep 1 click 1 sleep 5; }
+klick 234 510 && foto optionen
+klick 874 289 && foto musik
+xdotool key Escape sleep 3 key Escape sleep 4
+klick 400 250 && foto welt
 
 # Kleine Vorschaubilder auch ins Protokoll, als Base64-JPEG.
-for foto in "$bild" "vorschau-$mc-optionen.png"; do
-  echo "VORSCHAU $(convert "$foto" -resize 800x450 -quality 78 jpg:- | base64 -w 0)"
+for datei in "$bild" "vorschau-$mc-optionen.png" "vorschau-$mc-musik.png" "vorschau-$mc-welt.png"; do
+  echo "VORSCHAU $(convert "$datei" -resize 960x540 -quality 80 jpg:- | base64 -w 0)"
 done
 kill -0 "$client" 2>/dev/null || ende "Nach dem Start beendet."
 grep -Eq "MixinApplyError|InvalidInjectionException|Reported exception thrown|---- Minecraft Crash Report ----" client.log && ende "Abgestürzt."
@@ -64,12 +68,12 @@ abweichung() {
   convert soll.png -crop "$1" +repage -alpha off b.png
   compare -metric RMSE a.png b.png null: 2>&1 | sed -E 's/.*\(([0-9.e-]+)\).*/\1/'
 }
-hintergrund=$(abweichung 300x70+600+10)
-frei=$(abweichung 60x40+735+300)
-knopf=$(abweichung 200x40+120+334)
-logo=$(abweichung 440x90+115+155)
-figur=$(abweichung 70x250+977+250)
-echo "::notice title=Messung $mc::Hintergrund $hintergrund, frei neben dem Menü $frei (klein = richtig) | Knöpfe $knopf, Navira-Logo $logo, Karte mit Figur $figur (groß = vorhanden)"
+hintergrund=$(abweichung 280x60+580+8)
+frei=$(abweichung 50x40+738+300)
+knopf=$(abweichung 300x100+300+195)
+logo=$(abweichung 330x80+80+60)
+figur=$(abweichung 70x250+919+170)
+echo "::notice title=Messung $mc::Hintergrund $hintergrund, frei neben dem Menü $frei (klein = richtig) | Knöpfe $knopf, Navira-Logo $logo, Figur $figur (groß = vorhanden)"
 
 grep -i "naviramenus" client.log | grep -iE "warn|error" | head -n 5 | while read -r zeile; do
   echo "::warning title=Log $mc::$zeile"

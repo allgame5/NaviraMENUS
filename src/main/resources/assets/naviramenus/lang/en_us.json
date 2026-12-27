@@ -1,1 +1,7 @@
-{"naviramenus.change_appearance": "Change appearance"}
+{
+  "naviramenus.change_appearance": "Change appearance",
+  "naviramenus.singleplayer": "Your worlds",
+  "naviramenus.multiplayer": "Servers",
+  "naviramenus.realms": "Realms",
+  "naviramenus.realms_subtitle": "Private"
+}

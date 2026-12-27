@@ -8,6 +8,7 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.PlayerSkinWidget;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 
 /** Alles, was in Minecraft 1.21 – 1.21.1 anders heißt als in anderen Versionen. */
@@ -42,6 +43,15 @@ public final class Compat {
 				RenderSystem.enableBlend();
 				graphics.blit(ids[image.ordinal()], x, y, u, v, width, height, textureWidth, textureHeight);
 				RenderSystem.disableBlend();
+			}
+
+			@Override
+			public void text(Component text, float x, float y, float scale, int argb) {
+				graphics.pose().pushPose();
+				graphics.pose().translate(x, y, 0F);
+				graphics.pose().scale(scale, scale, 1F);
+				graphics.drawString(Minecraft.getInstance().font, text, 0, 0, argb, false);
+				graphics.pose().popPose();
 			}
 
 			@Override

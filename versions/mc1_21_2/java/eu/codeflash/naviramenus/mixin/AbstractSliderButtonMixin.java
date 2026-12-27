@@ -1,0 +1,24 @@
+package eu.codeflash.naviramenus.mixin;
+
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+
+import eu.codeflash.naviramenus.Compat;
+import eu.codeflash.naviramenus.SliderFill;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.AbstractSliderButton;
+import net.minecraft.client.gui.components.AbstractWidget;
+
+@Mixin(AbstractSliderButton.class)
+abstract class AbstractSliderButtonMixin {
+	@Shadow
+	protected double value;
+
+	@Inject(method = "renderWidget", at = @At("HEAD"))
+	private void naviramenus$paintFill(GuiGraphics graphics, int mouseX, int mouseY, float partialTick, CallbackInfo ci) {
+		SliderFill.paint(Compat.gfx(graphics), (AbstractWidget) (Object) this, this.value);
+	}
+}
