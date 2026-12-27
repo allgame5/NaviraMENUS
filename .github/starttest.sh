@@ -8,7 +8,7 @@ jar="$(realpath "$2")"
 bild="vorschau-$mc.png"
 mkdir -p run
 # Ohne Grafikkarte läuft OpenGL auf dem Testrechner zuverlässiger als Vulkan (ab 26.x wählbar).
-printf 'version:999999\npreferredGraphicsBackend:"opengl"\nonboardAccessibility:false\nskipMultiplayerWarning:true\nnarrator:0\n' > run/options.txt
+printf 'version:999999\npreferredGraphicsBackend:"opengl"\nonboardAccessibility:false\nskipMultiplayerWarning:true\nnarrator:0\nrenderDistance:2\nsimulationDistance:5\nentityDistanceScaling:0.5\nmaxFps:30\ntutorialStep:none\npauseOnLostFocus:false\njoinedFirstServer:true\n' > run/options.txt
 
 Xvfb :99 -screen 0 1920x1080x24 &
 export DISPLAY=:99 LIBGL_ALWAYS_SOFTWARE=1 SDL_AUDIODRIVER=dummy ALSOFT_DRIVERS=null
@@ -57,9 +57,54 @@ klick 1230 435 && foto musik
 xdotool key Escape sleep 3 key Escape sleep 4
 klick 600 436 && foto welt
 
+# Welt mit erlaubten Befehlen anlegen und die Oberflächen im Spiel fotografieren.
+befehl() { xdotool key t sleep 1.5 type --delay 25 "$1"; xdotool sleep 0.5 key Return sleep 1.5; }
+klick 960 586
+foto cheats
+klick 646 1016
+sleep 75
+foto start
+befehl "/gamerule doDaylightCycle false"
+befehl "/time set 6000"
+befehl "/tp @s 0 200 0 0 50"
+befehl "/fill -3 199 -3 3 199 5 stone"
+befehl "/tp @s 0 200 0 0 50"
+befehl "/give @s iron_chestplate"
+befehl "/give @s diamond_sword"
+befehl "/give @s golden_apple 12"
+befehl "/give @s oak_log 40"
+befehl "/xp add @s 25 points"
+befehl "/xp add @s 7 levels"
+befehl "/effect give @s hunger 20 60"
+befehl "/damage @s 7"
+xdotool key 2 sleep 8
+foto hud
+xdotool key e sleep 4
+foto inventar
+xdotool key Escape sleep 2
+for block in chest crafting_table furnace enchanting_table anvil brewing_stand smithing_table loom stonecutter cartography_table grindstone hopper beacon; do
+  befehl "/setblock 0 200 1 $block"
+  xdotool click 3 sleep 3
+  foto "block-$block"
+  xdotool key Escape sleep 1.5
+done
+befehl "/gamemode creative"
+xdotool key e sleep 4
+foto kreativ
+xdotool key Escape sleep 2 key Escape sleep 3
+foto pause
+
 # Kleine Vorschaubilder auch ins Protokoll, als Base64-JPEG.
 for datei in "$bild" "vorschau-$mc-optionen.png" "vorschau-$mc-musik.png" "vorschau-$mc-welt.png"; do
+  [ -f "$datei" ] || continue
   echo "VORSCHAU $(convert "$datei" -quality 82 jpg:- | base64 -w 0)"
+done
+for datei in cheats start hud inventar kreativ pause; do
+  echo "SPIELBILD $datei $(convert "vorschau-$mc-$datei.png" -quality 80 jpg:- | base64 -w 0)"
+done
+for datei in vorschau-"$mc"-block-*.png; do
+  name="${datei#vorschau-$mc-block-}"
+  echo "SPIELBILD ${name%.png} $(convert "$datei" -crop 1120x900+400+90 +repage -quality 78 jpg:- | base64 -w 0)"
 done
 kill -0 "$client" 2>/dev/null || ende "Nach dem Start beendet."
 grep -Eq "MixinApplyError|InvalidInjectionException|Reported exception thrown|---- Minecraft Crash Report ----" client.log && ende "Abgestürzt."
