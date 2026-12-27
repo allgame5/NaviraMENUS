@@ -1,7 +1,11 @@
 #!/usr/bin/env bash
-# Startet den Client auf einem unsichtbaren Bildschirm, fotografiert ihn und meldet Abstürze.
+# Startet die fertige Mod-Datei auf einem unsichtbaren Bildschirm, fotografiert das
+# Hauptmenü und prüft, ob die Navira-Oberfläche wirklich zu sehen ist.
+# Aufruf: starttest.sh <Minecraft-Version> <Mod-Datei>
 set -u
 mc="$1"
+jar="$(realpath "$2")"
+bild="vorschau-$mc.png"
 mkdir -p run
 printf 'onboardAccessibility:false\nskipMultiplayerWarning:true\nnarrator:0\n' > run/options.txt
 
@@ -9,26 +13,50 @@ Xvfb :99 -screen 0 1280x720x24 &
 export DISPLAY=:99 LIBGL_ALWAYS_SOFTWARE=1 SDL_AUDIODRIVER=dummy ALSOFT_DRIVERS=null
 sleep 2
 
-./gradlew runClient -Pmc="$mc" > client.log 2>&1 &
+./gradlew fertigTest -Pmc="$mc" -Pjar="$jar" > client.log 2>&1 &
 client=$!
 
-for _ in $(seq 1 90); do
+ende() {
+  tail -n 60 client.log
+  echo "::error title=Minecraft $mc::$1 $(grep -iE 'error|exception|incompatible|what went wrong' -A2 client.log | head -n 6 | tr '\n' ' ' | cut -c1-900)"
+  exit 1
+}
+
+for _ in $(seq 1 100); do
   sleep 5
-  if ! kill -0 "$client" 2>/dev/null; then
-    tail -n 120 client.log
-    echo "::error::Minecraft $mc hat sich beim Start beendet."
-    exit 1
-  fi
+  kill -0 "$client" 2>/dev/null || ende "Beim Start beendet."
   if grep -q "gui.png-atlas" client.log; then
     sleep 30
     break
   fi
 done
 
-import -window root "vorschau-$mc.png"
+import -window root "$bild"
+kill -0 "$client" 2>/dev/null || ende "Nach dem Start beendet."
+grep -Eq "MixinApplyError|InvalidInjectionException|Reported exception thrown|---- Minecraft Crash Report ----" client.log && ende "Abgestürzt."
 
-if ! kill -0 "$client" 2>/dev/null || grep -Eq "MixinApplyError|InvalidInjectionException|Reported exception thrown|---- Minecraft Crash Report ----" client.log; then
-  tail -n 120 client.log
-  echo "::error::Minecraft $mc ist abgestürzt."
+# Abweichung des Fotos von der Hintergrundgrafik (0 = gleich, 1 = völlig anders).
+convert src/main/resources/assets/naviramenus/textures/gui/background.png -resize '1280x720!' soll.png
+abweichung() {
+  convert "$bild" -crop "$1" +repage -alpha off a.png
+  convert soll.png -crop "$1" +repage -alpha off b.png
+  compare -metric RMSE a.png b.png null: 2>&1 | sed -E 's/.*\(([0-9.e-]+)\).*/\1/'
+}
+hintergrund=$(abweichung 300x70+600+10)
+frei=$(abweichung 60x40+780+300)
+knopf=$(abweichung 200x40+120+334)
+logo=$(abweichung 440x90+115+155)
+figur=$(abweichung 70x250+977+250)
+echo "::notice title=Messung $mc::Hintergrund $hintergrund, frei neben dem Menü $frei (klein = richtig) | Knöpfe $knopf, Navira-Logo $logo, Karte mit Figur $figur (groß = vorhanden)"
+
+grep -i "naviramenus" client.log | grep -iE "warn|error" | head -n 5 | while read -r zeile; do
+  echo "::warning title=Log $mc::$zeile"
+done
+grep -iE "warn|error" client.log | grep -iE "nine|scaling|font|manrope|mcmeta|sprite" | head -n 5 | while read -r zeile; do
+  echo "::warning title=Texturen $mc::$zeile"
+done
+
+if awk "BEGIN{exit !($hintergrund > 0.12 || $logo < 0.05 || $figur < 0.03)}"; then
+  echo "::error title=Minecraft $mc::Das Navira-Hauptmenü ist nicht zu sehen."
   exit 1
 fi
