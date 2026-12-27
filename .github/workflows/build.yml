@@ -87,7 +87,7 @@ jobs:
         with:
           name: NaviraMenus
           path: fertig
-      - run: sudo apt-get update && sudo apt-get install -y xvfb imagemagick libgl1-mesa-dri mesa-vulkan-drivers
+      - run: sudo apt-get update && sudo apt-get install -y xvfb xdotool imagemagick libgl1-mesa-dri mesa-vulkan-drivers
       - run: chmod +x ./gradlew && bash .github/starttest.sh "${{ matrix.mc }}" fertig/NaviraMenus.jar
       - uses: actions/upload-artifact@v7
         if: always()

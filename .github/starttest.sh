@@ -46,11 +46,14 @@ for _ in $(seq 1 110); do
 done
 
 import -window root "$bild"
-# Kleines Vorschaubild auch ins Protokoll, als Base64-JPEG.
-echo "VORSCHAU-ANFANG"
-convert "$bild" -resize 800x450 -quality 78 jpg:- | base64 -w 0
-echo
-echo "VORSCHAU-ENDE"
+# Danach die Optionen öffnen, um Hintergrund und Knöpfe der Untermenüs zu zeigen.
+xdotool mousemove 255 622 sleep 1 click 1 sleep 6 mousemove 420 330 sleep 2
+import -window root "vorschau-$mc-optionen.png"
+
+# Kleine Vorschaubilder auch ins Protokoll, als Base64-JPEG.
+for foto in "$bild" "vorschau-$mc-optionen.png"; do
+  echo "VORSCHAU $(convert "$foto" -resize 800x450 -quality 78 jpg:- | base64 -w 0)"
+done
 kill -0 "$client" 2>/dev/null || ende "Nach dem Start beendet."
 grep -Eq "MixinApplyError|InvalidInjectionException|Reported exception thrown|---- Minecraft Crash Report ----" client.log && ende "Abgestürzt."
 
