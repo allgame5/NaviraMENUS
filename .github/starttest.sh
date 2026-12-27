@@ -86,9 +86,9 @@ foto hud
 xdotool key e sleep 4
 foto inventar
 # Rezeptbuch auf und wieder zu
-klick 976 612
+klick 1056 480
 foto rezeptbuch
-klick 1284 612
+klick 1364 480
 xdotool key Escape sleep 2
 for block in chest crafting_table furnace enchanting_table anvil brewing_stand smithing_table loom stonecutter cartography_table grindstone hopper beacon; do
   befehl "/setblock 0 200 1 $block"
