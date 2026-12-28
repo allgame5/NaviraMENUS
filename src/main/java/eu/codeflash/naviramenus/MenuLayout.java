@@ -20,7 +20,7 @@ public abstract class MenuLayout {
 	/** Weit außerhalb des Bildes, denn „visible“ ist nicht in jeder Version zugänglich. */
 	private static final int AWAY = -5000;
 	private static final int DIM = 0x8C070A10;
-	private static final int DIM_WORLD = 0xA8070A10;
+	private static final int DIM_WORLD = 0xB8070A10;
 
 	protected final Screen screen;
 	protected final Minecraft client = Minecraft.getInstance();

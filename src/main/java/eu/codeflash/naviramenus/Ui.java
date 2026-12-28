@@ -16,15 +16,15 @@ public final class Ui {
 
 	/** Schriftgrößen. NORMAL ist die Schrift von Minecraft, die anderen gehören zur Mod. */
 	public enum Type {
-		SMALL("small", 6), NORMAL(null, 8), HEAD("head", 9), TITLE("title", 12);
+		SMALL("small", 4.5F), NORMAL(null, 4F), HEAD("head", 3F), TITLE("title", 1.75F);
 
 		private final String font;
-		/** Höhe, um die Text mittig zu setzen. */
-		private final int height;
+		/** Abstand von der Oberkante zur Mitte der Großbuchstaben. Die Grundlinie liegt bei jeder Größe gleich tief. */
+		private final float middle;
 
-		Type(String font, int height) {
+		Type(String font, float middle) {
 			this.font = font;
-			this.height = height;
+			this.middle = middle;
 		}
 	}
 
@@ -44,7 +44,7 @@ public final class Ui {
 		Component styled = font(text, type);
 		int width = Math.max(1, Minecraft.getInstance().font.width(styled));
 		float scale = Math.min(1F, (float) Math.max(1, space) / width);
-		gfx.text(styled, x, snap(middle - type.height / 2F * scale), scale, argb);
+		gfx.text(styled, x, snap(middle - type.middle * scale), scale, argb);
 		return Math.round(width * scale);
 	}
 

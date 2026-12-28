@@ -39,7 +39,7 @@ public final class CreateWorldLayout extends MenuLayout {
 				mode -> mode.displayName, state::getGameMode, state::setGameMode);
 		this.difficulty = choice("options.difficulty", () -> state.getDifficulty().getInfo(),
 				List.of(Difficulty.values()), Difficulty::getDisplayName, state::getDifficulty, state::setDifficulty);
-		this.commands = toggle("selectWorld.allowCommands", state::isAllowCommands, () -> state.setAllowCommands(!state.isAllowCommands()));
+		this.commands = toggle("naviramenus.allow_commands", state::isAllowCommands, () -> state.setAllowCommands(!state.isAllowCommands()));
 		this.bonusChest = toggle("selectWorld.bonusItems", state::isBonusChest, () -> state.setBonusChest(!state.isBonusChest()));
 	}
 
@@ -76,18 +76,19 @@ public final class CreateWorldLayout extends MenuLayout {
 		boolean gameTab = false;
 
 		for (AbstractWidget widget : foreign()) {
+			if (widget instanceof EditBox) {
+				name = widget;
+				continue;
+			}
+
 			switch (key(widget)) {
 				case "selectWorld.create" -> Ui.paintWith(widget, Ui.primary(null, Ui.Type.NORMAL, null));
 				case "selectWorld.gameMode" -> {
 					gameTab = true;
 					replaced.add(widget);
 				}
-				case "options.difficulty", "selectWorld.allowCommands", "selectWorld.enterName" -> replaced.add(widget);
-				default -> {
-					if (widget instanceof EditBox) {
-						name = widget;
-					}
-				}
+				case "options.difficulty", "selectWorld.allowCommands", "selectWorld.allowCommands.new", "selectWorld.enterName" -> replaced.add(widget);
+				default -> { }
 			}
 		}
 

@@ -53,7 +53,9 @@ import -window root "$bild"
 foto() { import -window root "vorschau-$mc-$1.png"; }
 klick() { xdotool mousemove "$1" "$2" sleep 1 click 1 sleep 5; }
 # Koordinaten: GUI-Größe 4, also Fenster 480 x 270 mal 4.
-klick 712 56 && foto optionen
+# Mit Mod Menu steht vor den Optionen noch der Reiter „Mods“.
+if grep -q '"test_mods"' <<< "$(jq ".\"$mc\"" targets.json)"; then optionen=870; else optionen=712; fi
+klick $optionen 56 && foto optionen
 klick 280 262 && foto grafik
 klick 280 322 && foto musik
 klick 1616 988 && foto vollstaendig
@@ -111,7 +113,9 @@ foto kreativ
 xdotool key Escape sleep 2 key Escape sleep 3
 foto pause
 # Navira-Einstellungen: Hotbar und Fenster abschalten, übernehmen, danach das Bild ohne beides.
-klick 1488 788
+# Ab 26.1 zeigt Minecraft im Pausemenü weniger Zeilen.
+case "$mc" in 26.*) zeile=708 ende_y=892 ;; *) zeile=788 ende_y=972 ;; esac
+klick 1488 $zeile
 klick 280 966
 klick 880 404
 klick 1536 404
@@ -120,13 +124,21 @@ klick 1720 92
 sleep 25
 xdotool key Escape sleep 3 key e sleep 4
 foto vanilla
+# Zurück zur Startseite und die Welt über den Schnellstart wieder öffnen.
+xdotool key Escape sleep 3 key Escape sleep 3
+klick 1488 $ende_y
+sleep 15
+foto schnellstart
+klick 1560 950
+sleep 40
+foto weiter
 
 # Kleine Vorschaubilder auch ins Protokoll, als Base64-JPEG.
 for datei in "$bild" "vorschau-$mc-optionen.png" "vorschau-$mc-musik.png" "vorschau-$mc-welt.png"; do
   [ -f "$datei" ] || continue
   echo "VORSCHAU $(convert "$datei" -quality 82 jpg:- | base64 -w 0)"
 done
-for datei in cheats start hud inventar rezeptbuch kreativ pause einstellungen vanilla grafik vollstaendig oberflaeche; do
+for datei in cheats start hud inventar rezeptbuch kreativ pause einstellungen vanilla grafik vollstaendig oberflaeche schnellstart weiter; do
   echo "SPIELBILD $datei $(convert "vorschau-$mc-$datei.png" -quality 80 jpg:- | base64 -w 0)"
 done
 for datei in vorschau-"$mc"-block-*.png; do

@@ -17,7 +17,9 @@ Fabric-Mod, die das Hauptmenü und alle weiteren Menüs von Minecraft in den Sti
 - Inventar, Kreativmenü, Rezeptbuch, Truhen, Werkbank, Öfen und alle anderen Vanilla-Fenster als dunkles Glas (Fenster anderer Mods bleiben, wie sie sind)
 
 - Klänge für Knöpfe und Meldungen
-- Einstellungen über den Paletten-Knopf auf der Startseite und oben rechts im Pausemenü: Schnee, Figur, Klänge, Hotbar, Fenster und Schrift einzeln abschaltbar
+- Startseite mit Kopfleiste und Schnellstart für die letzte Welt oder den ersten Server
+- Optionen mit Seitenleiste, neues Pausemenü, Welt erstellen mit Umschaltern
+- Optionen → Oberfläche: Schnee, Figur, Klänge, Hotbar, Fenster und Schrift einzeln abschaltbar
 
 Items und Blöcke bleiben unverändert.
 

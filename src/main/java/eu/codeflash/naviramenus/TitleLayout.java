@@ -243,7 +243,7 @@ public final class TitleLayout extends MenuLayout {
 				return Part.MULTIPLAYER;
 			case "menu.quit":
 				Ui.paintWith(widget, (gfx, button, highlighted) -> {
-					gfx.sprite(highlighted ? "danger" : "soft", button.getX(), button.getY(), button.getWidth(), button.getHeight());
+					gfx.sprite(highlighted ? "danger_hover" : "chip", button.getX(), button.getY(), button.getWidth(), button.getHeight());
 					Icon.POWER.paint(gfx, button.getX() + 5, button.getY() + 5, 10);
 				});
 				return Part.QUIT;

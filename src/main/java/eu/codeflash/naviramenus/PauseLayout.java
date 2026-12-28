@@ -164,7 +164,7 @@ public final class PauseLayout extends MenuLayout {
 		Icon icon = switch (key) {
 			case "menu.options" -> Icon.SETTINGS;
 			case "options.worldOptions.button" -> Icon.WORLD;
-			case "menu.shareToLan", "menu.other_players" -> Icon.USERS;
+			case "menu.shareToLan", "menu.multiplayer.options", "menu.other_players" -> Icon.USERS;
 			case "gui.advancements" -> Icon.TROPHY;
 			case "gui.stats" -> Icon.CHART;
 			case "modmenu.title" -> Icon.BLOCKS;
