@@ -20,6 +20,7 @@ public abstract class MenuLayout {
 	/** Weit außerhalb des Bildes, denn „visible“ ist nicht in jeder Version zugänglich. */
 	private static final int AWAY = -5000;
 	private static final int DIM = 0x8C070A10;
+	private static final int PLAIN = 0xA00D121B;
 	private static final int DIM_WORLD = 0xB8070A10;
 
 	protected final Screen screen;
@@ -44,8 +45,11 @@ public abstract class MenuLayout {
 
 		if (screen instanceof MenuView view && view.naviramenus$layout() != null) {
 			view.naviramenus$layout().frame(gfx);
-		} else {
+		} else if (screen.getClass().getName().startsWith("net.minecraft.")) {
 			gfx.sprite("panel", 6, 4, width - 12, height - 8);
+		} else {
+			// Bildschirme anderer Mods nutzen oft die ganze Fläche, ein Rahmen würde sie zerschneiden.
+			gfx.fill(0, 0, width, height, PLAIN);
 		}
 	}
 
