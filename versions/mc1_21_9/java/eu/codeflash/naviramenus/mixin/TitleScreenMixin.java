@@ -7,44 +7,31 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyArg;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-import eu.codeflash.naviramenus.Gfx;
+import eu.codeflash.naviramenus.MenuLayout;
+import eu.codeflash.naviramenus.MenuView;
 import eu.codeflash.naviramenus.TitleLayout;
-import eu.codeflash.naviramenus.TitleView;
-import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.network.chat.Component;
 
 @Mixin(TitleScreen.class)
-abstract class TitleScreenMixin extends Screen implements TitleView {
+abstract class TitleScreenMixin extends Screen implements MenuView {
 	@Unique
-	private TitleLayout naviramenus$layout;
+	private MenuLayout naviramenus$layout;
 
 	private TitleScreenMixin(Component title) {
 		super(title);
 	}
 
 	@Inject(method = "init", at = @At("TAIL"))
-	private void naviramenus$addPlayer(CallbackInfo ci) {
+	private void naviramenus$create(CallbackInfo ci) {
 		this.naviramenus$layout = new TitleLayout(this);
-
-		for (AbstractWidget widget : this.naviramenus$layout.widgets()) {
-			this.addRenderableWidget(widget);
-		}
-	}
-
-	@Inject(method = "render", at = @At("HEAD"))
-	private void naviramenus$arrange(CallbackInfo ci) {
-		if (this.naviramenus$layout != null) {
-			this.naviramenus$layout.apply();
-		}
+		this.naviramenus$layout.widgets().forEach(this::addRenderableWidget);
 	}
 
 	@Override
-	public void naviramenus$paintTitle(Gfx gfx) {
-		if (this.naviramenus$layout != null) {
-			this.naviramenus$layout.paint(gfx);
-		}
+	public MenuLayout naviramenus$layout() {
+		return this.naviramenus$layout;
 	}
 
 	// Das Navira-Logo steht an ihrer Stelle: Logo und Splash-Text von Minecraft

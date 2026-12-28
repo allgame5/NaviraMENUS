@@ -53,7 +53,7 @@ processResources {
 }
 
 // Texturen, Schrift und Texte kommen erst beim Zusammenbauen in die gemeinsame Datei.
-jar { exclude 'assets/**' }
+jar { exclude 'assets/**', 'resourcepacks/**' }
 
 // Startet eine fertige Mod-Datei wie im echten Launcher: gradlew fertigTest -Pmc=1.21.4 -Pjar=Pfad.jar
 if (project.hasProperty('jar')) {

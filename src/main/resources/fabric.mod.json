@@ -6,6 +6,7 @@
 	"description": "Der Teil von Navira Menus für diese Minecraft-Version.",
 	"license": "ARR",
 	"environment": "client",
+	"entrypoints": { "client": [ "eu.codeflash.naviramenus.NaviraMenus" ] },
 	"mixins": [ { "config": "naviramenus.mixins.json", "environment": "client" } ],
 	"depends": {
 		"fabricloader": ">=${loader}",

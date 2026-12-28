@@ -9,7 +9,9 @@ import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.PlayerSkinWidget;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.Style;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.sounds.SoundEvent;
 
 /** Alles, was in Minecraft 1.21 – 1.21.1 anders heißt als in anderen Versionen. */
 public final class Compat {
@@ -23,6 +25,23 @@ public final class Compat {
 	/** Der gerade offene Bildschirm oder {@code null}. */
 	public static Screen screen(Minecraft client) {
 		return client.screen;
+	}
+
+	public static void open(java.util.function.UnaryOperator<Screen> next) {
+		Minecraft client = Minecraft.getInstance();
+		client.setScreen(next.apply(screen(client)));
+	}
+
+	public static ResourceLocation id(String path) {
+		return ResourceLocation.fromNamespaceAndPath("naviramenus", path);
+	}
+
+	public static SoundEvent sound(String name) {
+		return SoundEvent.createVariableRangeEvent(id(name));
+	}
+
+	public static Style font(Style style, String name) {
+		return style.withFont(id(name));
 	}
 
 	/** Vanillas eigene, mit der Maus drehbare Skin-Vorschau. */
@@ -43,6 +62,13 @@ public final class Compat {
 			public void image(Image image, int x, int y, float u, float v, int width, int height, int textureWidth, int textureHeight) {
 				RenderSystem.enableBlend();
 				graphics.blit(ids[image.ordinal()], x, y, u, v, width, height, textureWidth, textureHeight);
+				RenderSystem.disableBlend();
+			}
+
+			@Override
+			public void sprite(String name, int x, int y, int width, int height) {
+				RenderSystem.enableBlend();
+				graphics.blitSprite(id(name), x, y, width, height);
 				RenderSystem.disableBlend();
 			}
 
