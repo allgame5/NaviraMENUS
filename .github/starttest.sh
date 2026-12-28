@@ -52,14 +52,19 @@ import -window root "$bild"
 # Danach typische Untermenüs öffnen: Optionen, Musik-Regler und „Neue Welt“ mit Tabs.
 foto() { import -window root "vorschau-$mc-$1.png"; }
 klick() { xdotool mousemove "$1" "$2" sleep 1 click 1 sleep 5; }
-klick 324 704 && foto optionen
-klick 1230 435 && foto musik
-xdotool key Escape sleep 3 key Escape sleep 4
-klick 600 436 && foto welt
+# Koordinaten: GUI-Größe 4, also Fenster 480 x 270 mal 4.
+klick 712 56 && foto optionen
+klick 280 262 && foto grafik
+klick 280 322 && foto musik
+klick 1616 988 && foto vollstaendig
+xdotool key Escape sleep 3
+klick 280 966 && foto oberflaeche
+xdotool key Escape sleep 4
+klick 1560 950 && foto welt
 
 # Welt mit erlaubten Befehlen anlegen und die Oberflächen im Spiel fotografieren.
 befehl() { xdotool key t sleep 1.5 type --delay 25 "$1"; xdotool sleep 0.5 key Return sleep 1.5; }
-klick 960 586
+klick 632 836
 foto cheats
 klick 646 1016
 sleep 75
@@ -106,11 +111,12 @@ foto kreativ
 xdotool key Escape sleep 2 key Escape sleep 3
 foto pause
 # Navira-Einstellungen: Hotbar und Fenster abschalten, übernehmen, danach das Bild ohne beides.
-klick 1856 64
+klick 1488 788
+klick 280 966
+klick 880 404
+klick 1536 404
 foto einstellungen
-klick 1200 460
-klick 1200 556
-klick 1200 748
+klick 1720 92
 sleep 25
 xdotool key Escape sleep 3 key e sleep 4
 foto vanilla
@@ -120,7 +126,7 @@ for datei in "$bild" "vorschau-$mc-optionen.png" "vorschau-$mc-musik.png" "vorsc
   [ -f "$datei" ] || continue
   echo "VORSCHAU $(convert "$datei" -quality 82 jpg:- | base64 -w 0)"
 done
-for datei in cheats start hud inventar rezeptbuch kreativ pause einstellungen vanilla; do
+for datei in cheats start hud inventar rezeptbuch kreativ pause einstellungen vanilla grafik vollstaendig oberflaeche; do
   echo "SPIELBILD $datei $(convert "vorschau-$mc-$datei.png" -quality 80 jpg:- | base64 -w 0)"
 done
 for datei in vorschau-"$mc"-block-*.png; do
@@ -137,11 +143,11 @@ abweichung() {
   convert soll.png -crop "$1" +repage -alpha off b.png
   compare -metric RMSE a.png b.png null: 2>&1 | sed -E 's/.*\(([0-9.e-]+)\).*/\1/'
 }
-hintergrund=$(abweichung 400x90+860+10)
-frei=$(abweichung 70x60+1010+420)
-knopf=$(abweichung 460x90+400+392)
-logo=$(abweichung 520x140+120+165)
-figur=$(abweichung 110x380+1365+300)
+hintergrund=$(abweichung 400x90+700+130)
+frei=$(abweichung 70x60+1300+350)
+knopf=$(abweichung 500x300+1270+650)
+logo=$(abweichung 200x50+45+30)
+figur=$(abweichung 110x360+817+520)
 echo "::notice title=Messung $mc::Hintergrund $hintergrund, frei neben dem Menü $frei (klein = richtig) | Knöpfe $knopf, Navira-Logo $logo, Figur $figur (groß = vorhanden)"
 
 grep -i "naviramenus" client.log | grep -iE "warn|error" | head -n 5 | while read -r zeile; do

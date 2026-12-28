@@ -33,8 +33,8 @@ public final class SceneRenderer {
 			paintSnow(gfx, width, height, seconds);
 		}
 
-		if (screen instanceof TitleScreen && screen instanceof MenuView view && view.naviramenus$layout() != null) {
-			view.naviramenus$layout().frame(gfx);
+		if (screen instanceof TitleScreen && screen instanceof MenuView menu && menu.naviramenus$layout() != null) {
+			menu.naviramenus$layout().frame(gfx);
 		}
 
 		gfx.finish();
