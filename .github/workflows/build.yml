@@ -5,6 +5,11 @@ on:
     branches: ["**"]
   pull_request:
   workflow_dispatch:
+    inputs:
+      alle:
+        description: Auch außerhalb von main jede Version starten
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -27,7 +32,7 @@ jobs:
         run: |
           alle=$(jq -c 'keys_unsorted' targets.json)
           echo "liste=$alle" >> "$GITHUB_OUTPUT"
-          if [ "$GITHUB_REF" = refs/heads/main ]; then
+          if [ "$GITHUB_REF" = refs/heads/main ] || [ "${{ inputs.alle }}" = true ]; then
             echo "test=$alle" >> "$GITHUB_OUTPUT"
           else
             echo 'test=["1.21.1","26.2"]' >> "$GITHUB_OUTPUT"
