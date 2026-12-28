@@ -8,6 +8,9 @@ public interface Gfx {
 
 	void image(Image image, int x, int y, float u, float v, int width, int height, int textureWidth, int textureHeight);
 
+	/** Fläche aus textures/gui/sprites, die sich ohne verzerrte Ecken auf jede Größe ziehen lässt. */
+	void sprite(String name, int x, int y, int width, int height);
+
 	/** Text ohne Schatten. {@code scale} vergrößert um die linke obere Ecke. */
 	void text(Component text, float x, float y, float scale, int argb);
 
@@ -15,35 +18,12 @@ public interface Gfx {
 		image(image, x, y, 0F, 0F, width, height, width, height);
 	}
 
-	/** Eines von mehreren gleich großen Bildern, die in der Textur untereinander liegen. */
-	default void state(Image image, int state, int states, int x, int y, int width, int height) {
-		image(image, x, y, 0F, height * state, width, height, width, height * states);
-	}
-
-	/**
-	 * Eine abgerundete Leiste in beliebiger Breite: linke Hälfte vom Anfang, rechte vom Ende
-	 * der Textur. {@code visible} schneidet rechts ab, etwa beim Füllstand eines Reglers. {@code state} wählt eines von mehreren Bildern untereinander.
-	 */
-	default void bar(Image image, int x, int y, int width, int height, int visible, int textureWidth, int state, int states) {
-		int half = width / 2;
-		int left = Math.min(half, visible);
-		int right = visible - left;
-
-		if (left > 0) {
-			image(image, x, y, 0F, height * state, left, height, textureWidth, height * states);
-		}
-
-		if (right > 0) {
-			image(image, x + half, y, textureWidth - (width - half), height * state, right, height, textureWidth, height * states);
-		}
-	}
-
 	/** Schreibt alles auf den Bildschirm, bevor Minecraft den Hintergrund weichzeichnet. */
 	default void finish() {
 	}
 
 	enum Image {
-		BACKGROUND, FIRE, LOGO, HERO, TILE, SHADOW, SLIDER_BASE, SLIDER_FILL, SLIDER_KNOB, ICONS, SMALL, ROW, SWITCH, PANEL;
+		BACKGROUND, FIRE, MARK, SHADOW, ICONS;
 
 		public final String path = "textures/gui/" + name().toLowerCase(java.util.Locale.ROOT) + ".png";
 	}

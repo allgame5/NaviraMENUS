@@ -8,7 +8,10 @@ import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.PlayerSkinWidget;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.core.Holder;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.FontDescription;
+import net.minecraft.network.chat.Style;
 import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvent;
 
@@ -35,8 +38,12 @@ public final class Compat {
 		return Identifier.fromNamespaceAndPath("naviramenus", path);
 	}
 
-	public static SoundEvent sound(String name) {
-		return SoundEvent.createVariableRangeEvent(id(name));
+	public static Holder<SoundEvent> sound(String name) {
+		return Holder.direct(SoundEvent.createVariableRangeEvent(id(name)));
+	}
+
+	public static Style font(Style style, String name) {
+		return style.withFont(new FontDescription.Resource(id(name)));
 	}
 
 	/** Vanillas eigene, mit der Maus drehbare Skin-Vorschau. */
@@ -56,6 +63,11 @@ public final class Compat {
 			@Override
 			public void image(Image image, int x, int y, float u, float v, int width, int height, int textureWidth, int textureHeight) {
 				graphics.blit(GuiPipeline.TEXTURED, ids[image.ordinal()], x, y, u, v, width, height, textureWidth, textureHeight);
+			}
+
+			@Override
+			public void sprite(String name, int x, int y, int width, int height) {
+				graphics.blitSprite(GuiPipeline.TEXTURED, id(name), x, y, width, height);
 			}
 
 			@Override

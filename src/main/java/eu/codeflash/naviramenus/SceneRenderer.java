@@ -1,5 +1,7 @@
 package eu.codeflash.naviramenus;
 
+import net.minecraft.client.gui.screens.TitleScreen;
+
 /** Zeichnet den Hintergrund des Navira Launchers: Lagerfeuer im Schnee, mit Flammen, Funken und Schnee. */
 public final class SceneRenderer {
 	// Ausschnitt des Bildes (1920 x 1080), den die acht Flammenbilder in fire.png (4 x 2) abdecken.
@@ -16,7 +18,7 @@ public final class SceneRenderer {
 	private SceneRenderer() {
 	}
 
-	/** {@code screen} darf jeder Bildschirm sein; der Titelbildschirm zeichnet zusätzlich Logo und Karte. */
+	/** {@code screen} darf jeder Bildschirm sein; die Startseite wird hier gleich mit angeordnet. */
 	public static void paint(Gfx gfx, Object screen, int width, int height) {
 		long millis = System.nanoTime() / 1_000_000L;
 		// Umlauf nach einer Stunde, damit float genau genug bleibt.
@@ -31,8 +33,8 @@ public final class SceneRenderer {
 			paintSnow(gfx, width, height, seconds);
 		}
 
-		if (screen instanceof TitleView title) {
-			title.naviramenus$paintTitle(gfx);
+		if (screen instanceof TitleScreen && screen instanceof MenuView view && view.naviramenus$layout() != null) {
+			view.naviramenus$layout().frame(gfx);
 		}
 
 		gfx.finish();
