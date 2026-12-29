@@ -42,8 +42,8 @@ public final class OptionRow {
 		gfx.sprite(highlighted ? "field_hover" : "field", x, cycle.getY(), width, cycle.getHeight());
 		int box = Math.min(Ui.width(Component.literal(value), Ui.Type.SMALL) + 12, (width - 20) * 3 / 5);
 		Ui.left(gfx, name, Ui.Type.NORMAL, x + 8, middle, width - 20 - box, cycle.active ? Ui.INK : Ui.OFF);
-		gfx.sprite("inset", x + width - 6 - box, cycle.getY() + (cycle.getHeight() - 12) / 2, box, 12);
-		Ui.center(gfx, Component.literal(value), Ui.Type.SMALL, x + width - 6 - box / 2F, middle, box - 8, !cycle.active ? Ui.OFF : highlighted ? Ui.INK : Ui.MUTED);
+		gfx.sprite("inset", x + width - 7 - box, cycle.getY() + (cycle.getHeight() - 12) / 2, box, 12);
+		Ui.center(gfx, Component.literal(value), Ui.Type.SMALL, x + width - 7 - box / 2F, middle, box - 8, !cycle.active ? Ui.OFF : highlighted ? Ui.INK : Ui.MUTED);
 		return true;
 	}
 
@@ -56,31 +56,31 @@ public final class OptionRow {
 		int ink = slider.active ? Ui.INK : Ui.OFF;
 		gfx.sprite(highlighted ? "field_hover" : "field", x, y, width, height);
 
-		int start = x + 6;
-		int length = width - 12;
-		int top = y + height - 8;
+		int start = x + 8;
+		int length = width - 16;
+		int top = y + height - 7;
 		int now = (int) Math.round(Math.max(0D, Math.min(1D, value)) * (length - HANDLE));
-		gfx.sprite("track", start, top, length, 4);
+		gfx.sprite("track", start, top, length, 3);
 
 		if (now > 1) {
-			gfx.sprite("track_fill", start, top, now + HANDLE, 4);
+			gfx.sprite("track_fill", start, top, now + HANDLE, 3);
 		}
 
-		gfx.sprite(highlighted ? "knob_hover" : "knob", start + now, top - 2, HANDLE, 8);
+		gfx.sprite(highlighted ? "knob_hover" : "knob", start + now, top - 2, HANDLE, 7);
 
 		String message = slider.getMessage().getString();
 		int split = split(message);
-		float middle = y + (height - 8) / 2F;
+		float middle = y + (height - 7) / 2F;
 
 		if (split < 0) {
-			Ui.left(gfx, slider.getMessage(), Ui.Type.SMALL, x + 7, middle, width - 14, ink);
+			Ui.left(gfx, slider.getMessage(), Ui.Type.SMALL, x + 8, middle, width - 16, ink);
 			return;
 		}
 
 		Component amount = Component.literal(message.substring(split + 1).strip());
 		int amountSpace = Math.min(Ui.width(amount, Ui.Type.SMALL), (width - 20) / 2);
-		Ui.left(gfx, Component.literal(message.substring(0, split).stripTrailing()), Ui.Type.SMALL, x + 7, middle, width - 20 - amountSpace, ink);
-		Ui.right(gfx, amount, Ui.Type.SMALL, x + width - 7, middle, amountSpace, slider.active ? Ui.MUTED : Ui.OFF);
+		Ui.left(gfx, Component.literal(message.substring(0, split).stripTrailing()), Ui.Type.SMALL, x + 8, middle, width - 24 - amountSpace, ink);
+		Ui.right(gfx, amount, Ui.Type.SMALL, x + width - 8, middle, amountSpace, slider.active ? Ui.MUTED : Ui.OFF);
 	}
 
 	/** Stelle des Doppelpunkts zwischen Name und Wert oder -1. */

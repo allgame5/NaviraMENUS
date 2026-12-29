@@ -105,7 +105,7 @@ public final class Ui {
 		int height = widget.getHeight();
 		int iconSpace = icon == null ? 0 : 14;
 		gfx.sprite(sprite, x, y, width, height);
-		int textWidth = Math.min(width - 10 - iconSpace, width(text, type));
+		int textWidth = Math.min(width - 12 - iconSpace, width(text, type));
 		int start = x + (width - textWidth - iconSpace) / 2;
 
 		if (icon != null) {
@@ -115,38 +115,42 @@ public final class Ui {
 		left(gfx, text, type, start + iconSpace, y + height / 2F, textWidth, argb);
 	}
 
-	/**
-	 * Karte im Regal, wie die Profile im Launcher. Mit {@code picture} füllt ein Bild die Karte,
-	 * sonst stehen Symbol und Name in der Mitte.
-	 */
-	public static PaintedButton.Painter card(String picture, Icon icon, Component text) {
-		return (gfx, widget, highlighted) -> {
-			int x = widget.getX();
-			int y = widget.getY();
-			int width = widget.getWidth();
-			int height = widget.getHeight();
-			Component name = text == null ? label(widget.getMessage()) : text;
-			int ink = widget.active ? WHITE : OFF;
-			gfx.sprite(picture == null ? "card" : "art_" + picture, x, y, width, height);
-			gfx.sprite(highlighted ? "ring_on" : "ring", x, y, width, height);
-
-			if (picture == null) {
-				icon.paint(gfx, x + (width - 14) / 2, y + height / 2 - 15, 14);
-				center(gfx, name, Type.SMALL, x + width / 2F, y + height / 2F + 10F, width - 10, ink);
-			} else {
-				left(gfx, name, Type.NORMAL, x + 8, y + height - 13, width - 14, ink);
-			}
-		};
-	}
-
-	/** Kleine Kachel: Symbol oben, Name darunter. {@code flat}: Teil eines Umschalters, also ohne eigene Fläche. */
-	public static void tile(Gfx gfx, AbstractWidget widget, Icon icon, Component text, boolean selected, boolean highlighted, boolean flat) {
+	/** Bildkarte wie die Profile im Launcher. Die gewählte bekommt den blauen Rahmen. */
+	public static void picture(Gfx gfx, AbstractWidget widget, String sprite, Type type, Component name, boolean selected, boolean highlighted) {
 		int x = widget.getX();
 		int y = widget.getY();
 		int width = widget.getWidth();
 		int height = widget.getHeight();
-		if (selected || highlighted || !flat) {
-			gfx.sprite(selected ? "pill" : highlighted ? "field_hover" : "field", x, y, width, height);
+		gfx.sprite(sprite, x, y, width, height);
+		gfx.sprite(selected ? "ring_on" : highlighted ? "ring_hover" : "ring", x, y, width, height);
+		left(gfx, name, type, x + 8, y + height - 11, width - 16, selected || highlighted ? WHITE : 0xCCEEF2FA);
+	}
+
+	/** Knopf im Raster: Symbol links, Name daneben. */
+	public static PaintedButton.Painter row(Icon icon) {
+		return (gfx, widget, highlighted) -> {
+			int y = widget.getY();
+			int height = widget.getHeight();
+			gfx.sprite(!widget.active ? "soft_off" : highlighted ? "soft_hover" : "soft", widget.getX(), y, widget.getWidth(), height);
+			icon.paint(gfx, widget.getX() + 9, y + (height - 10) / 2, 10);
+			left(gfx, label(widget.getMessage()), Type.NORMAL, widget.getX() + 26, y + height / 2F, widget.getWidth() - 34, widget.active ? INK : OFF);
+		};
+	}
+
+	/** Eintrag der Leiste oben. */
+	public static PaintedButton.Painter tab(Component text) {
+		return (gfx, widget, highlighted) -> segment(gfx, widget, text == null ? label(widget.getMessage()) : text, highlighted, highlighted);
+	}
+
+	/** Teil des großen Umschalters: Symbol oben, Name darunter. */
+	public static void tile(Gfx gfx, AbstractWidget widget, Icon icon, Component text, boolean selected, boolean highlighted) {
+		int x = widget.getX();
+		int y = widget.getY();
+		int width = widget.getWidth();
+		int height = widget.getHeight();
+
+		if (selected || highlighted) {
+			gfx.sprite(selected ? "pill" : "field", x, y, width, height);
 		}
 
 		int content = 10 + 3 + 5;

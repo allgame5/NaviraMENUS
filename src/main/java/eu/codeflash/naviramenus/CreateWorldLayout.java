@@ -17,7 +17,7 @@ import net.minecraft.world.Difficulty;
 public final class CreateWorldLayout extends MenuLayout {
 	private static final int MIN_WIDTH = 340;
 	private static final int MIN_HEIGHT = 226;
-	private static final int WIDTH = 322;
+	private static final int WIDTH = 308;
 
 	private final WorldCreationUiState state;
 	private final List<AbstractWidget> modes = new ArrayList<>();
@@ -48,11 +48,7 @@ public final class CreateWorldLayout extends MenuLayout {
 	private void mode(SelectedGameMode mode, String picture) {
 		this.modes.add(add(Ui.button(mode.displayName, button -> this.state.setGameMode(mode), (gfx, widget, highlighted) -> {
 			boolean selected = this.state.getGameMode() == mode;
-			int x = widget.getX();
-			int y = widget.getY();
-			gfx.sprite("mode_" + picture, x, y, widget.getWidth(), widget.getHeight());
-			gfx.sprite(selected ? "ring_on" : highlighted ? "ring_hover" : "ring", x, y, widget.getWidth(), widget.getHeight());
-			Ui.left(gfx, widget.getMessage(), Ui.Type.HEAD, x + 8, y + widget.getHeight() - 12, widget.getWidth() - 14, selected || highlighted ? Ui.WHITE : 0xCCEEF2FA);
+			Ui.picture(gfx, widget, "mode_" + picture, Ui.Type.HEAD, widget.getMessage(), selected, highlighted);
 		})));
 	}
 
@@ -66,7 +62,8 @@ public final class CreateWorldLayout extends MenuLayout {
 
 	@Override
 	public void frame(Gfx gfx) {
-		gfx.sprite("panel", 6, 4, this.screen.width - 12, this.screen.height - 8);
+		int panel = Math.min(WIDTH + 44, this.screen.width - 12);
+		gfx.sprite("panel", (this.screen.width - panel) / 2, 26, panel, this.screen.height - 30);
 
 		AbstractWidget name = null;
 		List<AbstractWidget> replaced = new ArrayList<>();
@@ -100,7 +97,7 @@ public final class CreateWorldLayout extends MenuLayout {
 		replaced.forEach(MenuLayout::hide);
 		boolean hardcore = this.state.isHardcore();
 		int x = (this.screen.width - WIDTH) / 2;
-		int top = 30;
+		int top = 36;
 		int content = 34 + 62 + 45 + 20;
 		int spare = Math.max(0, this.screen.height - top - 36 - content);
 		int gap = Math.min(10, spare / 4);
@@ -113,7 +110,7 @@ public final class CreateWorldLayout extends MenuLayout {
 		}
 
 		y += 34 + gap;
-		cards(this.modes, x, y, WIDTH, 48);
+		grid(this.modes, this.modes.size(), x, y, WIDTH, 48, 0);
 		Ui.left(gfx, this.state.getGameMode().getInfo(), Ui.Type.SMALL, x, y + 56, WIDTH, Ui.MUTED);
 		this.modes.forEach(mode -> mode.active = true);
 		y += 62 + gap;
@@ -128,8 +125,8 @@ public final class CreateWorldLayout extends MenuLayout {
 
 		this.difficulties.forEach(difficulty -> difficulty.active = !hardcore);
 		y += 45 + gap;
-		place(this.commands, x, y, WIDTH / 2 - 3, 20);
-		place(this.bonusChest, x + WIDTH / 2 + 3, y, WIDTH / 2 - 3, 20);
+		place(this.commands, x, y, (WIDTH - GAP) / 2, 20);
+		place(this.bonusChest, x + (WIDTH + GAP) / 2, y, (WIDTH - GAP) / 2, 20);
 		this.commands.active = !hardcore;
 		this.bonusChest.active = !hardcore;
 	}

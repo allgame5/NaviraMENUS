@@ -31,5 +31,6 @@
   "naviramenus.new_world": "Create a world",
   "naviramenus.leave": "Leave",
   "naviramenus.options.quick": "More",
-  "naviramenus.setting.motion": "Animate player"
+  "naviramenus.setting.motion": "Animate player",
+  "naviramenus.join": "Join"
 }
