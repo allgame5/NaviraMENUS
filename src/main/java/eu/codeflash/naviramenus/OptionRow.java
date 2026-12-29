@@ -5,10 +5,11 @@ import net.minecraft.client.gui.components.CycleButton;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 
-/** Zeichnet die Einstellungen von Minecraft und anderen Mods: Name links, rechts Schalter oder Wert, Regler mit Schiene. */
+/** Zeichnet die Einstellungen von Minecraft und anderen Mods: Name links, rechts Schalter oder Wert, Regler aus schrägen Strichen. */
 public final class OptionRow {
 	private static final int MIN_WIDTH = 90;
-	private static final int KNOB = 8;
+	/** Breite eines Strichs samt Lücke. */
+	private static final int TICK = 5;
 
 	private OptionRow() {
 	}
@@ -40,10 +41,10 @@ public final class OptionRow {
 		int width = cycle.getWidth();
 		float middle = cycle.getY() + cycle.getHeight() / 2F;
 		gfx.sprite(highlighted ? "field_hover" : "field", x, cycle.getY(), width, cycle.getHeight());
-		int valueSpace = Math.min(Ui.width(Component.literal(value), Ui.Type.NORMAL), (width - 30) * 3 / 5);
-		Ui.left(gfx, name, Ui.Type.NORMAL, x + 7, middle, width - 30 - valueSpace, cycle.active ? Ui.INK : Ui.OFF);
-		Ui.right(gfx, Component.literal(value), Ui.Type.NORMAL, x + width - 16, middle, valueSpace, cycle.active ? Ui.MUTED : Ui.OFF);
-		Icon.CHEVRON.paint(gfx, x + width - 14, Math.round(middle) - 4, 8);
+		int box = Math.min(Ui.width(Component.literal(value), Ui.Type.SMALL) + 12, (width - 20) * 3 / 5);
+		Ui.left(gfx, name, Ui.Type.NORMAL, x + 8, middle, width - 20 - box, cycle.active ? Ui.INK : Ui.OFF);
+		gfx.sprite("inset", x + width - 6 - box, cycle.getY() + (cycle.getHeight() - 12) / 2, box, 12);
+		Ui.center(gfx, Component.literal(value), Ui.Type.SMALL, x + width - 6 - box / 2F, middle, box - 8, !cycle.active ? Ui.OFF : highlighted ? Ui.INK : Ui.MUTED);
 		return true;
 	}
 
@@ -56,20 +57,21 @@ public final class OptionRow {
 		int ink = slider.active ? Ui.INK : Ui.OFF;
 		gfx.sprite(highlighted ? "field_hover" : "field", x, y, width, height);
 
-		// Mitte des Griffs, so wie Minecraft die Maus auswertet: 4 Pixel Rand auf jeder Seite.
-		int knob = 4 + (int) Math.round(Math.max(0D, Math.min(1D, value)) * (width - 8));
-		int track = y + height - 6;
-		gfx.sprite("track", x + 5, track, width - 10, 2);
+		int count = Math.max(2, (width - 14) / TICK);
+		int start = x + (width - count * TICK + 1) / 2;
+		int now = (int) Math.round(Math.max(0D, Math.min(1D, value)) * (count - 1));
+		int top = y + height - 8;
+		gfx.sprite("ticks", start, top, count * TICK, 5);
 
-		if (knob > 7) {
-			gfx.sprite("track_fill", x + 5, track, Math.min(width - 10, knob - 3), 2);
+		if (now > 0) {
+			gfx.sprite("ticks_on", start, top, now * TICK, 5);
 		}
 
-		gfx.sprite(highlighted ? "knob_hover" : "knob", x + Math.max(1, Math.min(width - KNOB - 1, knob - KNOB / 2)), track + 1 - KNOB / 2, KNOB, KNOB);
+		gfx.sprite("tick_now", start + now * TICK - 1, top - 2, 6, 8);
 
 		String message = slider.getMessage().getString();
 		int split = split(message);
-		float middle = y + (height - 7) / 2F;
+		float middle = y + (height - 8) / 2F;
 
 		if (split < 0) {
 			Ui.left(gfx, slider.getMessage(), Ui.Type.SMALL, x + 7, middle, width - 14, ink);

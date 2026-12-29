@@ -53,20 +53,23 @@ import -window root "$bild"
 foto() { import -window root "vorschau-$mc-$1.png"; }
 klick() { xdotool mousemove "$1" "$2" sleep 1 click 1 sleep 5; }
 # Koordinaten: GUI-Größe 4, also Fenster 480 x 270 mal 4.
-# Mit Mod Menu steht vor den Optionen noch der Reiter „Mods“.
-if grep -q '"test_mods"' <<< "$(jq ".\"$mc\"" targets.json)"; then optionen=870; else optionen=712; fi
-klick $optionen 56 && foto optionen
-klick 280 262 && foto grafik
-klick 280 322 && foto musik
-klick 1616 988 && foto vollstaendig
+# Die Figur schaut zur Maus und reagiert auf einen Klick.
+xdotool mousemove 150 700 sleep 2 && foto figur1
+xdotool mousemove 1880 250 sleep 2 && foto figur2
+klick 1384 430
+for i in 3 4 5 6; do sleep 0.7; foto "figur$i"; done
+klick 1728 876 && foto optionen
+klick 444 216 && foto grafik
+klick 702 216 && foto musik
+klick 1164 988 && foto vollstaendig
 xdotool key Escape sleep 3
-klick 280 966 && foto oberflaeche
+klick 1736 216 && foto oberflaeche
 xdotool key Escape sleep 4
-klick 1560 950 && foto welt
+klick 344 950 && foto welt
 
 # Welt mit erlaubten Befehlen anlegen und die Oberflächen im Spiel fotografieren.
 befehl() { xdotool key t sleep 1.5 type --delay 25 "$1"; xdotool sleep 0.5 key Return sleep 1.5; }
-klick 632 836
+klick 632 868
 foto cheats
 klick 646 1016
 sleep 75
@@ -113,12 +116,10 @@ foto kreativ
 xdotool key Escape sleep 2 key Escape sleep 3
 foto pause
 # Navira-Einstellungen: Hotbar und Fenster abschalten, übernehmen, danach das Bild ohne beides.
-# Ab 26.1 zeigt Minecraft im Pausemenü weniger Zeilen.
-case "$mc" in 26.*) zeile=708 ende_y=892 ;; *) zeile=788 ende_y=972 ;; esac
-klick 1488 $zeile
-klick 280 966
-klick 880 404
-klick 1536 404
+klick 1256 892
+klick 1736 216
+klick 1072 556
+klick 392 660
 foto einstellungen
 klick 1720 92
 sleep 25
@@ -126,10 +127,10 @@ xdotool key Escape sleep 3 key e sleep 4
 foto vanilla
 # Zurück zur Startseite und die Welt über den Schnellstart wieder öffnen.
 xdotool key Escape sleep 3 key Escape sleep 3
-klick 1488 $ende_y
+klick 1772 892
 sleep 15
 foto schnellstart
-klick 1560 950
+klick 344 950
 sleep 40
 foto weiter
 
@@ -138,7 +139,7 @@ for datei in "$bild" "vorschau-$mc-optionen.png" "vorschau-$mc-musik.png" "vorsc
   [ -f "$datei" ] || continue
   echo "VORSCHAU $(convert "$datei" -quality 82 jpg:- | base64 -w 0)"
 done
-for datei in cheats start hud inventar rezeptbuch kreativ pause einstellungen vanilla grafik vollstaendig oberflaeche schnellstart weiter; do
+for datei in cheats start hud inventar rezeptbuch kreativ pause einstellungen vanilla grafik vollstaendig oberflaeche schnellstart weiter figur1 figur2 figur3 figur4 figur5 figur6; do
   echo "SPIELBILD $datei $(convert "vorschau-$mc-$datei.png" -quality 80 jpg:- | base64 -w 0)"
 done
 for datei in vorschau-"$mc"-block-*.png; do
@@ -156,10 +157,10 @@ abweichung() {
   compare -metric RMSE a.png b.png null: 2>&1 | sed -E 's/.*\(([0-9.e-]+)\).*/\1/'
 }
 hintergrund=$(abweichung 400x90+700+130)
-frei=$(abweichung 70x60+1300+350)
-knopf=$(abweichung 500x300+1270+650)
-logo=$(abweichung 200x50+45+30)
-figur=$(abweichung 110x360+817+520)
+frei=$(abweichung 70x60+800+400)
+knopf=$(abweichung 500x240+60+740)
+logo=$(abweichung 104x104+44+44)
+figur=$(abweichung 110x360+1330+300)
 echo "::notice title=Messung $mc::Hintergrund $hintergrund, frei neben dem Menü $frei (klein = richtig) | Knöpfe $knopf, Navira-Logo $logo, Figur $figur (groß = vorhanden)"
 
 grep -i "naviramenus" client.log | grep -iE "warn|error" | head -n 5 | while read -r zeile; do

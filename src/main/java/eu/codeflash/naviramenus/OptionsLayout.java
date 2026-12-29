@@ -17,7 +17,7 @@ import net.minecraft.server.packs.repository.PackRepository;
 import net.minecraft.sounds.SoundSource;
 
 /**
- * Die Optionen: links eine Seitenleiste, rechts die wichtigsten Einstellungen des gewählten Bereichs.
+ * Die Optionen: oben die Bereiche als Kacheln, darunter die wichtigsten Einstellungen, rechts der Schnellzugriff.
  *
  * <p>Unter jedem Bereich führt der Knopf von Minecraft weiter zum vollständigen Bildschirm. So bleiben auch
  * die Seiten anderer Mods erreichbar, etwa die Grafikeinstellungen von Sodium.
@@ -27,7 +27,8 @@ public final class OptionsLayout extends MenuLayout {
 	private static final int MIN_HEIGHT = 226;
 	private static final int MAX_WIDTH = 720;
 	private static final int MAX_HEIGHT = 330;
-	private static final int SIDEBAR = 116;
+	private static final int QUICK = 104;
+	private static final int TABS = 32;
 	private static final int PAD = 8;
 	private static final int GAP = 6;
 
@@ -64,8 +65,7 @@ public final class OptionsLayout extends MenuLayout {
 
 		for (Section section : Section.values()) {
 			this.sections.put(section, add(Ui.button(section.title(), button -> selected = section,
-					(gfx, widget, highlighted) -> Ui.row(gfx, widget, section.icon, widget.getMessage(), selected == section, highlighted,
-							selected == section || highlighted ? Ui.INK : Ui.MUTED))));
+					(gfx, widget, highlighted) -> Ui.tile(gfx, widget, section.icon, widget.getMessage(), selected == section, highlighted))));
 			this.settings.put(section, new ArrayList<>());
 		}
 
@@ -126,8 +126,7 @@ public final class OptionsLayout extends MenuLayout {
 		int x = (this.screen.width - width) / 2;
 		int y = (this.screen.height - height) / 2;
 		int left = x + PAD;
-		int contentX = x + SIDEBAR + 2 * PAD + 1;
-		int contentWidth = x + width - PAD - contentX;
+		int inner = width - 2 * PAD;
 
 		AbstractWidget done = null;
 		AbstractWidget lock = null;
@@ -161,46 +160,40 @@ public final class OptionsLayout extends MenuLayout {
 		}
 
 		gfx.sprite("panel", x, y, width, height);
-		gfx.fill(contentX - PAD, y + PAD, contentX - PAD + 1, y + height - PAD, 0x16FFFFFF);
-		sidebar(gfx, links, left, y, height);
-
-		Ui.left(gfx, selected.title(), Ui.Type.TITLE, contentX, y + 18, contentWidth - 80, Ui.INK);
+		gfx.sprite("strokes", left + 1, y + 13, 9, 7);
+		Ui.left(gfx, Component.translatable("options.title"), Ui.Type.HEAD, left + 15, y + 16.5F, inner - 100, Ui.INK);
 
 		if (done != null) {
 			Ui.paintWith(done, Ui.primary(null, Ui.Type.NORMAL, null));
-			place(done, contentX + contentWidth - 68, y + PAD, 68, 18);
+			place(done, left + inner - 68, y + PAD, 68, 18);
 		}
 
-		content(gfx, general, lock, full, contentX, y + 33, contentWidth, y + height - PAD);
-	}
-
-	private void sidebar(Gfx gfx, List<AbstractWidget> links, int x, int y, int height) {
-		int rows = Section.values().length + links.size();
-		int step = Math.max(12, Math.min(19, (height - 24 - 2 * 11 - PAD) / rows));
-		int top = y + 26;
-		Ui.brand(gfx, x + 4, y + 15);
-		caption(gfx, "naviramenus.options.game", x, top + 4);
-		top += 11;
+		int top = y + PAD + 24;
+		int count = Section.values().length;
 
 		for (Section section : Section.values()) {
-			if (section == Section.INTERFACE) {
-				for (AbstractWidget link : links) {
-					Ui.paintWith(link, linkPainter(this.keys.get(link)));
-					place(link, x, top, SIDEBAR, step);
-					top += step;
-				}
-
-				caption(gfx, "naviramenus.options.navira", x, top + 6);
-				top += 11;
-			}
-
-			place(this.sections.get(section), x, top, SIDEBAR, step);
-			top += step;
+			int from = left + (inner + 4) * section.ordinal() / count;
+			place(this.sections.get(section), from, top, left + (inner + 4) * (section.ordinal() + 1) / count - 4 - from, TABS);
 		}
+
+		top += TABS + 7;
+		quick(gfx, links, left + inner - QUICK, top, y + height - PAD);
+		content(gfx, general, lock, full, left, top, inner - QUICK - 9, y + height - PAD);
 	}
 
-	private static void caption(Gfx gfx, String key, int x, float middle) {
-		Ui.left(gfx, Component.translatable(key), Ui.Type.SMALL, x + 6, middle, SIDEBAR, Ui.OFF);
+	/** Knöpfe, die einen eigenen Bildschirm öffnen, als Kacheln in zwei Spalten. */
+	private void quick(Gfx gfx, List<AbstractWidget> links, int x, int y, int bottom) {
+		gfx.fill(x - 5, y, x - 4, bottom, 0x16FFFFFF);
+		Ui.left(gfx, Component.translatable("naviramenus.options.quick"), Ui.Type.SMALL, x + 1, y + 4, QUICK, Ui.OFF);
+		int rows = Math.max(1, (links.size() + 1) / 2);
+		int step = Math.min(38, (bottom - y - 12 + 4) / rows);
+
+		for (int i = 0; i < links.size(); i++) {
+			AbstractWidget link = links.get(i);
+			boolean wide = i == links.size() - 1 && i % 2 == 0;
+			Ui.paintWith(link, linkPainter(this.keys.get(link)));
+			place(link, x + i % 2 * (QUICK / 2 + 2), y + 12 + i / 2 * step, wide ? QUICK : QUICK / 2 - 2, step - 4);
+		}
 	}
 
 	private static PaintedButton.Painter linkPainter(String key) {
@@ -221,8 +214,7 @@ public final class OptionsLayout extends MenuLayout {
 			case INFO -> Component.translatable("naviramenus.options.credits");
 			default -> null;
 		};
-		return (gfx, widget, highlighted) -> Ui.row(gfx, widget, icon, name == null ? Ui.label(widget.getMessage()) : name, false, highlighted,
-				!widget.active ? Ui.OFF : highlighted ? Ui.INK : Ui.MUTED);
+		return (gfx, widget, highlighted) -> Ui.tile(gfx, widget, icon, name == null ? Ui.label(widget.getMessage()) : name, false, highlighted);
 	}
 
 	private void content(Gfx gfx, List<AbstractWidget> general, AbstractWidget lock, AbstractWidget full, int x, int y, int width, int bottom) {

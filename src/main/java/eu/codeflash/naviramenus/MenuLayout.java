@@ -6,6 +6,7 @@ import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.events.GuiEventListener;
+import net.minecraft.client.gui.screens.PauseScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
@@ -19,8 +20,11 @@ import net.minecraft.network.chat.contents.TranslatableContents;
 public abstract class MenuLayout {
 	/** Weit außerhalb des Bildes, denn „visible“ ist nicht in jeder Version zugänglich. */
 	private static final int AWAY = -5000;
+	protected static final int SHELF_GAP = 5;
+	protected static final int SHELF_HEIGHT = 74;
 	private static final int DIM = 0x8C070A10;
 	private static final int PLAIN = 0xA00D121B;
+	private static final int DIM_PAUSE = 0x59070A10;
 	private static final int DIM_WORLD = 0xB8070A10;
 
 	protected final Screen screen;
@@ -41,6 +45,14 @@ public abstract class MenuLayout {
 
 	/** Hintergrund aller Menüs außer der Startseite. */
 	public static void background(Gfx gfx, Screen screen, int width, int height) {
+		if (screen instanceof PauseScreen && screen instanceof MenuView view && view.naviramenus$layout() != null) {
+			// Beim Pausieren bleibt die Welt gut zu sehen, nur unten wird es für das Regal dunkler.
+			gfx.fill(0, 0, width, height, DIM_PAUSE);
+			gfx.sprite("shade", 0, height - 150, width, 150);
+			view.naviramenus$layout().frame(gfx);
+			return;
+		}
+
 		gfx.fill(0, 0, width, height, Minecraft.getInstance().level == null ? DIM : DIM_WORLD);
 
 		if (screen instanceof MenuView view && view.naviramenus$layout() != null) {
@@ -98,6 +110,36 @@ public abstract class MenuLayout {
 		}
 
 		return contents.getKey();
+	}
+
+	/** Spielfigur, die sich bewegt. {@code null}, wenn sie abgeschaltet ist. */
+	protected final AbstractWidget figure(int height, float yaw) {
+		if (!Settings.PLAYER.on()) {
+			return null;
+		}
+
+		AbstractWidget figure = add(Compat.playerWidget(this.client, Math.round(height * 0.86F), height));
+		((AnimatedPlayer) figure).naviramenus$setMotion(new PlayerMotion(yaw));
+		return figure;
+	}
+
+	/** Karten nebeneinander, gleich breit. */
+	protected static void cards(List<AbstractWidget> cards, int x, int y, int width, int height) {
+		int count = cards.size();
+
+		for (int i = 0; i < count; i++) {
+			int left = x + (width + SHELF_GAP) * i / count;
+			place(cards.get(i), left, y, x + (width + SHELF_GAP) * (i + 1) / count - SHELF_GAP - left, height);
+		}
+	}
+
+	/** Schmale Schilder hintereinander, etwa Version und Bildrate. */
+	protected static void chips(Gfx gfx, int x, int y, List<Component> texts) {
+		int left = x;
+
+		for (Component text : texts) {
+			left += Ui.chip(gfx, "chip", text, left, y, 13, Ui.MUTED) + 3;
+		}
 	}
 
 	/** Kleine Knöpfe rechtsbündig nebeneinander. Gibt die linke Kante zurück. */
