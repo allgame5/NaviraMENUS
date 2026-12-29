@@ -5,11 +5,10 @@ import net.minecraft.client.gui.components.CycleButton;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 
-/** Zeichnet die Einstellungen von Minecraft und anderen Mods: Name links, rechts Schalter oder Wert, Regler aus schrägen Strichen. */
+/** Zeichnet die Einstellungen von Minecraft und anderen Mods: Name links, rechts Schalter oder Wert, Regler als gefüllter Balken. */
 public final class OptionRow {
 	private static final int MIN_WIDTH = 90;
-	/** Breite eines Strichs samt Lücke. */
-	private static final int TICK = 5;
+	private static final int HANDLE = 4;
 
 	private OptionRow() {
 	}
@@ -57,17 +56,17 @@ public final class OptionRow {
 		int ink = slider.active ? Ui.INK : Ui.OFF;
 		gfx.sprite(highlighted ? "field_hover" : "field", x, y, width, height);
 
-		int count = Math.max(2, (width - 14) / TICK);
-		int start = x + (width - count * TICK + 1) / 2;
-		int now = (int) Math.round(Math.max(0D, Math.min(1D, value)) * (count - 1));
+		int start = x + 6;
+		int length = width - 12;
 		int top = y + height - 8;
-		gfx.sprite("ticks", start, top, count * TICK, 5);
+		int now = (int) Math.round(Math.max(0D, Math.min(1D, value)) * (length - HANDLE));
+		gfx.sprite("track", start, top, length, 4);
 
-		if (now > 0) {
-			gfx.sprite("ticks_on", start, top, now * TICK, 5);
+		if (now > 1) {
+			gfx.sprite("track_fill", start, top, now + HANDLE, 4);
 		}
 
-		gfx.sprite("tick_now", start + now * TICK - 1, top - 2, 6, 8);
+		gfx.sprite(highlighted ? "knob_hover" : "knob", start + now, top - 2, HANDLE, 8);
 
 		String message = slider.getMessage().getString();
 		int split = split(message);

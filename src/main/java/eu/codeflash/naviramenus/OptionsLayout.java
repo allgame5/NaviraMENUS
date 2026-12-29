@@ -17,7 +17,7 @@ import net.minecraft.server.packs.repository.PackRepository;
 import net.minecraft.sounds.SoundSource;
 
 /**
- * Die Optionen: oben die Bereiche als Kacheln, darunter die wichtigsten Einstellungen, rechts der Schnellzugriff.
+ * Die Optionen: oben die Bereiche als Umschalter, darunter die wichtigsten Einstellungen, rechts der Schnellzugriff.
  *
  * <p>Unter jedem Bereich führt der Knopf von Minecraft weiter zum vollständigen Bildschirm. So bleiben auch
  * die Seiten anderer Mods erreichbar, etwa die Grafikeinstellungen von Sodium.
@@ -65,7 +65,7 @@ public final class OptionsLayout extends MenuLayout {
 
 		for (Section section : Section.values()) {
 			this.sections.put(section, add(Ui.button(section.title(), button -> selected = section,
-					(gfx, widget, highlighted) -> Ui.tile(gfx, widget, section.icon, widget.getMessage(), selected == section, highlighted))));
+					(gfx, widget, highlighted) -> Ui.tile(gfx, widget, section.icon, widget.getMessage(), selected == section, highlighted, true))));
 			this.settings.put(section, new ArrayList<>());
 		}
 
@@ -160,8 +160,7 @@ public final class OptionsLayout extends MenuLayout {
 		}
 
 		gfx.sprite("panel", x, y, width, height);
-		gfx.sprite("strokes", left + 1, y + 13, 9, 7);
-		Ui.left(gfx, Component.translatable("options.title"), Ui.Type.HEAD, left + 15, y + 16.5F, inner - 100, Ui.INK);
+		Ui.left(gfx, Component.translatable("options.title"), Ui.Type.TITLE, left + 2, y + 17, inner - 100, Ui.INK);
 
 		if (done != null) {
 			Ui.paintWith(done, Ui.primary(null, Ui.Type.NORMAL, null));
@@ -170,10 +169,11 @@ public final class OptionsLayout extends MenuLayout {
 
 		int top = y + PAD + 24;
 		int count = Section.values().length;
+		gfx.sprite("segment", left, top, inner, TABS);
 
 		for (Section section : Section.values()) {
-			int from = left + (inner + 4) * section.ordinal() / count;
-			place(this.sections.get(section), from, top, left + (inner + 4) * (section.ordinal() + 1) / count - 4 - from, TABS);
+			int from = left + 2 + (inner - 4) * section.ordinal() / count;
+			place(this.sections.get(section), from, top + 2, left + 2 + (inner - 4) * (section.ordinal() + 1) / count - from, TABS - 4);
 		}
 
 		top += TABS + 7;
@@ -214,7 +214,7 @@ public final class OptionsLayout extends MenuLayout {
 			case INFO -> Component.translatable("naviramenus.options.credits");
 			default -> null;
 		};
-		return (gfx, widget, highlighted) -> Ui.tile(gfx, widget, icon, name == null ? Ui.label(widget.getMessage()) : name, false, highlighted);
+		return (gfx, widget, highlighted) -> Ui.tile(gfx, widget, icon, name == null ? Ui.label(widget.getMessage()) : name, false, highlighted, false);
 	}
 
 	private void content(Gfx gfx, List<AbstractWidget> general, AbstractWidget lock, AbstractWidget full, int x, int y, int width, int bottom) {

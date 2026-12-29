@@ -30,7 +30,7 @@ public final class PlayerMotion {
 	private static final float FIRST_EMOTE = 0.7F;
 	private static final float PAUSE = 8F;
 	private static final float BLEND = 0.35F;
-	private static final float MAX_HEAD_TURN = 1.15F;
+	private static final float MAX_HEAD_TURN = 0.85F;
 
 	/** Drehung des ganzen Körpers beim Öffnen, in Grad. Positiv: zur linken Bildseite. */
 	private final float startYaw;
@@ -84,7 +84,7 @@ public final class PlayerMotion {
 
 		look(widget, delta);
 		float body = (float) Math.toRadians(yaw);
-		add(Limb.HEAD, clamp(this.lookY * 0.55F, 0.6F), clamp(-this.lookX * 0.85F - body, MAX_HEAD_TURN), 0F);
+		add(Limb.HEAD, clamp(this.lookY * 0.32F, 0.35F), clamp(-this.lookX * 0.7F - body, MAX_HEAD_TURN), 0F);
 
 		float breath = sin(now * 1.9F);
 		add(Limb.RIGHT_ARM, 0.05F * sin(now * 1.1F), 0F, 0.07F + 0.035F * breath);
@@ -104,6 +104,11 @@ public final class PlayerMotion {
 			float strength = smooth(Math.min(time, this.emote.seconds - time) / BLEND);
 			play(this.emote, time, strength);
 		}
+
+		// Blick zur Maus und Bewegung zusammen dürfen den Kopf nicht überdrehen.
+		float[] head = this.rotation[Limb.HEAD.ordinal()];
+		head[0] = clamp(head[0], 0.5F);
+		head[1] = clamp(head[1], MAX_HEAD_TURN);
 	}
 
 	private void look(AbstractWidget widget, float delta) {

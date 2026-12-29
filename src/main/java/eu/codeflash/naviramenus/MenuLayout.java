@@ -21,7 +21,10 @@ public abstract class MenuLayout {
 	/** Weit außerhalb des Bildes, denn „visible“ ist nicht in jeder Version zugänglich. */
 	private static final int AWAY = -5000;
 	protected static final int SHELF_GAP = 5;
-	protected static final int SHELF_HEIGHT = 74;
+	protected static final int SHELF_HEIGHT = 70;
+	private static final int MAX_CARD = 104;
+	private static final int HERO_HEIGHT = 104;
+	protected static final int MARGIN = 14;
 	private static final int DIM = 0x8C070A10;
 	private static final int PLAIN = 0xA00D121B;
 	private static final int DIM_PAUSE = 0x59070A10;
@@ -123,9 +126,10 @@ public abstract class MenuLayout {
 		return figure;
 	}
 
-	/** Karten nebeneinander, gleich breit. */
-	protected static void cards(List<AbstractWidget> cards, int x, int y, int width, int height) {
+	/** Karten nebeneinander, gleich breit und linksbündig. */
+	protected static void cards(List<AbstractWidget> cards, int x, int y, int space, int height) {
 		int count = cards.size();
+		int width = Math.min(space, (MAX_CARD + SHELF_GAP) * count - SHELF_GAP);
 
 		for (int i = 0; i < count; i++) {
 			int left = x + (width + SHELF_GAP) * i / count;
@@ -133,13 +137,29 @@ public abstract class MenuLayout {
 		}
 	}
 
-	/** Schmale Schilder hintereinander, etwa Version und Bildrate. */
-	protected static void chips(Gfx gfx, int x, int y, List<Component> texts) {
-		int left = x;
+	/**
+	 * Der große Titel links, wie auf der Startseite des Launchers: Schilder, Name, ein Satz, Knöpfe und eine kleine Zeile.
+	 * Gibt zurück, wo die Knöpfe stehen sollen.
+	 */
+	protected final int hero(Gfx gfx, int shelf, List<Component> tags, Component title, Component sentence, Component note) {
+		int space = this.screen.width / 2 - MARGIN;
+		int y = 28 + Math.max(0, (shelf - 28 - HERO_HEIGHT) / 2);
+		int x = MARGIN;
 
-		for (Component text : texts) {
-			left += Ui.chip(gfx, "chip", text, left, y, 13, Ui.MUTED) + 3;
+		for (int i = 0; i < tags.size(); i++) {
+			x += Ui.chip(gfx, i == 0 ? "tag" : "chip", tags.get(i), x, y, 13, i == 0 ? Ui.WHITE : Ui.INK) + 4;
 		}
+
+		Ui.left(gfx, title, Ui.Type.HERO, MARGIN, y + 30, space, Ui.WHITE);
+		Ui.left(gfx, sentence, Ui.Type.NORMAL, MARGIN, y + 50, space, 0xCCEEF2FA);
+		Ui.left(gfx, note, Ui.Type.SMALL, MARGIN, y + 99, space, Ui.MUTED);
+		return y + 62;
+	}
+
+	/** Zeichen und Schriftzug oben links. */
+	protected static void brand(Gfx gfx) {
+		gfx.image(Gfx.Image.MARK, MARGIN, 7, 16, 16);
+		Ui.left(gfx, Component.literal("Navira"), Ui.Type.HEAD, MARGIN + 22, 15, 100, Ui.INK);
 	}
 
 	/** Kleine Knöpfe rechtsbündig nebeneinander. Gibt die linke Kante zurück. */

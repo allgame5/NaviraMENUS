@@ -58,14 +58,14 @@ xdotool mousemove 150 700 sleep 2 && foto figur1
 xdotool mousemove 1880 250 sleep 2 && foto figur2
 klick 1384 430
 for i in 3 4 5 6; do sleep 0.7; foto "figur$i"; done
-klick 1728 876 && foto optionen
+klick 1572 884 && foto optionen
 klick 444 216 && foto grafik
 klick 702 216 && foto musik
 klick 1164 988 && foto vollstaendig
 xdotool key Escape sleep 3
 klick 1736 216 && foto oberflaeche
 xdotool key Escape sleep 4
-klick 344 950 && foto welt
+klick 248 520 && foto welt
 
 # Welt mit erlaubten Befehlen anlegen und die Oberflächen im Spiel fotografieren.
 befehl() { xdotool key t sleep 1.5 type --delay 25 "$1"; xdotool sleep 0.5 key Return sleep 1.5; }
@@ -116,7 +116,7 @@ foto kreativ
 xdotool key Escape sleep 2 key Escape sleep 3
 foto pause
 # Navira-Einstellungen: Hotbar und Fenster abschalten, übernehmen, danach das Bild ohne beides.
-klick 1256 892
+klick 1136 884
 klick 1736 216
 klick 1072 556
 klick 392 660
@@ -127,10 +127,10 @@ xdotool key Escape sleep 3 key e sleep 4
 foto vanilla
 # Zurück zur Startseite und die Welt über den Schnellstart wieder öffnen.
 xdotool key Escape sleep 3 key Escape sleep 3
-klick 1772 892
+klick 684 520
 sleep 15
 foto schnellstart
-klick 344 950
+klick 248 520
 sleep 40
 foto weiter
 

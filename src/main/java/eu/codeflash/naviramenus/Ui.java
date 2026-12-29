@@ -6,8 +6,8 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.network.chat.Component;
 
 /**
- * Bausteine der Mod. Ihre Form kommt vom schrägen „N“ im Navira-Logo: zwei gegenüberliegende Ecken sind abgeschnitten,
- * und zwei schräge Striche markieren, was gewählt ist. Blau bleibt dem Wichtigen vorbehalten.
+ * Bausteine im Stil des Navira Launchers: Bildkarten mit blauem Rahmen, helle Auswahlflächen, flache Knöpfe
+ * und Blau nur für das Wichtige.
  */
 public final class Ui {
 	public static final int INK = 0xFFEEF2FA;
@@ -19,7 +19,7 @@ public final class Ui {
 
 	/** Schriftgrößen. NORMAL ist die Schrift von Minecraft, die anderen gehören zur Mod. */
 	public enum Type {
-		SMALL("small", 4.5F), NORMAL(null, 4F), HEAD("head", 3F), TITLE("title", 1.75F);
+		SMALL("small", 4.5F), NORMAL(null, 4F), HEAD("head", 3F), TITLE("title", 1.75F), HERO("hero", -1.5F);
 
 		private final String font;
 		/** Abstand von der Oberkante zur Mitte der Großbuchstaben. Die Grundlinie liegt bei jeder Größe gleich tief. */
@@ -115,54 +115,40 @@ public final class Ui {
 		left(gfx, text, type, start + iconSpace, y + height / 2F, textWidth, argb);
 	}
 
-	/** Weicher Übergang zwischen zwei Zuständen, unabhängig von der Bildrate. */
-	private static final class Ease {
-		private float value;
-		private long last;
-
-		private float to(boolean on) {
-			long now = System.nanoTime();
-			float step = this.last == 0L ? 0F : Math.min(1F, (now - this.last) / 110_000_000F);
-			this.last = now;
-			this.value += ((on ? 1F : 0F) - this.value) * step;
-			return this.value;
-		}
-	}
-
-	/** Karte im Regal: Sie hebt sich, sobald die Maus darauf steht. Die Klickfläche bleibt dabei gleich. */
-	public static PaintedButton.Painter card(Icon icon, Component text, boolean danger) {
-		Ease ease = new Ease();
+	/**
+	 * Karte im Regal, wie die Profile im Launcher. Mit {@code picture} füllt ein Bild die Karte,
+	 * sonst stehen Symbol und Name in der Mitte.
+	 */
+	public static PaintedButton.Painter card(String picture, Icon icon, Component text) {
 		return (gfx, widget, highlighted) -> {
-			int lift = Math.round(4F * ease.to(highlighted));
 			int x = widget.getX();
-			int y = widget.getY() - lift;
+			int y = widget.getY();
 			int width = widget.getWidth();
 			int height = widget.getHeight();
-			gfx.sprite(danger ? highlighted ? "card_danger_hover" : "card_danger" : highlighted ? "card_hover" : "card", x, y, width, height + lift);
+			Component name = text == null ? label(widget.getMessage()) : text;
+			int ink = widget.active ? WHITE : OFF;
+			gfx.sprite(picture == null ? "card" : "art_" + picture, x, y, width, height);
+			gfx.sprite(highlighted ? "ring_on" : "ring", x, y, width, height);
 
-			if (width < 44) {
-				icon.paint(gfx, x + (width - 14) / 2, y + (height - 14) / 2, 14);
-				return;
+			if (picture == null) {
+				icon.paint(gfx, x + (width - 14) / 2, y + height / 2 - 15, 14);
+				center(gfx, name, Type.SMALL, x + width / 2F, y + height / 2F + 10F, width - 10, ink);
+			} else {
+				left(gfx, name, Type.NORMAL, x + 8, y + height - 13, width - 14, ink);
 			}
-
-			icon.paint(gfx, x + 8, y + 9, 16);
-
-			if (highlighted) {
-				gfx.sprite("strokes", x + width - 24, y + 12, 9, 7);
-			}
-
-			left(gfx, text == null ? label(widget.getMessage()) : text, Type.SMALL, x + 8, y + height - 12, width - 14,
-					!widget.active ? OFF : danger ? DANGER : INK);
 		};
 	}
 
-	/** Kleine Kachel: Symbol oben, Name darunter. */
-	public static void tile(Gfx gfx, AbstractWidget widget, Icon icon, Component text, boolean selected, boolean highlighted) {
+	/** Kleine Kachel: Symbol oben, Name darunter. {@code flat}: Teil eines Umschalters, also ohne eigene Fläche. */
+	public static void tile(Gfx gfx, AbstractWidget widget, Icon icon, Component text, boolean selected, boolean highlighted, boolean flat) {
 		int x = widget.getX();
 		int y = widget.getY();
 		int width = widget.getWidth();
 		int height = widget.getHeight();
-		gfx.sprite(selected ? "tile_on" : highlighted ? "field_hover" : "field", x, y, width, height);
+		if (selected || highlighted || !flat) {
+			gfx.sprite(selected ? "pill" : highlighted ? "field_hover" : "field", x, y, width, height);
+		}
+
 		int content = 10 + 3 + 5;
 		icon.paint(gfx, x + (width - 10) / 2, y + (height - content) / 2, 10);
 		center(gfx, text, Type.SMALL, x + width / 2F, y + (height + content) / 2F - 2F, width - 6,
@@ -177,18 +163,21 @@ public final class Ui {
 		};
 	}
 
-	/** Schräge Striche mit kleiner Überschrift. */
-	public static void caption(Gfx gfx, Component text, int x, float middle, int space) {
-		gfx.sprite("strokes", x, Math.round(middle - 3.5F), 9, 7);
-		left(gfx, text, Type.SMALL, x + 13, middle, space - 13, ACCENT_BRIGHT);
-	}
-
-	/** Eine von mehreren Stufen, zum Beispiel der Schwierigkeit. */
-	public static void step(Gfx gfx, AbstractWidget widget, Component text, boolean selected, boolean highlighted) {
+	/** Teil eines Umschalters: Der gewählte liegt auf einer hellen Fläche. */
+	public static void segment(Gfx gfx, AbstractWidget widget, Component text, boolean selected, boolean highlighted) {
 		int width = widget.getWidth();
-		gfx.sprite(selected ? "tile_on" : highlighted ? "field_hover" : "field", widget.getX(), widget.getY(), width, widget.getHeight());
+
+		if (selected) {
+			gfx.sprite("pill", widget.getX(), widget.getY(), width, widget.getHeight());
+		}
+
 		center(gfx, text, Type.NORMAL, widget.getX() + width / 2F, widget.getY() + widget.getHeight() / 2F, width - 8,
 				!widget.active && !selected ? OFF : selected || highlighted ? INK : MUTED);
+	}
+
+	/** Verlassen und Ähnliches. */
+	public static PaintedButton.Painter danger(Icon icon, Component text) {
+		return (gfx, widget, highlighted) -> filled(gfx, widget, highlighted ? "danger_hover" : "danger", icon, Type.NORMAL, text, DANGER);
 	}
 
 	/** Einstellungszeile mit Schalter. */
@@ -199,7 +188,7 @@ public final class Ui {
 		int height = widget.getHeight();
 		gfx.sprite(highlighted ? "field_hover" : "field", x, y, width, height);
 		left(gfx, text, Type.NORMAL, x + 8, y + height / 2F, width - 42, widget.active ? INK : OFF);
-		gfx.sprite(on ? "switch_on" : "switch_off", x + width - 29, y + (height - 10) / 2, 22, 10);
+		gfx.sprite(on ? "switch_on" : "switch_off", x + width - 27, y + (height - 11) / 2, 20, 11);
 	}
 
 	/** Kleines Schild, zum Beispiel für den Spielernamen. */

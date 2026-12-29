@@ -13,11 +13,11 @@ import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.Difficulty;
 
-/** Neue Welt: Der erste Reiter zeigt den Spielmodus als Karten und die Schwierigkeit als Stufen. */
+/** Neue Welt: Der erste Reiter zeigt den Spielmodus als Bildkarten und die Schwierigkeit als Umschalter. */
 public final class CreateWorldLayout extends MenuLayout {
 	private static final int MIN_WIDTH = 340;
 	private static final int MIN_HEIGHT = 226;
-	private static final int WIDTH = 324;
+	private static final int WIDTH = 322;
 
 	private final WorldCreationUiState state;
 	private final List<AbstractWidget> modes = new ArrayList<>();
@@ -28,13 +28,13 @@ public final class CreateWorldLayout extends MenuLayout {
 	private CreateWorldLayout(Screen screen, WorldCreationUiState state) {
 		super(screen);
 		this.state = state;
-		mode(SelectedGameMode.SURVIVAL, Icon.SURVIVAL);
-		mode(SelectedGameMode.CREATIVE, Icon.CREATIVE);
-		mode(SelectedGameMode.HARDCORE, Icon.SKULL);
+		mode(SelectedGameMode.SURVIVAL, "camp");
+		mode(SelectedGameMode.CREATIVE, "coral");
+		mode(SelectedGameMode.HARDCORE, "city");
 
 		for (Difficulty difficulty : Difficulty.values()) {
 			this.difficulties.add(add(Ui.button(difficulty.getDisplayName(), button -> state.setDifficulty(difficulty),
-					(gfx, widget, highlighted) -> Ui.step(gfx, widget, widget.getMessage(), state.getDifficulty() == difficulty, highlighted))));
+					(gfx, widget, highlighted) -> Ui.segment(gfx, widget, widget.getMessage(), state.getDifficulty() == difficulty, highlighted))));
 		}
 
 		this.commands = toggle("naviramenus.allow_commands", state::isAllowCommands, () -> state.setAllowCommands(!state.isAllowCommands()));
@@ -45,18 +45,14 @@ public final class CreateWorldLayout extends MenuLayout {
 		return screen.width >= MIN_WIDTH && screen.height >= MIN_HEIGHT ? new CreateWorldLayout(screen, state) : null;
 	}
 
-	private void mode(SelectedGameMode mode, Icon icon) {
+	private void mode(SelectedGameMode mode, String picture) {
 		this.modes.add(add(Ui.button(mode.displayName, button -> this.state.setGameMode(mode), (gfx, widget, highlighted) -> {
 			boolean selected = this.state.getGameMode() == mode;
 			int x = widget.getX();
 			int y = widget.getY();
-			gfx.sprite(selected ? "card_on" : highlighted ? "card_hover" : "card", x, y, widget.getWidth(), widget.getHeight());
-			icon.paint(gfx, x + 9, y + 9, 18);
-			Ui.left(gfx, widget.getMessage(), Ui.Type.HEAD, x + 9, y + widget.getHeight() - 12, widget.getWidth() - 16, selected || highlighted ? Ui.WHITE : Ui.MUTED);
-
-			if (selected) {
-				gfx.sprite("strokes", x + widget.getWidth() - 24, y + 12, 9, 7);
-			}
+			gfx.sprite("mode_" + picture, x, y, widget.getWidth(), widget.getHeight());
+			gfx.sprite(selected ? "ring_on" : highlighted ? "ring_hover" : "ring", x, y, widget.getWidth(), widget.getHeight());
+			Ui.left(gfx, widget.getMessage(), Ui.Type.HEAD, x + 8, y + widget.getHeight() - 12, widget.getWidth() - 14, selected || highlighted ? Ui.WHITE : 0xCCEEF2FA);
 		})));
 	}
 
@@ -123,7 +119,13 @@ public final class CreateWorldLayout extends MenuLayout {
 		y += 62 + gap;
 		Ui.left(gfx, Component.translatable("options.difficulty"), Ui.Type.NORMAL, x, y + 5, WIDTH, Ui.INK);
 		Ui.left(gfx, this.state.getDifficulty().getInfo(), Ui.Type.SMALL, x, y + 40, WIDTH, Ui.MUTED);
-		cards(this.difficulties, x, y + 13, WIDTH, 19);
+		gfx.sprite("segment", x, y + 13, WIDTH, 20);
+
+		for (int i = 0; i < this.difficulties.size(); i++) {
+			int from = x + 2 + (WIDTH - 4) * i / this.difficulties.size();
+			place(this.difficulties.get(i), from, y + 15, x + 2 + (WIDTH - 4) * (i + 1) / this.difficulties.size() - from, 16);
+		}
+
 		this.difficulties.forEach(difficulty -> difficulty.active = !hardcore);
 		y += 45 + gap;
 		place(this.commands, x, y, WIDTH / 2 - 3, 20);
