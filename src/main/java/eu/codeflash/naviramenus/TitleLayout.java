@@ -1,9 +1,9 @@
 package eu.codeflash.naviramenus;
 
+import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.IdentityHashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 
 import net.fabricmc.loader.api.FabricLoader;
@@ -15,65 +15,53 @@ import net.minecraft.client.multiplayer.resolver.ServerAddress;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.level.storage.LevelSummary;
 
-/** Die Startseite: Kopfleiste mit Reitern, die Spielfigur in der Mitte und unten rechts der Schnellstart. */
+/**
+ * Die Startseite: oben links die Begrüßung, rechts die Spielfigur am Feuer und unten ein Regal mit Karten.
+ * Auf der großen Karte geht es dort weiter, wo man zuletzt gespielt hat.
+ */
 public final class TitleLayout extends MenuLayout {
 	private static final int BAR = 26;
 	private static final int MARGIN = 10;
-	private static final int CARD_WIDTH = 160;
-	private static final int CARD_HEIGHT = 104;
-	private static final int SIDE_WIDTH = 116;
-	/** Darunter zeigen die Reiter nur Symbole. */
-	private static final int WIDE = 400;
-	private static final int SHADOW_WIDTH = 110;
-	private static final int SHADOW_HEIGHT = 20;
 
 	private static final String VERSION = FabricLoader.getInstance().getModContainer("minecraft")
 			.map(minecraft -> minecraft.getMetadata().getVersion().getFriendlyString()).orElse("");
 
-	/** Bleibt über Bildschirmwechsel hinweg gewählt. */
-	private static boolean multiplayer;
-
 	private enum Part {
-		SINGLEPLAYER, MULTIPLAYER, QUIT, TAB, ICON, OTHER, NONE
+		SINGLEPLAYER, MULTIPLAYER, QUIT, CARD, ICON, OTHER, NONE
 	}
 
 	private final Map<AbstractWidget, Part> parts = new IdentityHashMap<>();
-	private final AbstractWidget home;
-	private final AbstractWidget chooseWorlds;
-	private final AbstractWidget chooseServers;
 	private final AbstractWidget play;
+	private final AbstractWidget join;
 	private final AbstractWidget player;
+	/** Aussehen, das der Einzelspieler-Knopf gerade hat. {@code null}: noch keines. */
+	private Boolean firstWorld;
 
 	public TitleLayout(Screen screen) {
 		super(screen);
 		Recent.refresh(this.client);
+		this.play = add(Ui.button(Component.translatable("naviramenus.play"), button -> play(), Ui.primary(Icon.PLAY, Ui.Type.HEAD, null)));
+		this.join = add(Ui.button(Component.translatable("menu.multiplayer"), button -> join(),
+				(gfx, widget, highlighted) -> Ui.soft(Icon.SERVER, Ui.Type.SMALL, widget.getMessage()).paint(gfx, widget, highlighted)));
+		this.player = figure(Math.max(90, Math.min(240, shelf() - 26)), 16F);
+	}
 
-		this.home = add(Ui.button(Component.translatable("naviramenus.home"), button -> { },
-				(gfx, widget, highlighted) -> Ui.tab(gfx, widget, widget.getMessage(), true, highlighted)));
-		this.chooseWorlds = add(mode(false, "menu.singleplayer"));
-		this.chooseServers = add(mode(true, "menu.multiplayer"));
-		this.play = add(Ui.button(Component.translatable("naviramenus.play"), button -> start(), Ui.primary(Icon.PLAY, Ui.Type.HEAD, null)));
+	private int shelf() {
+		return this.screen.height - 14 - SHELF_HEIGHT;
+	}
 
-		if (Settings.PLAYER.on()) {
-			int height = Math.max(96, Math.min(230, Math.round((screen.height - BAR) * 0.66F)));
-			this.player = add(Compat.playerWidget(this.client, Math.round(height * 0.62F), height));
-		} else {
-			this.player = null;
+	private void play() {
+		LevelSummary world = Recent.world();
+
+		if (world != null) {
+			this.client.createWorldOpenFlows().openWorld(world.getLevelId(), () -> Compat.open(current -> this.screen));
 		}
 	}
 
-	private static AbstractWidget mode(boolean server, String key) {
-		return Ui.button(Component.translatable(key), button -> multiplayer = server,
-				(gfx, widget, highlighted) -> Ui.segment(gfx, widget, widget.getMessage(), multiplayer == server, highlighted));
-	}
-
-	private void start() {
-		LevelSummary world = Recent.world();
+	private void join() {
 		ServerData server = Recent.server();
 
-		if (!multiplayer && world != null) {
-			this.client.createWorldOpenFlows().openWorld(world.getLevelId(), () -> Compat.open(current -> this.screen));
-		} else if (multiplayer && server != null) {
+		if (server != null) {
 			ConnectScreen.startConnecting(this.screen, this.client, ServerAddress.parseString(server.ip), server, false, null);
 		}
 	}
@@ -83,7 +71,7 @@ public final class TitleLayout extends MenuLayout {
 		AbstractWidget worlds = null;
 		AbstractWidget servers = null;
 		AbstractWidget quit = null;
-		List<AbstractWidget> tabs = new ArrayList<>();
+		List<AbstractWidget> cards = new ArrayList<>();
 		List<AbstractWidget> icons = new ArrayList<>();
 		List<AbstractWidget> others = new ArrayList<>();
 
@@ -92,147 +80,103 @@ public final class TitleLayout extends MenuLayout {
 				case SINGLEPLAYER -> worlds = widget;
 				case MULTIPLAYER -> servers = widget;
 				case QUIT -> quit = widget;
-				case TAB -> tabs.add(widget);
+				case CARD -> cards.add(widget);
 				case ICON -> icons.add(widget);
 				case OTHER -> others.add(widget);
 				default -> { }
 			}
 		}
 
-		bar(gfx, tabs, icons, quit);
-		player(gfx);
-		side(gfx, others);
-		card(gfx, worlds, servers);
-	}
+		greeting(gfx);
 
-	private void bar(Gfx gfx, List<AbstractWidget> tabs, List<AbstractWidget> icons, AbstractWidget quit) {
-		int middle = BAR / 2 + 1;
-		int x = Ui.brand(gfx, MARGIN, middle) + 14;
-		tabs.add(0, this.home);
-
-		for (AbstractWidget tab : tabs) {
-			int width = this.screen.width < WIDE && tab != this.home ? 18 : Ui.width(tabText(tab), Ui.Type.NORMAL) + 12;
-			place(tab, x, middle - 10, width, 20);
-			x += width;
+		if (this.player != null) {
+			this.player.setX(Math.round(this.screen.width * 0.72F) - this.player.getWidth() / 2);
+			this.player.setY(shelf() + 3 - this.player.getHeight());
 		}
 
-		int right = this.screen.width - MARGIN + 4;
+		int right = this.screen.width - MARGIN;
 
 		if (quit != null) {
-			place(quit, right - 20, middle - 10, 20, 20);
+			place(quit, right - 20, 6, 20, 20);
 			right -= 23;
 		}
 
 		icons.sort((a, b) -> Integer.compare(a.getX(), b.getX()));
-		iconsFromRight(icons, right, middle - 10);
-	}
+		iconsFromRight(icons, right, 6);
 
-	private void player(Gfx gfx) {
-		if (this.player == null) {
-			return;
-		}
-
-		int center = playerCenter();
-		int top = this.screen.height - 20 - this.player.getHeight();
-		this.player.setX(center - this.player.getWidth() / 2);
-		this.player.setY(top);
-		gfx.image(Gfx.Image.SHADOW, center - SHADOW_WIDTH / 2, top + this.player.getHeight() - 3 - SHADOW_HEIGHT / 2, SHADOW_WIDTH, SHADOW_HEIGHT);
-		name(gfx, this.client.getUser().getName(), center, top - 12);
-	}
-
-	/** Namensschild über der Figur. */
-	static void name(Gfx gfx, String name, int center, int y) {
-		Component text = Component.literal(name);
-		int width = Ui.width(text, Ui.Type.NORMAL) + 14;
-		gfx.sprite("chip", center - width / 2, y - 3, width, 15);
-		Ui.center(gfx, text, Ui.Type.NORMAL, center, y + 4.5F, width, Ui.INK);
-	}
-
-	private int playerCenter() {
-		int left = this.screen.width < WIDE ? MARGIN : MARGIN + SIDE_WIDTH;
-		return (left + this.screen.width - MARGIN - CARD_WIDTH) / 2;
-	}
-
-	/** Unten links: Version, Bildrate und Knöpfe, die andere Mods mitbringen. */
-	private void side(Gfx gfx, List<AbstractWidget> others) {
-		int y = this.screen.height - 14 - 18;
-
-		if (this.screen.width >= WIDE) {
-			int fps = this.client.getFps();
-			gfx.sprite("panel", MARGIN, y, SIDE_WIDTH, 18);
-			Icon.GAUGE.paint(gfx, MARGIN + 6, y + 4, 10);
-			Ui.left(gfx, Component.literal(fps + " FPS"), Ui.Type.NORMAL, MARGIN + 21, y + 9, 50, Ui.INK);
-			Ui.right(gfx, Component.literal(fps <= 0 ? "" : String.format(Locale.getDefault(), "%.1f ms", 1000F / fps)), Ui.Type.SMALL, MARGIN + SIDE_WIDTH - 7, y + 9, 40, Ui.MUTED);
-			y -= 17;
-			int x = MARGIN + Ui.chip(gfx, "primary", Component.literal("Fabric"), MARGIN, y, 13, Ui.WHITE) + 3;
-			Ui.chip(gfx, "chip", Component.literal("Minecraft " + VERSION), x, y, 13, Ui.INK);
-			y -= 5;
-		}
+		// Knöpfe anderer Mods stehen links über dem Regal.
+		int y = shelf() - 6;
 
 		for (int i = others.size() - 1; i >= 0; i--) {
 			y -= 20;
-			place(others.get(i), MARGIN, y, SIDE_WIDTH, 20);
+			place(others.get(i), MARGIN, y, 120, 20);
 			y -= 3;
 		}
+
+		shelf(gfx, worlds, servers, cards);
 	}
 
-	private void card(Gfx gfx, AbstractWidget worlds, AbstractWidget servers) {
-		int x = this.screen.width - MARGIN - CARD_WIDTH;
-		int y = this.screen.height - 14 - CARD_HEIGHT;
-		int inner = CARD_WIDTH - 12;
-		gfx.sprite("panel", x, y, CARD_WIDTH, CARD_HEIGHT);
-		gfx.sprite("segment", x + 6, y + 6, inner, 18);
-		place(this.chooseWorlds, x + 8, y + 8, inner / 2 - 2, 14);
-		place(this.chooseServers, x + 6 + inner / 2, y + 8, inner / 2 - 2, 14);
+	private void greeting(Gfx gfx) {
+		int hour = LocalTime.now().getHour();
+		String time = hour < 5 || hour >= 22 ? "night" : hour < 11 ? "morning" : hour < 18 ? "day" : "evening";
+		int space = this.screen.width / 2;
+		gfx.image(Gfx.Image.MARK, MARGIN + 1, 11, 26, 26);
+		Ui.left(gfx, Component.translatable("naviramenus.greeting." + time), Ui.Type.SMALL, MARGIN + 35, 15, space, Ui.INK);
+		Ui.left(gfx, Component.literal(this.client.getUser().getName()), Ui.Type.TITLE, MARGIN + 35, 29, space, Ui.WHITE);
+		chips(gfx, MARGIN, 44, List.of(Component.literal("Fabric " + VERSION), Component.literal(this.client.getFps() + " FPS")));
+	}
 
+	private void shelf(Gfx gfx, AbstractWidget worlds, AbstractWidget servers, List<AbstractWidget> cards) {
 		LevelSummary world = Recent.world();
 		ServerData server = Recent.server();
-		boolean quick = multiplayer ? server != null : world != null;
-		AbstractWidget list = multiplayer ? servers : worlds;
-		AbstractWidget unused = multiplayer ? worlds : servers;
-		Component title;
-		Component detail;
+		boolean first = world == null;
 
-		if (multiplayer) {
-			title = quick ? Component.literal(server.name) : Component.translatable("naviramenus.no_server");
-			detail = quick ? Component.literal(server.ip) : Component.translatable("naviramenus.no_server.hint");
-		} else {
-			title = quick ? Component.literal(world.getLevelName()) : Component.translatable("naviramenus.no_world");
-			detail = quick ? (world.isHardcore() ? Component.translatable("gameMode.hardcore") : world.getGameMode().getShortDisplayName())
-					: Component.translatable("naviramenus.no_world.hint");
+		if (worlds != null && !Boolean.valueOf(first).equals(this.firstWorld)) {
+			// Ohne Welt wird der Knopf von Minecraft zum Hauptknopf, sonst ist er eine Karte wie die anderen.
+			Ui.paintWith(worlds, first ? Ui.primary(null, Ui.Type.HEAD, Component.translatable("naviramenus.new_world")) : Ui.card(Icon.WORLD, null, false));
+			this.firstWorld = first;
 		}
 
-		gfx.sprite("tile", x + 6, y + 29, 38, 38);
-		(multiplayer ? Icon.GLOBE : Icon.WORLD).paint(gfx, x + 16, y + 39, 18);
-		int text = x + 50;
-		int space = CARD_WIDTH - 56;
-		Ui.left(gfx, title, Ui.Type.HEAD, text, y + 34.5F, space, Ui.INK);
-		Ui.left(gfx, detail, Ui.Type.SMALL, text, y + 45, space, Ui.MUTED);
-
-		if (unused != null) {
-			hide(unused);
+		if (servers != null) {
+			cards.add(0, servers);
 		}
 
-		if (list != null && quick) {
-			place(list, text, y + 53, space, 14);
-			Ui.paintWith(list, Ui.soft(null, Ui.Type.SMALL, Component.translatable(multiplayer ? "naviramenus.all_servers" : "naviramenus.all_worlds")));
-		} else if (list != null) {
-			// Noch nichts zum Starten da: Der Knopf von Minecraft führt zur Auswahl oder zur ersten Welt.
-			place(list, x + 6, y + 73, inner, 25);
-			Ui.paintWith(list, Ui.primary(null, Ui.Type.HEAD, Component.translatable(multiplayer ? "naviramenus.choose_server" : "selectWorld.create")));
+		if (worlds != null && !first) {
+			cards.add(0, worlds);
 		}
 
-		if (quick) {
-			place(this.play, x + 6, y + 73, inner, 25);
-			this.play.active = list == null || list.active;
-		} else {
+		int y = shelf();
+		int width = this.screen.width - 2 * MARGIN;
+		int hero = Math.max(122, Math.min(220, Math.round(width * 0.33F)));
+		int inner = hero - 16;
+		int x = MARGIN + 8;
+		gfx.sprite("card_hero", MARGIN, y, hero, SHELF_HEIGHT);
+		Ui.caption(gfx, Component.translatable(first ? "naviramenus.welcome" : "naviramenus.continue"), x, y + 11, inner);
+		Ui.left(gfx, first ? Component.translatable("naviramenus.no_world") : Component.literal(world.getLevelName()), Ui.Type.HEAD, x, y + 24, inner, Ui.WHITE);
+		Ui.left(gfx, first ? Component.translatable("naviramenus.no_world.hint")
+				: world.isHardcore() ? Component.translatable("gameMode.hardcore") : world.getGameMode().getShortDisplayName(), Ui.Type.SMALL, x, y + 35.5F, inner, Ui.MUTED);
+
+		int buttonY = y + SHELF_HEIGHT - 30;
+		int main = server == null ? inner : inner * 3 / 5 - 2;
+
+		if (first && worlds != null) {
 			hide(this.play);
-			this.play.active = false;
+			place(worlds, x, buttonY, main, 23);
+		} else {
+			place(this.play, x, buttonY, main, 23);
 		}
-	}
 
-	private Component tabText(AbstractWidget tab) {
-		return key(tab).equals("menu.online") ? Component.translatable("naviramenus.realms") : Ui.label(tab.getMessage());
+		this.play.active = !first;
+		this.join.active = server != null && (servers == null || servers.active);
+
+		if (server == null) {
+			hide(this.join);
+		} else {
+			this.join.setMessage(Component.literal(server.name));
+			place(this.join, x + main + 4, buttonY, inner - main - 4, 23);
+		}
+
+		cards(cards, MARGIN + hero + SHELF_GAP, y, width - hero - SHELF_GAP, SHELF_HEIGHT);
 	}
 
 	private Part identify(AbstractWidget widget) {
@@ -240,19 +184,17 @@ public final class TitleLayout extends MenuLayout {
 			case "menu.singleplayer":
 				return Part.SINGLEPLAYER;
 			case "menu.multiplayer":
+				Ui.paintWith(widget, Ui.card(Icon.GLOBE, null, false));
 				return Part.MULTIPLAYER;
 			case "menu.quit":
-				Ui.paintWith(widget, (gfx, button, highlighted) -> {
-					gfx.sprite(highlighted ? "danger_hover" : "chip", button.getX(), button.getY(), button.getWidth(), button.getHeight());
-					Icon.POWER.paint(gfx, button.getX() + 5, button.getY() + 5, 10);
-				});
+				Ui.paintWith(widget, Ui.small(Icon.POWER, true));
 				return Part.QUIT;
 			case "menu.options":
-				return tab(widget, Icon.SETTINGS);
+				return card(widget, Icon.SETTINGS, null);
 			case "menu.online":
-				return tab(widget, Icon.CLOUD);
+				return card(widget, Icon.CLOUD, Component.translatable("naviramenus.realms"));
 			case "modmenu.title":
-				return tab(widget, Icon.BLOCKS);
+				return card(widget, Icon.BLOCKS, null);
 			default:
 				break;
 		}
@@ -269,21 +211,15 @@ public final class TitleLayout extends MenuLayout {
 		}
 
 		if (widget.getY() < BAR && widget.getWidth() <= 110) {
-			return tab(widget, Icon.USERS);
+			return card(widget, Icon.USERS, null);
 		}
 
 		boolean inColumn = widget.getX() >= middle - 160 && widget.getX() + widget.getWidth() <= middle + 160;
 		return inMenu && inColumn && widget.getWidth() >= 60 && widget.getHeight() <= 24 ? Part.OTHER : Part.NONE;
 	}
 
-	private Part tab(AbstractWidget widget, Icon icon) {
-		Ui.paintWith(widget, (gfx, button, highlighted) -> {
-			if (this.screen.width >= WIDE) {
-				Ui.tab(gfx, button, tabText(button), false, highlighted);
-			} else {
-				icon.paint(gfx, button.getX() + 4, button.getY() + 5, 10);
-			}
-		});
-		return Part.TAB;
+	private static Part card(AbstractWidget widget, Icon icon, Component text) {
+		Ui.paintWith(widget, Ui.card(icon, text, false));
+		return Part.CARD;
 	}
 }

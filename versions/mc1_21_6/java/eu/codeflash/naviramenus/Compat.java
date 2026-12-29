@@ -50,6 +50,14 @@ public final class Compat {
 				client.getSkinManager().lookupInsecure(client.getGameProfile()));
 	}
 
+	public static double mouseX(Minecraft client) {
+		return client.mouseHandler.getScaledXPos(client.getWindow());
+	}
+
+	public static double mouseY(Minecraft client) {
+		return client.mouseHandler.getScaledYPos(client.getWindow());
+	}
+
 	public static Gfx gfx(GuiGraphics graphics) {
 		ResourceLocation[] ids = IDS;
 		return new Gfx() {

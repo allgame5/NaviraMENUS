@@ -5,7 +5,10 @@ import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.network.chat.Component;
 
-/** Bausteine im Stil des Navira Launchers: flache dunkle Flächen, feine Kanten, Blau nur für das Wichtige. */
+/**
+ * Bausteine der Mod. Ihre Form kommt vom schrägen „N“ im Navira-Logo: zwei gegenüberliegende Ecken sind abgeschnitten,
+ * und zwei schräge Striche markieren, was gewählt ist. Blau bleibt dem Wichtigen vorbehalten.
+ */
 public final class Ui {
 	public static final int INK = 0xFFEEF2FA;
 	public static final int MUTED = 0xFFA3AEC4;
@@ -112,40 +115,80 @@ public final class Ui {
 		left(gfx, text, type, start + iconSpace, y + height / 2F, textWidth, argb);
 	}
 
-	/** Zeile mit Symbol, wie in Seitenleiste und Pausemenü. */
-	public static void row(Gfx gfx, AbstractWidget widget, Icon icon, Component text, boolean selected, boolean highlighted, int argb) {
-		int x = widget.getX();
-		int y = widget.getY();
-		int height = widget.getHeight();
+	/** Weicher Übergang zwischen zwei Zuständen, unabhängig von der Bildrate. */
+	private static final class Ease {
+		private float value;
+		private long last;
 
-		if (selected || highlighted) {
-			gfx.sprite(selected ? "pill" : "hover", x, y, widget.getWidth(), height);
+		private float to(boolean on) {
+			long now = System.nanoTime();
+			float step = this.last == 0L ? 0F : Math.min(1F, (now - this.last) / 110_000_000F);
+			this.last = now;
+			this.value += ((on ? 1F : 0F) - this.value) * step;
+			return this.value;
 		}
-
-		icon.paint(gfx, x + 6, y + (height - 9) / 2, 9);
-		left(gfx, text, Type.NORMAL, x + 20, y + height / 2F, widget.getWidth() - 26, argb);
 	}
 
-	/** Reiter der Kopfleiste mit blauem Strich, wenn er gewählt ist oder die Maus darauf steht. */
-	public static void tab(Gfx gfx, AbstractWidget widget, Component text, boolean selected, boolean highlighted) {
+	/** Karte im Regal: Sie hebt sich, sobald die Maus darauf steht. Die Klickfläche bleibt dabei gleich. */
+	public static PaintedButton.Painter card(Icon icon, Component text, boolean danger) {
+		Ease ease = new Ease();
+		return (gfx, widget, highlighted) -> {
+			int lift = Math.round(4F * ease.to(highlighted));
+			int x = widget.getX();
+			int y = widget.getY() - lift;
+			int width = widget.getWidth();
+			int height = widget.getHeight();
+			gfx.sprite(danger ? highlighted ? "card_danger_hover" : "card_danger" : highlighted ? "card_hover" : "card", x, y, width, height + lift);
+
+			if (width < 44) {
+				icon.paint(gfx, x + (width - 14) / 2, y + (height - 14) / 2, 14);
+				return;
+			}
+
+			icon.paint(gfx, x + 8, y + 9, 16);
+
+			if (highlighted) {
+				gfx.sprite("strokes", x + width - 24, y + 12, 9, 7);
+			}
+
+			left(gfx, text == null ? label(widget.getMessage()) : text, Type.SMALL, x + 8, y + height - 12, width - 14,
+					!widget.active ? OFF : danger ? DANGER : INK);
+		};
+	}
+
+	/** Kleine Kachel: Symbol oben, Name darunter. */
+	public static void tile(Gfx gfx, AbstractWidget widget, Icon icon, Component text, boolean selected, boolean highlighted) {
 		int x = widget.getX();
 		int y = widget.getY();
 		int width = widget.getWidth();
-		center(gfx, text, Type.NORMAL, x + width / 2F, y + widget.getHeight() / 2F, width, !widget.active ? OFF : selected || highlighted ? INK : MUTED);
-
-		if (selected || highlighted) {
-			gfx.sprite("underline", x + 5, y + widget.getHeight() - 2, width - 10, 1);
-		}
+		int height = widget.getHeight();
+		gfx.sprite(selected ? "tile_on" : highlighted ? "field_hover" : "field", x, y, width, height);
+		int content = 10 + 3 + 5;
+		icon.paint(gfx, x + (width - 10) / 2, y + (height - content) / 2, 10);
+		center(gfx, text, Type.SMALL, x + width / 2F, y + (height + content) / 2F - 2F, width - 6,
+				!widget.active ? OFF : selected || highlighted ? INK : MUTED);
 	}
 
-	/** Teil eines Umschalters: Der gewählte liegt auf einer hellen Fläche. */
-	public static void segment(Gfx gfx, AbstractWidget widget, Component text, boolean selected, boolean highlighted) {
-		if (selected) {
-			gfx.sprite("pill", widget.getX(), widget.getY(), widget.getWidth(), widget.getHeight());
-		}
+	/** Runder Zusatzknopf nur mit Symbol. */
+	public static PaintedButton.Painter small(Icon icon, boolean danger) {
+		return (gfx, widget, highlighted) -> {
+			gfx.sprite(!highlighted ? "chip" : danger ? "danger_hover" : "soft_hover", widget.getX(), widget.getY(), widget.getWidth(), widget.getHeight());
+			icon.paint(gfx, widget.getX() + (widget.getWidth() - 10) / 2, widget.getY() + (widget.getHeight() - 10) / 2, 10);
+		};
+	}
 
-		center(gfx, text, Type.NORMAL, widget.getX() + widget.getWidth() / 2F, widget.getY() + widget.getHeight() / 2F,
-				widget.getWidth() - 6, !widget.active && !selected ? OFF : selected || highlighted ? INK : MUTED);
+	/** Schräge Striche mit kleiner Überschrift. */
+	public static void caption(Gfx gfx, Component text, int x, float middle, int space) {
+		gfx.sprite("strokes", x, Math.round(middle - 3.5F), 9, 7);
+		left(gfx, text, Type.SMALL, x + 13, middle, space - 13, ACCENT_BRIGHT);
+	}
+
+	/** Eine von mehreren Stufen, zum Beispiel der Schwierigkeit. */
+	public static void step(Gfx gfx, AbstractWidget widget, Component text, boolean selected, boolean highlighted) {
+		int width = widget.getWidth();
+		gfx.sprite(selected ? "tile_on" : highlighted ? "field_hover" : "field", widget.getX(), widget.getY(), width, widget.getHeight());
+		center(gfx, text, Type.NORMAL, widget.getX() + width / 2F, widget.getY() + widget.getHeight() / 2F, width - 8,
+				!widget.active && !selected ? OFF : selected || highlighted ? INK : MUTED);
 	}
 
 	/** Einstellungszeile mit Schalter. */
@@ -155,8 +198,8 @@ public final class Ui {
 		int width = widget.getWidth();
 		int height = widget.getHeight();
 		gfx.sprite(highlighted ? "field_hover" : "field", x, y, width, height);
-		left(gfx, text, Type.NORMAL, x + 7, y + height / 2F, width - 40, widget.active ? INK : OFF);
-		gfx.sprite(on ? "switch_on" : "switch_off", x + width - 25, y + (height - 10) / 2, 19, 10);
+		left(gfx, text, Type.NORMAL, x + 8, y + height / 2F, width - 42, widget.active ? INK : OFF);
+		gfx.sprite(on ? "switch_on" : "switch_off", x + width - 29, y + (height - 10) / 2, 22, 10);
 	}
 
 	/** Kleines Schild, zum Beispiel für den Spielernamen. */
@@ -165,11 +208,5 @@ public final class Ui {
 		gfx.sprite(sprite, x, y, width, height);
 		left(gfx, text, Type.SMALL, x + 5, y + height / 2F, width, argb);
 		return width;
-	}
-
-	/** Navira-Zeichen und Schriftzug oben links. Gibt zurück, wo die Reiter beginnen. */
-	public static int brand(Gfx gfx, int x, int middle) {
-		gfx.image(Gfx.Image.MARK, x, middle - 7, 14, 14);
-		return x + 19 + left(gfx, Component.literal("Navira"), Type.HEAD, x + 19, middle, 80, INK);
 	}
 }

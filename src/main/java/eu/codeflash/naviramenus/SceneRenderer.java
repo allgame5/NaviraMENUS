@@ -6,9 +6,9 @@ import net.minecraft.client.gui.screens.TitleScreen;
 public final class SceneRenderer {
 	// Ausschnitt des Bildes (1920 x 1080), den die acht Flammenbilder in fire.png (4 x 2) abdecken.
 	private static final float FIRE_LEFT = 1040F / 1920F;
-	private static final float FIRE_TOP = 710F / 1080F;
+	private static final float FIRE_TOP = 570F / 1080F;
 	private static final float FIRE_RIGHT = 1320F / 1920F;
-	private static final float FIRE_BOTTOM = 980F / 1080F;
+	private static final float FIRE_BOTTOM = 840F / 1080F;
 	private static final int FIRE_FRAMES = 8;
 	private static final long FIRE_FRAME_MILLIS = 120;
 
@@ -53,7 +53,7 @@ public final class SceneRenderer {
 			float progress = fraction(seconds * (0.16F + 0.12F * random(i, 3)) + random(i, 4));
 			float sway = 0.014F * (float) Math.sin(seconds * 1.6F + i * 1.7F) * progress;
 			int x = view.x(0.605F + (random(i, 5) - 0.5F) * 0.03F + sway);
-			int y = view.y(0.775F - progress * 0.32F);
+			int y = view.y(0.645F - progress * 0.32F);
 			gfx.fill(x, y, x + 1, y + 1, argb((1F - progress) * 0.85F, 0xFFB45A));
 		}
 	}
