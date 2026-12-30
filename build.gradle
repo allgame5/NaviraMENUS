@@ -46,6 +46,9 @@ processResources {
 		version  : project.version.toString(),
 		minecraft: target.range.toString(),
 		java     : javaVersion.toString(),
+		mixins   : ['src/main/java', "versions/${target.era}/java"].collectMany { dir ->
+			fileTree("${dir}/eu/codeflash/naviramenus/mixin").files*.name
+		}.collect { it - '.java' }.sort().join('", "'),
 		loader   : obfuscated ? '0.16.10' : (mcVersion.startsWith('26.4') ? '0.20.1' : '0.19.3')
 	]
 	inputs.properties values

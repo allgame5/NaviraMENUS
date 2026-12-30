@@ -1,6 +1,7 @@
 package eu.codeflash.naviramenus;
 
-import java.util.Arrays;
+import java.util.HashMap;
+import java.util.Map;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -17,9 +18,7 @@ import net.minecraft.sounds.SoundEvent;
 
 /** Alles, was in Minecraft 26.4 – 26.4.1 anders heißt als in anderen Versionen. */
 public final class Compat {
-	private static final Identifier[] IDS = Arrays.stream(Gfx.Image.values())
-			.map(image -> Identifier.fromNamespaceAndPath("naviramenus", image.path))
-			.toArray(Identifier[]::new);
+	private static final Map<String, Identifier> TEXTURES = new HashMap<>();
 
 	private Compat() {
 	}
@@ -38,18 +37,8 @@ public final class Compat {
 		return Identifier.fromNamespaceAndPath("naviramenus", path);
 	}
 
-	private static final java.util.Map<Gfx.Image, net.minecraft.client.renderer.texture.TextureResources> TEXTURES = new java.util.EnumMap<>(Gfx.Image.class);
-
-	/** Macht ein im Spiel entstandenes Bild unter dem Namen von {@code image} verfügbar. Nur im Hauptthread. */
-	public static void register(Gfx.Image image, com.mojang.blaze3d.platform.NativeImage pixels) {
-		var texture = net.minecraft.client.renderer.texture.TextureResources.from2dImage(() -> image.path, pixels);
-		pixels.close();
-		Minecraft.getInstance().getTextureManager().registerProvider(IDS[image.ordinal()], new net.minecraft.client.renderer.texture.ExternalTextureProvider(texture));
-		var before = TEXTURES.put(image, texture);
-
-		if (before != null) {
-			before.close();
-		}
+	private static Identifier texture(String path) {
+		return TEXTURES.computeIfAbsent(path, Compat::id);
 	}
 
 	public static Holder<SoundEvent> sound(String name) {
@@ -75,7 +64,6 @@ public final class Compat {
 	}
 
 	public static Gfx gfx(GuiGraphicsExtractor graphics) {
-		Identifier[] ids = IDS;
 		return new Gfx() {
 			@Override
 			public void fill(int x1, int y1, int x2, int y2, int argb) {
@@ -83,18 +71,22 @@ public final class Compat {
 			}
 
 			@Override
-			public void image(Image image, int x, int y, float u, float v, int width, int height, int textureWidth, int textureHeight) {
-				graphics.blit(GuiPipeline.TEXTURED, ids[image.ordinal()], x, y, u, v, width, height, textureWidth, textureHeight);
+			public void part(String path, int x, int y, int width, int height, float u, float v, int partWidth, int partHeight, int textureWidth, int textureHeight, int argb) {
+				graphics.blit(GuiPipeline.TEXTURED, texture(path), x, y, u, v, width, height, partWidth, partHeight, textureWidth, textureHeight, argb);
 			}
 
 			@Override
-			public void image(Image image, int x, int y, int width, int height, int argb) {
-				graphics.blit(GuiPipeline.TEXTURED, ids[image.ordinal()], x, y, 0F, 0F, width, height, width, height, argb);
+			public void widget(AbstractWidget widget) {
+				widget.extractRenderState(graphics);
 			}
 
 			@Override
-			public void sprite(String name, int x, int y, int width, int height) {
-				graphics.blitSprite(GuiPipeline.TEXTURED, id(name), x, y, width, height);
+			public void at(float x, float y, float scale, Runnable content) {
+				graphics.pose().pushMatrix();
+				graphics.pose().translate(x, y);
+				graphics.pose().scale(scale, scale);
+				content.run();
+				graphics.pose().popMatrix();
 			}
 
 			@Override

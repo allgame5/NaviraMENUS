@@ -1,0 +1,26 @@
+package eu.codeflash.naviramenus.mixin;
+
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.ModifyArg;
+import org.spongepowered.asm.mixin.injection.ModifyVariable;
+
+import com.mojang.blaze3d.textures.FilterMode;
+
+import eu.codeflash.naviramenus.AnimatedPlayer;
+import net.minecraft.client.gui.render.pip.GuiSkinRenderer;
+import net.minecraft.client.gui.render.pip.PictureInPictureRenderer;
+
+/** Zeichnet die Spielfigur doppelt so fein und verkleinert sie weich. So hat sie glatte Kanten statt Treppen. */
+@Mixin(PictureInPictureRenderer.class)
+abstract class SmoothFigureMixin {
+	@ModifyVariable(method = "prepare", at = @At("HEAD"), argsOnly = true, require = 0)
+	private int naviramenus$finer(int guiScale) {
+		return (Object) this instanceof GuiSkinRenderer ? guiScale * AnimatedPlayer.DETAIL : guiScale;
+	}
+
+	@ModifyArg(method = "prepareTexturesAndProjection", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/textures/GpuTexture;setTextureFilter(Lcom/mojang/blaze3d/textures/FilterMode;Z)V"), index = 0, require = 0)
+	private FilterMode naviramenus$smooth(FilterMode mode) {
+		return (Object) this instanceof GuiSkinRenderer ? FilterMode.LINEAR : mode;
+	}
+}

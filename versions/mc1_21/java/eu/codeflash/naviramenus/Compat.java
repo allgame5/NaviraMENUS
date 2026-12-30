@@ -1,6 +1,7 @@
 package eu.codeflash.naviramenus;
 
-import java.util.Arrays;
+import java.util.HashMap;
+import java.util.Map;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.Minecraft;
@@ -15,9 +16,7 @@ import net.minecraft.sounds.SoundEvent;
 
 /** Alles, was in Minecraft 1.21 – 1.21.1 anders heißt als in anderen Versionen. */
 public final class Compat {
-	private static final ResourceLocation[] IDS = Arrays.stream(Gfx.Image.values())
-			.map(image -> ResourceLocation.fromNamespaceAndPath("naviramenus", image.path))
-			.toArray(ResourceLocation[]::new);
+	private static final Map<String, ResourceLocation> TEXTURES = new HashMap<>();
 
 	private Compat() {
 	}
@@ -36,9 +35,8 @@ public final class Compat {
 		return ResourceLocation.fromNamespaceAndPath("naviramenus", path);
 	}
 
-	/** Macht ein im Spiel entstandenes Bild unter dem Namen von {@code image} verfügbar. Nur im Hauptthread. */
-	public static void register(Gfx.Image image, com.mojang.blaze3d.platform.NativeImage pixels) {
-		Minecraft.getInstance().getTextureManager().register(IDS[image.ordinal()], new net.minecraft.client.renderer.texture.DynamicTexture(pixels));
+	private static ResourceLocation texture(String path) {
+		return TEXTURES.computeIfAbsent(path, Compat::id);
 	}
 
 	public static SoundEvent sound(String name) {
@@ -64,7 +62,6 @@ public final class Compat {
 	}
 
 	public static Gfx gfx(GuiGraphics graphics) {
-		ResourceLocation[] ids = IDS;
 		return new Gfx() {
 			@Override
 			public void fill(int x1, int y1, int x2, int y2, int argb) {
@@ -72,26 +69,27 @@ public final class Compat {
 			}
 
 			@Override
-			public void image(Image image, int x, int y, float u, float v, int width, int height, int textureWidth, int textureHeight) {
-				RenderSystem.enableBlend();
-				graphics.blit(ids[image.ordinal()], x, y, u, v, width, height, textureWidth, textureHeight);
-				RenderSystem.disableBlend();
-			}
-
-			@Override
-			public void image(Image image, int x, int y, int width, int height, int argb) {
+			public void part(String path, int x, int y, int width, int height, float u, float v, int partWidth, int partHeight, int textureWidth, int textureHeight, int argb) {
 				RenderSystem.enableBlend();
 				graphics.setColor((argb >> 16 & 255) / 255F, (argb >> 8 & 255) / 255F, (argb & 255) / 255F, (argb >>> 24) / 255F);
-				graphics.blit(ids[image.ordinal()], x, y, 0F, 0F, width, height, width, height);
+				graphics.blit(texture(path), x, y, width, height, u, v, partWidth, partHeight, textureWidth, textureHeight);
 				graphics.setColor(1F, 1F, 1F, 1F);
 				RenderSystem.disableBlend();
 			}
 
 			@Override
-			public void sprite(String name, int x, int y, int width, int height) {
-				RenderSystem.enableBlend();
-				graphics.blitSprite(id(name), x, y, width, height);
-				RenderSystem.disableBlend();
+			public void widget(AbstractWidget widget) {
+				Minecraft client = Minecraft.getInstance();
+				widget.render(graphics, (int) mouseX(client), (int) mouseY(client), 0F);
+			}
+
+			@Override
+			public void at(float x, float y, float scale, Runnable content) {
+				graphics.pose().pushPose();
+				graphics.pose().translate(x, y, 0F);
+				graphics.pose().scale(scale, scale, 1F);
+				content.run();
+				graphics.pose().popPose();
 			}
 
 			@Override

@@ -34,5 +34,7 @@
   "naviramenus.setting.motion": "Animate player",
   "naviramenus.join": "Join",
   "naviramenus.last_played": "Last played: %s",
-  "naviramenus.setting.map": "3D world with day and night"
+  "naviramenus.setting.animations": "Menu animations",
+  "naviramenus.joining": "Entering your world",
+  "naviramenus.welcome": "Welcome, %s"
 }

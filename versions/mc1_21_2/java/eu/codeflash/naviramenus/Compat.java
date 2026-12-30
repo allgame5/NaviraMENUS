@@ -1,6 +1,7 @@
 package eu.codeflash.naviramenus;
 
-import java.util.Arrays;
+import java.util.HashMap;
+import java.util.Map;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -15,9 +16,7 @@ import net.minecraft.sounds.SoundEvent;
 
 /** Alles, was in Minecraft 1.21.2 – 1.21.5 anders heißt als in anderen Versionen. */
 public final class Compat {
-	private static final ResourceLocation[] IDS = Arrays.stream(Gfx.Image.values())
-			.map(image -> ResourceLocation.fromNamespaceAndPath("naviramenus", image.path))
-			.toArray(ResourceLocation[]::new);
+	private static final Map<String, ResourceLocation> TEXTURES = new HashMap<>();
 
 	private Compat() {
 	}
@@ -36,30 +35,8 @@ public final class Compat {
 		return ResourceLocation.fromNamespaceAndPath("naviramenus", path);
 	}
 
-	/** Macht ein im Spiel entstandenes Bild unter dem Namen von {@code image} verfügbar. Nur im Hauptthread. */
-	public static void register(Gfx.Image image, com.mojang.blaze3d.platform.NativeImage pixels) {
-		Minecraft.getInstance().getTextureManager().register(IDS[image.ordinal()], texture(pixels));
-	}
-
-	/** Ab 1.21.5 möchte der Konstruktor zusätzlich einen Namen. */
-	private static net.minecraft.client.renderer.texture.DynamicTexture texture(com.mojang.blaze3d.platform.NativeImage pixels) {
-		try {
-			for (var constructor : net.minecraft.client.renderer.texture.DynamicTexture.class.getConstructors()) {
-				Class<?>[] types = constructor.getParameterTypes();
-
-				if (types.length == 1 && types[0] == com.mojang.blaze3d.platform.NativeImage.class) {
-					return (net.minecraft.client.renderer.texture.DynamicTexture) constructor.newInstance(pixels);
-				}
-
-				if (types.length == 2 && types[0] == java.util.function.Supplier.class && types[1] == com.mojang.blaze3d.platform.NativeImage.class) {
-					return (net.minecraft.client.renderer.texture.DynamicTexture) constructor.newInstance((java.util.function.Supplier<String>) () -> "Navira", pixels);
-				}
-			}
-		} catch (ReflectiveOperationException e) {
-			throw new IllegalStateException(e);
-		}
-
-		throw new IllegalStateException("DynamicTexture ist unbekannt");
+	private static ResourceLocation texture(String path) {
+		return TEXTURES.computeIfAbsent(path, Compat::id);
 	}
 
 	public static SoundEvent sound(String name) {
@@ -85,7 +62,6 @@ public final class Compat {
 	}
 
 	public static Gfx gfx(GuiGraphics graphics) {
-		ResourceLocation[] ids = IDS;
 		return new Gfx() {
 			@Override
 			public void fill(int x1, int y1, int x2, int y2, int argb) {
@@ -93,18 +69,23 @@ public final class Compat {
 			}
 
 			@Override
-			public void image(Image image, int x, int y, float u, float v, int width, int height, int textureWidth, int textureHeight) {
-				graphics.blit(RenderType::guiTextured, ids[image.ordinal()], x, y, u, v, width, height, textureWidth, textureHeight);
+			public void part(String path, int x, int y, int width, int height, float u, float v, int partWidth, int partHeight, int textureWidth, int textureHeight, int argb) {
+				graphics.blit(RenderType::guiTextured, texture(path), x, y, u, v, width, height, partWidth, partHeight, textureWidth, textureHeight, argb);
 			}
 
 			@Override
-			public void image(Image image, int x, int y, int width, int height, int argb) {
-				graphics.blit(RenderType::guiTextured, ids[image.ordinal()], x, y, 0F, 0F, width, height, width, height, argb);
+			public void widget(AbstractWidget widget) {
+				Minecraft client = Minecraft.getInstance();
+				widget.render(graphics, (int) mouseX(client), (int) mouseY(client), 0F);
 			}
 
 			@Override
-			public void sprite(String name, int x, int y, int width, int height) {
-				graphics.blitSprite(RenderType::guiTextured, id(name), x, y, width, height);
+			public void at(float x, float y, float scale, Runnable content) {
+				graphics.pose().pushPose();
+				graphics.pose().translate(x, y, 0F);
+				graphics.pose().scale(scale, scale, 1F);
+				content.run();
+				graphics.pose().popPose();
 			}
 
 			@Override

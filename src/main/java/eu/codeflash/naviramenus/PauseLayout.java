@@ -54,9 +54,11 @@ public final class PauseLayout extends MenuLayout {
 			}
 		}
 
+		this.raised = Ease.away(this.opened, 0F, 0.4F);
+		this.aside = Ease.away(this.opened, 0F, 0.45F);
 		iconsFromRight(gfx, icons, this.screen.width - margin());
 		brand(gfx, true);
-		placeFigure(this.player);
+		placeFigure(this.player, Ease.away(this.opened, 0F, 0.5F));
 
 		List<Component> tags = new ArrayList<>();
 		tags.add(Component.translatable(local() ? "menu.singleplayer" : "menu.multiplayer"));
@@ -85,14 +87,14 @@ public final class PauseLayout extends MenuLayout {
 		int leave = quit == null ? 0 : LEAVE + GAP;
 
 		if (back != null) {
-			place(back, margin(), y, column() - leave, MAIN_BUTTON);
+			place(back, edge(), y, column() - leave, MAIN_BUTTON);
 		}
 
 		if (quit != null) {
-			place(quit, margin() + column() - LEAVE, y, LEAVE, MAIN_BUTTON);
+			place(quit, edge() + column() - LEAVE, y, LEAVE, MAIN_BUTTON);
 		}
 
-		grid(buttons, 2, margin(), y + MAIN_BUTTON + gap, column(), ROW, gap);
+		grid(buttons, 2, edge(), y + MAIN_BUTTON + gap, column(), ROW, gap);
 	}
 
 	private boolean local() {

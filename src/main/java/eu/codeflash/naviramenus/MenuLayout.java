@@ -25,11 +25,11 @@ public abstract class MenuLayout {
 	protected static final int COLUMN = 256;
 	protected static final int BAR_TOP = 14;
 	protected static final int BAR_HEIGHT = 22;
-	protected static final int FOOT = 24;
+	static final int FOOT = 24;
 	/** Höhe des großen Titels samt Knöpfen, die 26 hoch sind. */
 	protected static final int HERO_HEIGHT = 93;
 	protected static final int MAIN_BUTTON = 26;
-	private static final int DIM = 0x8C070A10;
+	private static final int DIM = 0xA8070A10;
 	private static final int PLAIN = 0xA00D121B;
 	private static final int DIM_PAUSE = 0x59070A10;
 	private static final int DIM_WORLD = 0xB8070A10;
@@ -37,9 +37,28 @@ public abstract class MenuLayout {
 	protected final Screen screen;
 	protected final Minecraft client = Minecraft.getInstance();
 	private final List<AbstractWidget> own = new ArrayList<>();
+	private static Screen shown;
+	/** Seit wann dieser Bildschirm zu sehen ist. Beim Vergrößern des Fensters oder Zurückkehren steht alles sofort. */
+	protected final long opened;
+	/** Wie weit die Leisten oben und die linke Spalte noch von ihrem Platz entfernt sind, 1 bis 0. */
+	protected float raised;
+	protected float aside;
+	protected PlayerMotion motion;
 
 	protected MenuLayout(Screen screen) {
 		this.screen = screen;
+		this.opened = System.nanoTime() - (shown == screen ? 60_000_000_000L : 0L);
+		shown = screen;
+	}
+
+	/** Oberkante der Leisten, beim Hereingleiten noch oberhalb des Bildes. */
+	protected final int barTop() {
+		return BAR_TOP - Math.round(this.raised * (BAR_TOP + 2 * BAR_HEIGHT + 2 * GAP));
+	}
+
+	/** Linke Kante der Spalte, beim Hereingleiten noch links vom Bild. */
+	protected final int edge() {
+		return margin() - Math.round(this.aside * (margin() + column() + 2 * GAP));
 	}
 
 	/** Eigene Elemente, die der Bildschirm noch aufnehmen muss. */
@@ -91,7 +110,7 @@ public abstract class MenuLayout {
 		return widgets;
 	}
 
-	protected static void place(AbstractWidget widget, int x, int y, int width, int height) {
+	static void place(AbstractWidget widget, int x, int y, int width, int height) {
 		widget.setX(x);
 		widget.setY(y);
 		widget.setWidth(width);
@@ -107,7 +126,7 @@ public abstract class MenuLayout {
 		return widget.getMessage() == null ? "" : key(widget.getMessage());
 	}
 
-	private static String key(Component message) {
+	static String key(Component message) {
 		if (!(message.getContents() instanceof TranslatableContents contents)) {
 			return "";
 		}
@@ -120,13 +139,28 @@ public abstract class MenuLayout {
 	}
 
 	/** Rand rundherum. Auf großen Bildschirmen wird er breiter. */
-	public final int margin() {
-		return Math.max(14, Math.min(40, this.screen.width / 24));
+	static int margin(int width) {
+		return Math.max(14, Math.min(40, width / 24));
 	}
 
 	/** Breite der linken Spalte, an der sich Titel, Knöpfe und Karten ausrichten. */
+	static int column(int width) {
+		return Math.min(COLUMN, width - 2 * margin(width));
+	}
+
+	public final int margin() {
+		return margin(this.screen.width);
+	}
+
 	protected final int column() {
-		return Math.min(COLUMN, this.screen.width - 2 * margin());
+		return column(this.screen.width);
+	}
+
+	/** Dunkle Verläufe, damit Schrift auf dem Bild gut zu lesen ist. */
+	static void shades(Gfx gfx, int width, int height) {
+		gfx.sprite("shade", 0, 0, width * 5 / 8, height);
+		gfx.sprite("shade_down", 0, height * 5 / 8, width, height - height * 5 / 8);
+		gfx.sprite("shade_up", 0, 0, width, 64);
 	}
 
 	/** Spielfigur, die sich bewegt. {@code null}, wenn sie abgeschaltet ist oder neben der Spalte kein Platz wäre. */
@@ -135,19 +169,36 @@ public abstract class MenuLayout {
 			return null;
 		}
 
-		int height = Math.max(90, Math.min(300, this.screen.height - BAR_TOP - BAR_HEIGHT - 12 - FOOT));
-		AbstractWidget figure = add(Compat.playerWidget(this.client, Math.round(height * 0.86F), height));
-		((AnimatedPlayer) figure).naviramenus$setMotion(new PlayerMotion(16F));
+		AbstractWidget figure = add(Compat.playerWidget(this.client, 20, 20));
+		this.motion = new PlayerMotion(16F);
+		((AnimatedPlayer) figure).naviramenus$setMotion(this.motion);
 		return figure;
 	}
 
-	/** Stellt die Figur mittig in den freien Platz neben der Spalte. */
-	protected final void placeFigure(AbstractWidget figure) {
+	/** Höhe der Figur auf einem Bildschirm dieser Größe. */
+	static float figureHeight(int height) {
+		return Math.max(90F, Math.min(330F, height - BAR_TOP - BAR_HEIGHT - 10F - FOOT));
+	}
+
+	/** Stellt die Figur mittig in den freien Platz neben der Spalte. {@code away} schiebt sie nach rechts aus dem Bild. */
+	protected final void placeFigure(AbstractWidget figure, float away) {
 		if (figure != null) {
-			AnimatedPlayer.tint(-1);
-			figure.setX((margin() + column() + this.screen.width - margin() - figure.getWidth()) / 2);
-			figure.setY(this.screen.height - FOOT - figure.getHeight());
+			float center = (margin() + column() + this.screen.width - margin()) / 2F;
+			placeFigure(figure, this.motion, center + away * (this.screen.width - center) * 1.4F, this.screen.height - FOOT, figureHeight(this.screen.height));
 		}
+	}
+
+	/** {@code center} und {@code feet} dürfen zwischen den Pixeln liegen. */
+	static void placeFigure(AbstractWidget figure, PlayerMotion motion, float center, float feet, float height) {
+		int tall = Math.round(height);
+		int wide = Math.round(height * 0.86F);
+		float block = height / 2.125F;
+		float left = center - wide / 2F;
+		float top = feet - tall - motion.lift() * block;
+		int x = (int) Math.floor(left);
+		int y = (int) Math.floor(top);
+		place(figure, x, y, wide, tall);
+		motion.shift(left - x, top - y, block);
 	}
 
 	/** Verteilt Elemente gleich breit auf Spalten, mit {@link #GAP} dazwischen. */
@@ -164,28 +215,29 @@ public abstract class MenuLayout {
 	 * Gibt zurück, wo die Knöpfe darunter stehen sollen.
 	 */
 	protected final int hero(Gfx gfx, int y, List<Component> tags, Component title, Component info, int space) {
-		int x = margin();
+		int left = edge();
+		int x = left;
 
 		for (int i = 0; i < tags.size(); i++) {
 			x += Ui.chip(gfx, i == 0 ? "tag" : "chip", tags.get(i), x, y, 13, i == 0 ? Ui.WHITE : Ui.INK) + 4;
 		}
 
-		Ui.left(gfx, title, Ui.Type.HERO, margin() - 1, y + 30, space, Ui.WHITE);
-		Ui.left(gfx, info, Ui.Type.NORMAL, margin(), y + 51, space, 0xCCEEF2FA);
+		Ui.left(gfx, title, Ui.Type.HERO, left - 1, y + 30, space, Ui.WHITE);
+		Ui.left(gfx, info, Ui.Type.NORMAL, left, y + 51, space, 0xCCEEF2FA);
 		return y + HERO_HEIGHT - MAIN_BUTTON;
 	}
 
 	/** Zeichen und Schriftzug oben links. */
 	protected final void brand(Gfx gfx, boolean name) {
-		gfx.image(Gfx.Image.MARK, margin(), BAR_TOP + (BAR_HEIGHT - 16) / 2, 16, 16);
+		gfx.image(Gfx.Image.MARK, margin(), barTop() + (BAR_HEIGHT - 16) / 2, 16, 16);
 
 		if (name) {
-			Ui.left(gfx, Component.literal("Navira"), Ui.Type.HEAD, margin() + 22, BAR_TOP + BAR_HEIGHT / 2F, 60, Ui.INK);
+			Ui.left(gfx, Component.literal("Navira"), Ui.Type.HEAD, margin() + 22, barTop() + BAR_HEIGHT / 2F, 60, Ui.INK);
 		}
 	}
 
 	/** Kleine Knöpfe rechtsbündig in einer gemeinsamen Leiste. Gibt deren linke Kante zurück. */
-	protected static int iconsFromRight(Gfx gfx, List<AbstractWidget> icons, int right) {
+	protected final int iconsFromRight(Gfx gfx, List<AbstractWidget> icons, int right) {
 		if (icons.isEmpty()) {
 			return right;
 		}
@@ -198,11 +250,11 @@ public abstract class MenuLayout {
 
 		int left = right - width;
 		int x = left + 2;
-		gfx.sprite("bar", left, BAR_TOP, width, BAR_HEIGHT);
+		gfx.sprite("bar", left, barTop(), width, BAR_HEIGHT);
 
 		for (AbstractWidget icon : icons) {
 			icon.setX(x);
-			icon.setY(BAR_TOP + (BAR_HEIGHT - icon.getHeight()) / 2);
+			icon.setY(barTop() + (BAR_HEIGHT - icon.getHeight()) / 2);
 			x += icon.getWidth();
 		}
 

@@ -8,27 +8,23 @@ import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 
-import eu.codeflash.naviramenus.stage.Stage;
-import eu.codeflash.naviramenus.stage.Theater;
-import eu.codeflash.naviramenus.stage.Walker;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.screens.ConnectScreen;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.multiplayer.resolver.ServerAddress;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.level.storage.LevelSummary;
 
 /**
  * Die Startseite, das Gegenstück zur Startseite des Launchers: oben die Leiste mit den Bereichen, links die gewählte Welt
- * mit Startknopf, darunter die zuletzt gespielten. Dahinter läuft die Spielfigur durch eine 3D-Welt mit Tag und Nacht.
+ * mit Startknopf, darunter die zuletzt gespielten Welten als Bildkarten, rechts die Spielfigur.
  */
 public final class TitleLayout extends MenuLayout {
 	private static final int BAR = 26;
 	private static final int CARD_HEIGHT = 46;
-	/** Höhe der Vorschau im Verhältnis zur Figur, die darin etwas Luft hat. */
-	private static final double FRAME = 2.125D * 0.9375D;
-	private static final Gfx.Image[] PICTURES = { Gfx.Image.CARD_1, Gfx.Image.CARD_2, Gfx.Image.CARD_3 };
+	private static final String[] PICTURES = { "autumn", "bridge", "coral", "dropper", "camp", "bamboo" };
 
 	private static final String VERSION = FabricLoader.getInstance().getModContainer("minecraft")
 			.map(minecraft -> minecraft.getMetadata().getVersion().getFriendlyString()).orElse("");
@@ -42,18 +38,18 @@ public final class TitleLayout extends MenuLayout {
 	private final Map<AbstractWidget, Part> parts = new IdentityHashMap<>();
 	private final AbstractWidget play;
 	private final AbstractWidget player;
-	private PlayerMotion motion;
-	/** Ob eine 3D-Welt den Hintergrund bildet. Sonst steht rechts die große Figur. */
-	private final boolean map;
 	private final List<AbstractWidget> cards = new ArrayList<>();
 	private List<Recent.Entry> entries = List.of();
 	/** Kennung der gewählten Karte. {@code null}: die erste. */
 	private String chosen;
+	/** Wie weit die Karten noch unter dem Bild sind, 1 bis 0. */
+	private float lowered;
 	/** Ob der Einzelspieler-Knopf gerade der Hauptknopf ist. {@code null}: noch nicht festgelegt. */
 	private Boolean first;
 
 	public TitleLayout(Screen screen) {
 		super(screen);
+		Join.reset();
 		Recent.refresh(this.client);
 		this.play = add(Ui.button(Component.translatable("naviramenus.play"), button -> play(), Ui.primary(Icon.PLAY, Ui.Type.HEAD, null)));
 
@@ -62,8 +58,7 @@ public final class TitleLayout extends MenuLayout {
 			this.cards.add(add(Ui.button(Component.empty(), button -> choose(index), (gfx, widget, highlighted) -> paintCard(gfx, widget, index, highlighted))));
 		}
 
-		this.map = Settings.MAP.on();
-		this.player = this.map ? walkingFigure() : figure();
+		this.player = figure();
 	}
 
 	private Recent.Entry current() {
@@ -89,10 +84,17 @@ public final class TitleLayout extends MenuLayout {
 			return;
 		}
 
+		// Während des Übergangs nicht noch einmal starten.
+		if (Join.leaving()) {
+			return;
+		}
+
 		if (entry.world() != null) {
-			this.client.createWorldOpenFlows().openWorld(entry.world().getLevelId(), () -> Compat.open(current -> this.screen));
+			Join.start(entry.name(), Component.translatable("menu.singleplayer"),
+					() -> this.client.createWorldOpenFlows().openWorld(entry.world().getLevelId(), () -> Compat.open(current -> new TitleScreen())));
 		} else {
-			ConnectScreen.startConnecting(this.screen, this.client, ServerAddress.parseString(entry.server().ip), entry.server(), false, null);
+			Join.start(entry.name(), Component.translatable("menu.multiplayer"),
+					() -> ConnectScreen.startConnecting(this.screen, this.client, ServerAddress.parseString(entry.server().ip), entry.server(), false, null));
 		}
 	}
 
@@ -101,11 +103,7 @@ public final class TitleLayout extends MenuLayout {
 			Recent.Entry entry = this.entries.get(index);
 			int x = widget.getX();
 			int y = widget.getY();
-
-			if (!Theater.card(gfx, PICTURES[index], stage(index), x, y, widget.getWidth(), widget.getHeight())) {
-				gfx.sprite("card", x, y, widget.getWidth(), widget.getHeight());
-			}
-
+			gfx.sprite("art_" + picture(index), x, y, widget.getWidth(), widget.getHeight());
 			Ui.picture(gfx, widget, Ui.Type.NORMAL, entry.name(), entry == current(), highlighted);
 
 			if (entry.server() != null) {
@@ -118,10 +116,19 @@ public final class TitleLayout extends MenuLayout {
 	public void frame(Gfx gfx) {
 		this.entries = Recent.entries();
 
-		if (this.map) {
-			world(gfx);
-		} else {
-			placeFigure(this.player);
+		Join.advance();
+		// Beim Öffnen gleitet alles nacheinander herein, beim Betreten einer Welt wieder hinaus.
+		float left = Ease.in(Join.left());
+		this.raised = Math.max(Ease.away(this.opened, 0.05F, 0.55F), left);
+		this.aside = Math.max(Ease.away(this.opened, 0.15F, 0.55F), left);
+		this.lowered = Math.max(Ease.away(this.opened, 0.25F, 0.6F), left);
+		shades(gfx, this.screen.width, this.screen.height);
+
+		if (this.player != null) {
+			boolean arriving = Settings.ANIMATIONS.on() && Ease.seconds(this.opened) < 0.75F;
+			// Sie kommt von rechts angerannt. Geht es ins Spiel, rennt sie nach rechts los.
+			this.motion.run(arriving || Join.leaving(), arriving ? -1 : 1);
+			placeFigure(this.player, Ease.away(this.opened, 0F, 1.2F) * 1.2F);
 		}
 
 		AbstractWidget worlds = null;
@@ -143,7 +150,7 @@ public final class TitleLayout extends MenuLayout {
 			if (key(widget).equals("title.credits")) {
 				// Der Hinweis von Mojang bleibt, nur auf einer Linie mit dem übrigen Rand.
 				widget.setX(this.screen.width - margin() - widget.getWidth());
-				widget.setAlpha(0.5F);
+				widget.setAlpha(0.5F * (1F - this.raised));
 			}
 		}
 
@@ -166,7 +173,7 @@ public final class TitleLayout extends MenuLayout {
 		int right = this.screen.width - margin();
 
 		if (quit != null) {
-			place(quit, right, BAR_TOP + 1, 20, 20);
+			place(quit, right, barTop() + 1, 20, 20);
 			icons.add(quit);
 		}
 
@@ -175,7 +182,7 @@ public final class TitleLayout extends MenuLayout {
 		int top = below ? BAR_TOP + 2 * BAR_HEIGHT + GAP : BAR_TOP + BAR_HEIGHT;
 
 		content(gfx, empty ? worlds : null, top);
-		Ui.left(gfx, Component.literal(FOOTER), Ui.Type.SMALL, margin(), this.screen.height - 6F, 200, Ui.MUTED & 0xFFFFFF | 0x99000000);
+		Ui.left(gfx, Component.literal(FOOTER), Ui.Type.SMALL, margin(), this.screen.height - 6F, 200, Ui.MUTED & 0xFFFFFF | Math.round(0x99 * (1F - this.raised)) << 24);
 	}
 
 	/** Leiste mit den Bereichen, möglichst in der Bildmitte. {@code true}: Sie brauchte eine eigene Zeile. */
@@ -191,7 +198,7 @@ public final class TitleLayout extends MenuLayout {
 		int space = below ? this.screen.width - 2 * margin() : right - GAP - left;
 		int width = Math.min(natural, space);
 		int x = below ? margin() : Math.max(left, Math.min((this.screen.width - width) / 2, right - GAP - width));
-		int y = below ? BAR_TOP + BAR_HEIGHT + GAP : BAR_TOP;
+		int y = below ? barTop() + BAR_HEIGHT + GAP : barTop();
 		brand(gfx, below || x >= margin() + 76);
 
 		if (tabs.isEmpty()) {
@@ -235,7 +242,7 @@ public final class TitleLayout extends MenuLayout {
 		}
 
 		if (shelf) {
-			grid(this.cards.subList(0, this.entries.size()), Recent.MAX, margin(), cardsTop, column(), CARD_HEIGHT, 0);
+			grid(this.cards.subList(0, this.entries.size()), Recent.MAX, margin(), cardsTop + Math.round(this.lowered * (this.screen.height - cardsTop + GAP)), column(), CARD_HEIGHT, 0);
 		}
 
 		int buttons = hero(gfx, hero, tags(entry), entry == null ? Component.translatable("naviramenus.no_world") : entry.name(), info(entry), column());
@@ -245,11 +252,11 @@ public final class TitleLayout extends MenuLayout {
 			hide(this.play);
 
 			if (create != null) {
-				place(create, margin(), buttons, 110, MAIN_BUTTON);
+				place(create, edge(), buttons, 110, MAIN_BUTTON);
 			}
 		} else {
 			this.play.setMessage(Component.translatable(entry.world() != null ? "naviramenus.play" : "naviramenus.join"));
-			place(this.play, margin(), buttons, 110, MAIN_BUTTON);
+			place(this.play, edge(), buttons, 110, MAIN_BUTTON);
 		}
 	}
 
@@ -279,68 +286,21 @@ public final class TitleLayout extends MenuLayout {
 				world.isHardcore() ? Component.translatable("gameMode.hardcore") : world.getGameMode().getShortDisplayName());
 	}
 
-	/** Jede Welt hat ihre eigene Kulisse und behält sie möglichst. Nebeneinander kommt keine doppelt vor. */
-	private String stage(int index) {
+	/** Jede Welt behält möglichst ihr Bild. Nebeneinander kommt keines doppelt vor. */
+	private String picture(int index) {
 		List<String> used = new ArrayList<>();
 
-		for (Recent.Entry entry : this.entries) {
-			int number = Math.floorMod(entry.id().hashCode(), Stage.NAMES.size());
+		for (int i = 0; i <= index; i++) {
+			int number = Math.floorMod(this.entries.get(i).id().hashCode(), PICTURES.length);
 
-			while (used.contains(Stage.NAMES.get(number))) {
-				number = (number + 1) % Stage.NAMES.size();
+			while (used.contains(PICTURES[number])) {
+				number = (number + 1) % PICTURES.length;
 			}
 
-			used.add(Stage.NAMES.get(number));
+			used.add(PICTURES[number]);
 		}
 
-		return index < 0 ? Stage.NAMES.get(0) : used.get(index);
-	}
-
-	private AbstractWidget walkingFigure() {
-		if (!Settings.PLAYER.on()) {
-			return null;
-		}
-
-		AbstractWidget figure = add(Compat.playerWidget(this.client, 20, 40));
-		this.motion = new PlayerMotion(Theater::walker);
-		((AnimatedPlayer) figure).naviramenus$setMotion(this.motion);
-		return figure;
-	}
-
-	/** Dunkle Verläufe hinter der Schrift und die Figur in der 3D-Welt. */
-	private void world(Gfx gfx) {
-		int width = this.screen.width;
-		int height = this.screen.height;
-		Theater.show(stage(this.entries.indexOf(current())));
-		gfx.sprite("shade", 0, 0, width * 5 / 8, height);
-		gfx.sprite("shade_down", 0, height * 5 / 8, width, height - height * 5 / 8);
-		gfx.sprite("shade_up", 0, 0, width, 64);
-
-		if (this.player == null) {
-			return;
-		}
-
-		Walker walker = Theater.walker();
-
-		if (walker == null) {
-			hide(this.player);
-			return;
-		}
-
-		if (Settings.MOTION.on()) {
-			walker.move();
-		}
-
-		Theater.Spot spot = Theater.spot(width, height);
-		AnimatedPlayer.tint(spot.tint());
-		int shadow = (int) Math.round(spot.block() * 1.15D);
-		gfx.image(Gfx.Image.SHADOW, (int) Math.round(spot.x() - shadow / 2D), (int) Math.round(spot.ground() - shadow / 7D), shadow, Math.max(2, shadow * 2 / 7));
-		// Elemente liegen auf ganzen Pixeln. Den Rest gleicht die Figur selbst aus, sonst würde sie ruckeln.
-		int size = (int) Math.ceil(spot.block() * FRAME);
-		double left = spot.x() - size / 2D;
-		double top = spot.y() - size * 0.985D;
-		place(this.player, (int) Math.floor(left), (int) Math.floor(top), size, size);
-		this.motion.shift(left - Math.floor(left), top - Math.floor(top), size / 2.125D);
+		return used.get(index);
 	}
 
 	private Component greeting() {

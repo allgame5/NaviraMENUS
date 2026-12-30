@@ -35,6 +35,7 @@ abstract class PlayerSkinWidgetMixin implements AnimatedPlayer {
 	@Override
 	public void naviramenus$setMotion(PlayerMotion motion) {
 		this.naviramenus$motion = motion;
+		this.rotationX = motion.tilt();
 		this.rotationY = motion.startYaw();
 	}
 

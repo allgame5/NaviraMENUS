@@ -2,9 +2,7 @@ package eu.codeflash.naviramenus;
 
 import java.util.IdentityHashMap;
 import java.util.Map;
-import java.util.function.Supplier;
 
-import eu.codeflash.naviramenus.stage.Walker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.model.geom.ModelPart;
@@ -20,7 +18,7 @@ public final class PlayerMotion {
 	}
 
 	private enum Emote {
-		WAVE(2.8F), STRETCH(3.2F), LOOK_AROUND(3.6F), SNEAK(1.6F), DANCE(4F);
+		WAVE(2.8F), STRETCH(3.2F), JUMP(1.3F), LOOK_AROUND(3.6F), SNEAK(1.6F), CHEER(2.6F), BOW(2.4F), DANCE(4F);
 
 		private final float seconds;
 
@@ -29,8 +27,10 @@ public final class PlayerMotion {
 		}
 	}
 
-	private static final float FIRST_EMOTE = 0.7F;
-	private static final float PAUSE = 8F;
+	private static final float FIRST_EMOTE = 1.0F;
+	private static final float PAUSE = 5F;
+	/** Beim Rennen ist die Figur schräg von vorne zu sehen, unterwegs nach rechts. */
+	private static final float RUN_YAW = -52F;
 	private static final float BLEND = 0.35F;
 	private static final float MAX_HEAD_TURN = 0.85F;
 
@@ -46,47 +46,69 @@ public final class PlayerMotion {
 	private float last;
 	private float lookX;
 	private float lookY;
+	private float yaw;
+	private boolean running;
+	private int direction = 1;
+	/** 0 steht, 1 rennt. */
+	private float pace;
+	private float stepping;
+	/** Sprunghöhe in Modellpunkten, 16 je Block. Die ganze Figur wird verschoben, sonst wäre ihr Kopf abgeschnitten. */
+	private float lift;
 	private float shiftX;
 	private float shiftY;
 	private float shiftZ;
 
-	/** Figur, die auf der Karte herumläuft. {@code null}: Sie steht und schaut zur Maus. */
-	private final Supplier<Walker> walker;
-
 	public PlayerMotion(float startYaw) {
 		this.startYaw = startYaw;
-		this.walker = null;
+		this.yaw = startYaw;
 	}
 
-	public PlayerMotion(Supplier<Walker> walker) {
-		this.startYaw = 0F;
-		this.walker = walker;
+	/** Lässt die Figur auf der Stelle rennen oder wieder stehen bleiben. {@code direction}: 1 nach rechts, -1 nach links. */
+	public void run(boolean running, int direction) {
+		this.running = running;
+
+		if (running) {
+			this.direction = direction;
+		}
 	}
 
-	/** Ob Drehung und Neigung vorgegeben sind, statt mit der Maus verändert zu werden. */
+	/** Beginnt sofort mit einer bestimmten Geste. */
+	public void greet() {
+		this.emote = Emote.WAVE;
+		this.emoteStart = seconds();
+	}
+
+	public void cheer() {
+		this.emote = Emote.CHEER;
+		this.emoteStart = seconds();
+	}
+
+	/** Beim Rennen gibt die Mod die Drehung vor, sonst lässt sich die Figur mit der Maus drehen. */
 	public boolean steers() {
-		return this.walker != null && this.walker.get() != null;
+		return this.pace > 0.01F;
 	}
 
 	public float yaw() {
-		return this.walker.get().yaw();
+		return Ease.mix(this.startYaw, this.direction * RUN_YAW, Ease.smooth(this.pace));
 	}
 
-	/** Die Kamera schaut etwas von oben auf die Figur. */
+	/** Aufrecht, damit die Füße genau auf ihrem Platz stehen. */
 	public float tilt() {
-		return -this.walker.get().tilt();
+		return 0F;
 	}
 
-	/**
-	 * Verschiebt die Figur um Bruchteile eines Pixels nach rechts und unten, damit sie gleichmäßig läuft.
-	 * {@code block} ist die Größe eines Blocks auf dem Bildschirm.
-	 */
+	/** Höhe über dem Boden in Blöcken. */
+	public float lift() {
+		return this.lift / 16F;
+	}
+
+	/** Verschiebt die Figur um Bruchteile eines Pixels nach rechts und unten, damit sie gleichmäßig gleitet. */
 	public void shift(double right, double down, double block) {
-		double yaw = Math.toRadians(yaw());
+		double turn = Math.toRadians(this.yaw);
 		double pixels = 16D / block;
-		this.shiftX = (float) (right * pixels * Math.cos(yaw));
-		this.shiftY = (float) (down * pixels / Math.cos(Math.toRadians(tilt())));
-		this.shiftZ = (float) (right * pixels * Math.sin(yaw));
+		this.shiftX = (float) (right * pixels * Math.cos(turn));
+		this.shiftY = (float) (down * pixels);
+		this.shiftZ = (float) (right * pixels * Math.sin(turn));
 	}
 
 	public float startYaw() {
@@ -118,6 +140,9 @@ public final class PlayerMotion {
 		float delta = Math.min(0.1F, now - this.last);
 		this.last = now;
 
+		this.yaw = yaw;
+		this.lift = 0F;
+
 		for (Limb limb : Limb.values()) {
 			move(limb, this.shiftX, this.shiftY, this.shiftZ);
 		}
@@ -126,12 +151,14 @@ public final class PlayerMotion {
 			return;
 		}
 
-		if (this.walker == null) {
-			look(widget, delta);
-			float body = (float) Math.toRadians(yaw);
-			add(Limb.HEAD, clamp(this.lookY * 0.32F, 0.35F), clamp(-this.lookX * 0.7F - body, MAX_HEAD_TURN), 0F);
-		} else if (this.walker.get() != null) {
-			walk(this.walker.get(), now);
+		this.pace += Math.max(-delta * 4F, Math.min(delta * 4F, (this.running ? 1F : 0F) - this.pace));
+		float calm = 1F - Ease.smooth(this.pace);
+		look(widget, delta);
+		float body = (float) Math.toRadians(yaw);
+		add(Limb.HEAD, clamp(this.lookY * 0.32F, 0.35F) * calm, clamp(-this.lookX * 0.7F - body, MAX_HEAD_TURN) * calm, 0F);
+
+		if (this.pace > 0.01F) {
+			sprint(delta);
 		}
 
 		float breath = sin(now * 1.9F);
@@ -140,6 +167,12 @@ public final class PlayerMotion {
 		move(Limb.HEAD, 0F, -0.12F * breath, 0F);
 		move(Limb.RIGHT_ARM, 0F, -0.12F * breath, 0F);
 		move(Limb.LEFT_ARM, 0F, -0.12F * breath, 0F);
+
+		if (this.pace > 0.01F) {
+			// Beim Rennen keine Gesten, die nächste kommt kurz nach dem Stehenbleiben.
+			this.emoteStart = now + 0.25F;
+			return;
+		}
 
 		if (now > this.emoteStart + this.emote.seconds + PAUSE) {
 			this.emote = Emote.values()[(this.emote.ordinal() + 1) % Emote.values().length];
@@ -159,22 +192,17 @@ public final class PlayerMotion {
 		head[1] = clamp(head[1], MAX_HEAD_TURN);
 	}
 
-	private void walk(Walker walker, float now) {
-		// Dieselbe Schrittfolge, mit der Minecraft Spieler gehen lässt.
-		float step = (float) (walker.distance() * 4D * 0.6662D);
-		float amount = 0.62F * walker.stride();
-		float swing = (float) Math.cos(step);
-		add(Limb.RIGHT_LEG, 1.4F * swing * amount, 0F, 0F);
-		add(Limb.LEFT_LEG, -1.4F * swing * amount, 0F, 0F);
-		add(Limb.RIGHT_ARM, -swing * amount, 0F, 0F);
-		add(Limb.LEFT_ARM, swing * amount, 0F, 0F);
-		// Im Stehen schaut sie sich ruhig um.
-		add(Limb.HEAD, 0.04F * sin(now * 0.9F), 0.3F * (1F - walker.stride()) * sin(now * 0.6F), 0F);
-
-		if (!walker.resting()) {
-			// Beim Laufen keine Gesten, die nächste kommt kurz nach dem Stehenbleiben.
-			this.emoteStart = Math.max(this.emoteStart, now + 0.6F);
-		}
+	/** Dieselbe Schrittfolge, mit der Minecraft Spieler sprinten lässt, dazu etwas Vorlage. */
+	private void sprint(float delta) {
+		float amount = Ease.smooth(this.pace);
+		this.stepping += delta * 15.5F * this.pace;
+		float swing = (float) Math.cos(this.stepping);
+		add(Limb.RIGHT_LEG, 1.25F * swing * amount, 0F, 0F);
+		add(Limb.LEFT_LEG, -1.25F * swing * amount, 0F, 0F);
+		add(Limb.RIGHT_ARM, -1.15F * swing * amount, 0F, 0.04F * amount);
+		add(Limb.LEFT_ARM, 1.15F * swing * amount, 0F, -0.04F * amount);
+		add(Limb.HEAD, 0.04F * swing * amount, 0F, 0F);
+		this.lift += 1.1F * Math.abs(swing) * amount;
 	}
 
 	private void look(AbstractWidget widget, float delta) {
@@ -205,16 +233,39 @@ public final class PlayerMotion {
 			}
 			case SNEAK -> {
 				// Zweimal kurz ducken, der übliche Gruß unter Spielern.
-				float crouch = Math.max(0F, sin(time * (float) Math.PI * 4F / current.seconds)) * k;
-				add(Limb.BODY, 0.5F * crouch, 0F, 0F);
-				add(Limb.RIGHT_ARM, 0.4F * crouch, 0F, 0F);
-				add(Limb.LEFT_ARM, 0.4F * crouch, 0F, 0F);
-				move(Limb.HEAD, 0F, 4.2F * crouch, 0F);
-				move(Limb.BODY, 0F, 3.2F * crouch, 0F);
-				move(Limb.RIGHT_ARM, 0F, 3.2F * crouch, 0F);
-				move(Limb.LEFT_ARM, 0F, 3.2F * crouch, 0F);
-				move(Limb.RIGHT_LEG, 0F, 0.2F * crouch, 4F * crouch);
-				move(Limb.LEFT_LEG, 0F, 0.2F * crouch, 4F * crouch);
+				crouch(Math.max(0F, sin(time * (float) Math.PI * 4F / current.seconds)) * k);
+			}
+			case JUMP -> {
+				// Kurz in die Hocke, dann hoch.
+				float t = time / current.seconds;
+				float crouch = t < 0.25F ? sin(t / 0.25F * (float) Math.PI) : t > 0.8F ? 0.5F * sin((t - 0.8F) / 0.2F * (float) Math.PI) : 0F;
+				float air = t > 0.2F && t < 0.82F ? sin((t - 0.2F) / 0.62F * (float) Math.PI) : 0F;
+				crouch(crouch * 0.8F);
+
+				this.lift += 7F * air;
+				add(Limb.RIGHT_ARM, 0F, 0F, 1.5F * air);
+				add(Limb.LEFT_ARM, 0F, 0F, -1.5F * air);
+				add(Limb.RIGHT_LEG, -0.25F * air, 0F, 0F);
+				add(Limb.LEFT_LEG, 0.35F * air, 0F, 0F);
+			}
+			case CHEER -> {
+				float hop = Math.abs(sin(time * 7F)) * k;
+
+				this.lift += 3F * hop;
+				add(Limb.RIGHT_ARM, -0.15F * k, 0F, (2.6F + 0.25F * sin(time * 14F)) * k);
+				add(Limb.LEFT_ARM, -0.15F * k, 0F, (-2.6F - 0.25F * sin(time * 14F)) * k);
+				add(Limb.HEAD, -0.2F * k, 0F, 0F);
+			}
+			case BOW -> {
+				float bend = smooth(sin(time / current.seconds * (float) Math.PI) * 1.3F);
+				add(Limb.BODY, 0.75F * bend, 0F, 0F);
+				add(Limb.HEAD, 0.65F * bend, 0F, 0F);
+				move(Limb.HEAD, 0F, 3.2F * bend, -7.6F * bend);
+				move(Limb.BODY, 0F, 3.2F * bend, -7.6F * bend);
+				add(Limb.RIGHT_ARM, -0.9F * bend, -0.5F * bend, 0F);
+				add(Limb.LEFT_ARM, 0.7F * bend, 0F, 0F);
+				move(Limb.RIGHT_ARM, 0F, 3.6F * bend, -7.2F * bend);
+				move(Limb.LEFT_ARM, 0F, 3.6F * bend, -7.2F * bend);
 			}
 			case DANCE -> {
 				float beat = sin(time * 7F);
@@ -225,6 +276,19 @@ public final class PlayerMotion {
 				add(Limb.HEAD, 0.08F * sin(time * 14F) * k, 0F, 0.1F * beat * k);
 			}
 		}
+	}
+
+	/** Haltung beim Schleichen, 0 aufrecht bis 1 ganz geduckt. */
+	private void crouch(float crouch) {
+		add(Limb.BODY, 0.5F * crouch, 0F, 0F);
+		add(Limb.RIGHT_ARM, 0.4F * crouch, 0F, 0F);
+		add(Limb.LEFT_ARM, 0.4F * crouch, 0F, 0F);
+		move(Limb.HEAD, 0F, 4.2F * crouch, 0F);
+		move(Limb.BODY, 0F, 3.2F * crouch, 0F);
+		move(Limb.RIGHT_ARM, 0F, 3.2F * crouch, 0F);
+		move(Limb.LEFT_ARM, 0F, 3.2F * crouch, 0F);
+		move(Limb.RIGHT_LEG, 0F, 0.2F * crouch, 4F * crouch);
+		move(Limb.LEFT_LEG, 0F, 0.2F * crouch, 4F * crouch);
 	}
 
 	private void add(Limb limb, float x, float y, float z) {

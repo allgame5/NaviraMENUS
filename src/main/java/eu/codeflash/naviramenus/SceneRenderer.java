@@ -1,11 +1,27 @@
 package eu.codeflash.naviramenus;
 
-import eu.codeflash.naviramenus.stage.Theater;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.TitleScreen;
 
-/** Zeichnet den Hintergrund: eine 3D-Welt mit Tag und Nacht oder, solange sie lädt, das unscharfe Bild des Navira Launchers. */
+/**
+ * Zeichnet den Hintergrund des Navira Launchers: Lagerfeuer im Schnee, mit Flammen, Funken und weichen Flocken.
+ * Das Bild bewegt sich ganz langsam und folgt ein wenig der Maus.
+ */
 public final class SceneRenderer {
-	private static final int FLAKES = 34;
+	// Ausschnitt des Bildes (1920 x 1080), den die acht Flammenbilder in fire.png (4 x 2) abdecken.
+	private static final float FIRE_LEFT = 1040F / 1920F;
+	private static final float FIRE_TOP = 570F / 1080F;
+	private static final float FIRE_RIGHT = 1320F / 1920F;
+	private static final float FIRE_BOTTOM = 840F / 1080F;
+	private static final int FIRE_FRAMES = 8;
+	private static final long FIRE_FRAME_MILLIS = 130;
+
+	private static final int FLAKES = 46;
+	private static final int SPARKS = 9;
+
+	private static long last;
+	private static float lookX;
+	private static float lookY;
 
 	private SceneRenderer() {
 	}
@@ -16,18 +32,12 @@ public final class SceneRenderer {
 		// Umlauf nach einer Stunde, damit float genau genug bleibt.
 		float seconds = Math.floorMod(millis, 3_600_000L) / 1000F;
 		SceneView view = SceneView.cover(width, height);
+		Join.menu(screen);
+		picture(gfx, view, width, height, millis, seconds, 1F);
 
-		boolean world = Settings.MAP.on() && Theater.paint(gfx, width, height);
-
-		if (!world) {
-			gfx.image(Gfx.Image.BACKGROUND, view.left(), view.top(), view.width(), view.height());
+		if (Settings.PARTICLES.on()) {
+			paintSnow(gfx, width, height, seconds, 0F);
 		}
-
-		if (!world && Settings.PARTICLES.on()) {
-			paintSnow(gfx, width, height, seconds);
-		}
-
-		AnimatedPlayer.tint(-1);
 
 		if (screen instanceof TitleScreen && screen instanceof MenuView menu && menu.naviramenus$layout() != null) {
 			menu.naviramenus$layout().frame(gfx);
@@ -36,15 +46,88 @@ public final class SceneRenderer {
 		gfx.finish();
 	}
 
-	private static void paintSnow(Gfx gfx, int width, int height, float seconds) {
+	/** Nur das Bild, um {@code zoom} um die Mitte vergrößert. */
+	public static void picture(Gfx gfx, int width, int height, float zoom) {
+		long millis = System.nanoTime() / 1_000_000L;
+		picture(gfx, SceneView.cover(width, height), width, height, millis, Math.floorMod(millis, 3_600_000L) / 1000F, zoom);
+	}
+
+	private static void picture(Gfx gfx, SceneView view, int width, int height, long millis, float seconds, float zoom) {
+		float scale = zoom;
+		float shiftX = 0F;
+		float shiftY = 0F;
+
+		if (Settings.ANIMATIONS.on()) {
+			Minecraft client = Minecraft.getInstance();
+			float delta = Math.min(0.1F, (millis - last) / 1000F);
+			last = millis;
+			float mouseX = Math.max(-1F, Math.min(1F, (float) (Compat.mouseX(client) / width * 2D - 1D)));
+			float mouseY = Math.max(-1F, Math.min(1F, (float) (Compat.mouseY(client) / height * 2D - 1D)));
+			lookX += (mouseX - lookX) * Math.min(1F, delta * 3F);
+			lookY += (mouseY - lookY) * Math.min(1F, delta * 3F);
+			// Immer etwas größer als der Bildschirm, damit beim Verschieben kein Rand entsteht.
+			scale *= 1.045F + 0.015F * (float) Math.sin(seconds * 0.09F);
+			shiftX = -lookX * width * 0.010F;
+			shiftY = -lookY * height * 0.010F;
+		}
+
+		float x = width / 2F * (1F - scale) + shiftX;
+		float y = height / 2F * (1F - scale) + shiftY;
+		gfx.at(x, y, scale, () -> {
+			gfx.image(Gfx.Image.BACKGROUND, view.left(), view.top(), view.width(), view.height());
+			paintFire(gfx, view, millis / (float) FIRE_FRAME_MILLIS);
+
+			if (Settings.PARTICLES.on()) {
+				paintSparks(gfx, view, seconds);
+			}
+		});
+	}
+
+	/** Zwischen zwei Flammenbildern wird weich übergeblendet. */
+	private static void paintFire(Gfx gfx, SceneView view, float time) {
+		int frame = (int) Math.floorMod((long) time, (long) FIRE_FRAMES);
+		float next = time - (float) Math.floor(time);
+		flame(gfx, view, frame, 1F);
+		flame(gfx, view, (frame + 1) % FIRE_FRAMES, next);
+	}
+
+	private static void flame(Gfx gfx, SceneView view, int frame, float alpha) {
+		int x = view.x(FIRE_LEFT);
+		int y = view.y(FIRE_TOP);
+		int width = view.x(FIRE_RIGHT) - x;
+		int height = view.y(FIRE_BOTTOM) - y;
+		gfx.part(Gfx.Image.FIRE.path, x, y, width, height, width * (frame % 4), height * (frame / 4), width, height, width * 4, height * 2, Gfx.faded(argb(alpha, 0xFFFFFF)));
+	}
+
+	private static void paintSparks(Gfx gfx, SceneView view, float seconds) {
+		for (int i = 0; i < SPARKS; i++) {
+			float progress = fraction(seconds * (0.16F + 0.12F * random(i, 3)) + random(i, 4));
+			float sway = 0.014F * (float) Math.sin(seconds * 1.6F + i * 1.7F) * progress;
+			float x = view.left() + view.width() * (0.605F + (random(i, 5) - 0.5F) * 0.03F + sway);
+			float y = view.top() + view.height() * (0.775F - progress * 0.32F);
+			dot(gfx, x, y, 2.6F, argb((1F - progress) * 0.95F, 0xFFB45A));
+		}
+	}
+
+	/** Schnee. {@code wind} ab 0 lässt ihn schräg nach links wehen, als würde man rennen. */
+	public static void paintSnow(Gfx gfx, int width, int height, float wind) {
+		paintSnow(gfx, width, height, Math.floorMod(System.nanoTime() / 1_000_000L, 3_600_000L) / 1000F, wind);
+	}
+
+	private static void paintSnow(Gfx gfx, int width, int height, float seconds, float wind) {
 		for (int i = 0; i < FLAKES; i++) {
 			float depth = random(i, 6);
 			float fall = fraction(random(i, 7) + seconds * (0.015F + 0.035F * depth));
 			float sway = 0.012F * (float) Math.sin(seconds * (0.4F + random(i, 8)) + i);
-			int x = (int) (fraction(random(i, 9) + sway) * width);
-			int y = (int) (fall * (height + 4)) - 2;
-			gfx.fill(x, y, x + 1, y + 1, argb(0.06F + 0.24F * depth, 0xEEF2FA));
+			float x = fraction(random(i, 9) + sway - seconds * wind * (0.10F + 0.35F * depth)) * (width + 20F) - 10F;
+			float y = fall * (height + 12F) - 6F;
+			dot(gfx, x, y, 1.6F + 2.6F * depth, argb(0.20F + 0.50F * depth, 0xEEF2FA));
 		}
+	}
+
+	/** Weicher runder Punkt, auch zwischen den Pixeln. */
+	private static void dot(Gfx gfx, float x, float y, float size, int argb) {
+		gfx.at(x - size / 2F, y - size / 2F, size / 16F, () -> gfx.image(Gfx.Image.FLAKE, 0, 0, 16, 16, argb));
 	}
 
 	private static int argb(float alpha, int rgb) {

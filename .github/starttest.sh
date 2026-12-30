@@ -57,7 +57,7 @@ klick() { xdotool mousemove "$1" "$2" sleep 1 click 1 sleep 5; }
 xdotool mousemove 150 700 sleep 2 && foto figur1
 xdotool mousemove 1880 250 sleep 2 && foto figur2
 klick 1520 430
-for i in 3 4 5 6; do sleep 0.5; foto "figur$i"; done
+for i in 3 4 5 6; do sleep 0.3; foto "figur$i"; done
 klick 1240 100 && foto optionen
 klick 484 276 && foto grafik
 klick 722 276 && foto musik
@@ -130,32 +130,45 @@ xdotool key Escape sleep 3 key Escape sleep 3
 klick 1032 584
 sleep 25
 foto schnellstart
-for i in 1 2 3 4 5 6 7 8; do sleep 0.25; import -window root -crop 1000x800+900+200 "vorschau-$mc-lauf$i.png"; done
+# Bildfolge: Knopf drücken und so schnell wie möglich fotografieren, danach alles auf einem Bogen.
+folge() {
+  mkdir -p "folge-$1"
+  for i in $(seq -w 1 "$2"); do import -window root -resize 640x "folge-$1/$i.jpg"; done
+  montage "folge-$1"/*.jpg -tile 4x -geometry +4+4 "vorschau-$mc-$1.png"
+}
 # Mit weiteren Welten und einem Server, wie nach längerem Spielen.
 cp -r "run/saves/New World" run/saves/Canyon
 python3 .github/serverliste.py run/servers.dat
 klick 1336 100
-xdotool key Escape sleep 5
-sleep 6
+xdotool key Escape sleep 11
 foto karten
-klick 780 890
-sleep 3
+klick 590 890
 foto karte2
-klick 256 880
-sleep 4
+klick 944 890
 foto karte3
-# Ein Tag dauert fünf Minuten: vier Bilder daraus.
-for i in 1 2 3 4; do sleep 55; foto "tag$i"; done
-klick 300 644
-sleep 40
+# Der Server antwortet nicht, so bleibt der Bildschirm zum Verbinden stehen.
+xdotool mousemove 300 644 sleep 1 click 1
+folge verbinden 8
+foto verbindet
+# Abbrechen, zurück zur Startseite und die Welt betreten.
+klick 248 768
+xdotool key Escape sleep 5
+foto zurueck
+klick 240 890
+xdotool mousemove 300 644 sleep 1 click 1
+folge beitritt 40
+sleep 15
 foto weiter
+# Verlassen: Speichern und das Hereingleiten der Startseite.
+xdotool key Escape sleep 4 mousemove 1032 584 sleep 1 click 1
+folge verlassen 24
 
 # Kleine Vorschaubilder auch ins Protokoll, als Base64-JPEG.
 for datei in "$bild" "vorschau-$mc-optionen.png" "vorschau-$mc-musik.png" "vorschau-$mc-welt.png"; do
   [ -f "$datei" ] || continue
   echo "VORSCHAU $(convert "$datei" -quality 82 jpg:- | base64 -w 0)"
 done
-for datei in cheats start hud inventar rezeptbuch kreativ pause einstellungen vanilla grafik vollstaendig oberflaeche schnellstart karten karte2 karte3 tag1 tag2 tag3 tag4 lauf1 lauf2 lauf3 lauf4 lauf5 lauf6 lauf7 lauf8 weiter figur1 figur2 figur3 figur4 figur5 figur6; do
+for datei in cheats start hud inventar rezeptbuch kreativ pause einstellungen vanilla grafik vollstaendig oberflaeche schnellstart karten karte2 karte3 verbinden verbindet zurueck beitritt weiter verlassen figur1 figur2 figur3 figur4 figur5 figur6; do
   echo "SPIELBILD $datei $(convert "vorschau-$mc-$datei.png" -quality 80 jpg:- | base64 -w 0)"
 done
 for datei in vorschau-"$mc"-block-*.png; do
@@ -172,7 +185,7 @@ abweichung() {
   convert soll.png -crop "$1" +repage -alpha off b.png
   compare -metric RMSE a.png b.png null: 2>&1 | sed -E 's/.*\(([0-9.e-]+)\).*/\1/'
 }
-hintergrund=$(abweichung 400x90+700+190)
+hintergrund=$(abweichung 300x120+700+190)
 frei=$(abweichung 70x60+800+400)
 knopf=$(abweichung 500x240+60+740)
 logo=$(abweichung 104x104+44+44)
@@ -186,7 +199,7 @@ grep -iE "warn|error" client.log | grep -iE "nine|scaling|font|manrope|mcmeta|sp
   echo "::warning title=Texturen $mc::$zeile"
 done
 
-if awk "BEGIN{exit !($hintergrund < 0.05 || $logo < 0.05)}"; then
+if awk "BEGIN{exit !($hintergrund > 0.2 || $logo < 0.05)}"; then
   tail -n 80 client.log
   echo "::error title=Minecraft $mc::Das Navira-Hauptmenü ist nicht zu sehen."
   exit 1

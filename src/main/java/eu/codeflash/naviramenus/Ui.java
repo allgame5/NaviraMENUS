@@ -47,7 +47,13 @@ public final class Ui {
 		Component styled = font(text, type);
 		int width = Math.max(1, Minecraft.getInstance().font.width(styled));
 		float scale = Math.min(1F, (float) Math.max(1, space) / width);
-		gfx.text(styled, x, snap(middle - type.middle * scale), scale, argb);
+		int color = Gfx.faded(argb);
+
+		// Fast durchsichtigen Text zeichnen ältere Versionen voll deckend.
+		if (color >>> 24 > 7) {
+			gfx.text(styled, x, snap(middle - type.middle * scale), scale, color);
+		}
+
 		return Math.round(width * scale);
 	}
 

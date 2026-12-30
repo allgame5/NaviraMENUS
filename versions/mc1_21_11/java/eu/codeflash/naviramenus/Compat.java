@@ -1,6 +1,7 @@
 package eu.codeflash.naviramenus;
 
-import java.util.Arrays;
+import java.util.HashMap;
+import java.util.Map;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -16,9 +17,7 @@ import net.minecraft.sounds.SoundEvent;
 
 /** Alles, was in Minecraft 1.21.11 anders heißt als in anderen Versionen. */
 public final class Compat {
-	private static final Identifier[] IDS = Arrays.stream(Gfx.Image.values())
-			.map(image -> Identifier.fromNamespaceAndPath("naviramenus", image.path))
-			.toArray(Identifier[]::new);
+	private static final Map<String, Identifier> TEXTURES = new HashMap<>();
 
 	private Compat() {
 	}
@@ -37,9 +36,8 @@ public final class Compat {
 		return Identifier.fromNamespaceAndPath("naviramenus", path);
 	}
 
-	/** Macht ein im Spiel entstandenes Bild unter dem Namen von {@code image} verfügbar. Nur im Hauptthread. */
-	public static void register(Gfx.Image image, com.mojang.blaze3d.platform.NativeImage pixels) {
-		Minecraft.getInstance().getTextureManager().register(IDS[image.ordinal()], new net.minecraft.client.renderer.texture.DynamicTexture(() -> image.path, pixels));
+	private static Identifier texture(String path) {
+		return TEXTURES.computeIfAbsent(path, Compat::id);
 	}
 
 	public static SoundEvent sound(String name) {
@@ -65,7 +63,6 @@ public final class Compat {
 	}
 
 	public static Gfx gfx(GuiGraphics graphics) {
-		Identifier[] ids = IDS;
 		return new Gfx() {
 			@Override
 			public void fill(int x1, int y1, int x2, int y2, int argb) {
@@ -73,18 +70,23 @@ public final class Compat {
 			}
 
 			@Override
-			public void image(Image image, int x, int y, float u, float v, int width, int height, int textureWidth, int textureHeight) {
-				graphics.blit(RenderPipelines.GUI_TEXTURED, ids[image.ordinal()], x, y, u, v, width, height, textureWidth, textureHeight);
+			public void part(String path, int x, int y, int width, int height, float u, float v, int partWidth, int partHeight, int textureWidth, int textureHeight, int argb) {
+				graphics.blit(RenderPipelines.GUI_TEXTURED, texture(path), x, y, u, v, width, height, partWidth, partHeight, textureWidth, textureHeight, argb);
 			}
 
 			@Override
-			public void image(Image image, int x, int y, int width, int height, int argb) {
-				graphics.blit(RenderPipelines.GUI_TEXTURED, ids[image.ordinal()], x, y, 0F, 0F, width, height, width, height, argb);
+			public void widget(AbstractWidget widget) {
+				Minecraft client = Minecraft.getInstance();
+				widget.render(graphics, (int) mouseX(client), (int) mouseY(client), 0F);
 			}
 
 			@Override
-			public void sprite(String name, int x, int y, int width, int height) {
-				graphics.blitSprite(RenderPipelines.GUI_TEXTURED, id(name), x, y, width, height);
+			public void at(float x, float y, float scale, Runnable content) {
+				graphics.pose().pushMatrix();
+				graphics.pose().translate(x, y);
+				graphics.pose().scale(scale, scale);
+				content.run();
+				graphics.pose().popMatrix();
 			}
 
 			@Override

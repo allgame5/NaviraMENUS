@@ -34,5 +34,7 @@
   "naviramenus.setting.motion": "Figur bewegen",
   "naviramenus.join": "Beitreten",
   "naviramenus.last_played": "Zuletzt gespielt: %s",
-  "naviramenus.setting.map": "3D-Welt mit Tag und Nacht"
+  "naviramenus.setting.animations": "Menü-Animationen",
+  "naviramenus.joining": "Deine Welt wird betreten",
+  "naviramenus.welcome": "Willkommen, %s"
 }
