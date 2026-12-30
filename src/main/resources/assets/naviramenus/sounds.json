@@ -8,5 +8,40 @@
     "sounds": [
       "naviramenus:hover"
     ]
+  },
+  "select": {
+    "sounds": [
+      "naviramenus:select"
+    ]
+  },
+  "on": {
+    "sounds": [
+      "naviramenus:on"
+    ]
+  },
+  "off": {
+    "sounds": [
+      "naviramenus:off"
+    ]
+  },
+  "back": {
+    "sounds": [
+      "naviramenus:back"
+    ]
+  },
+  "launch": {
+    "sounds": [
+      "naviramenus:launch"
+    ]
+  },
+  "arrive": {
+    "sounds": [
+      "naviramenus:arrive"
+    ]
+  },
+  "start": {
+    "sounds": [
+      "naviramenus:start"
+    ]
   }
 }

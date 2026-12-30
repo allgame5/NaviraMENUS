@@ -6,12 +6,12 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-import eu.codeflash.naviramenus.UiSounds;
+import eu.codeflash.naviramenus.Tone;
 import net.minecraft.client.gui.components.AbstractButton;
 import net.minecraft.client.gui.components.AbstractSliderButton;
 import net.minecraft.client.gui.components.AbstractWidget;
 
-/** Leiser Klang, sobald die Maus auf einen Knopf oder Regler fährt. */
+/** Leiser Klang, sobald die Maus auf einen Knopf oder Regler fährt, und passende Klänge beim Klicken. */
 @Mixin(AbstractWidget.class)
 abstract class AbstractWidgetMixin {
 	@Unique
@@ -32,10 +32,15 @@ abstract class AbstractWidgetMixin {
 
 		// Liegt der Knopf beim Öffnen schon unter der Maus, bleibt es still.
 		if (hovered && !this.naviramenus$hovered && this.naviramenus$drawn) {
-			UiSounds.hover();
+			Tone.hover();
 		}
 
 		this.naviramenus$hovered = hovered;
 		this.naviramenus$drawn = true;
+	}
+
+	@Inject(method = "playDownSound", at = @At("HEAD"))
+	private void naviramenus$pressed(CallbackInfo ci) {
+		Tone.press(this);
 	}
 }

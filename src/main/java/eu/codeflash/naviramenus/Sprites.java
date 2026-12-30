@@ -3,6 +3,9 @@ package eu.codeflash.naviramenus;
 import java.util.HashMap;
 import java.util.Map;
 
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.components.AbstractWidget;
+
 /**
  * Zeichnet die Flächen der Oberfläche direkt aus ihren Bildern statt aus dem Sammelbild von Minecraft.
  * Nur so werden sie weich skaliert und sind bei jeder GUI-Größe glatt.
@@ -46,6 +49,63 @@ final class Sprites {
 
 	private static void add(String name, int width, int height, int left, int top, int right, int bottom) {
 		SIZES.put(name, new Size(width, height, left, top, right, bottom));
+	}
+
+	/** Rundung der Bildkarten, passend zu ihrem Rahmen. */
+	private static final float ROUND = 4.5F;
+	/** So viel vom Rand der Bilder bleibt weg, denn dort sind ihre eigenen runden Ecken. */
+	private static final float EDGE = 11F;
+
+	/**
+	 * Füllt eine Karte mit einem Bild, ohne es zu verzerren: Was nicht passt, wird oben abgeschnitten.
+	 * Die Ecken entstehen aus einzelnen Zeilen, deshalb sind sie bei jeder Kartengröße gleich rund.
+	 */
+	static void picture(Gfx gfx, String name, int imageWidth, int imageHeight, AbstractWidget widget) {
+		int argb = Gfx.faded(0xFFFFFFFF);
+
+		if (argb >>> 24 < 2) {
+			return;
+		}
+
+		double zoom = Minecraft.getInstance().getWindow().getGuiScale();
+		int dots = Math.max(1, (int) Math.round(zoom));
+		int width = widget.getWidth() * dots;
+		int height = widget.getHeight() * dots;
+		// Feiner gerechnet als in Bildpunkten, damit die Zeilen nahtlos aneinander passen.
+		int fine = 64;
+		float step = Math.min((imageWidth - 2F * EDGE) / width, (imageHeight - 2F * EDGE) / height);
+		float left = (imageWidth - step * width) / 2F;
+		float top = imageHeight - EDGE - step * height;
+		String path = "textures/gui/ui/" + name + ".png";
+		Strip strip = (x, y, wide, tall, color) -> gfx.part(path, x, y, wide, tall, (left + x * step) * fine, (top + y * step) * fine,
+				Math.round(wide * step * fine), Math.round(tall * step * fine), imageWidth * fine, imageHeight * fine, color);
+		float round = ROUND * dots;
+		int rows = (int) Math.ceil(round);
+
+		gfx.at(widget.getX(), widget.getY(), 1F / dots, () -> {
+			strip.paint(0, rows, width, height - 2 * rows, argb);
+
+			for (int row = 0; row < rows; row++) {
+				float up = round - row - 0.5F;
+				float inset = round - (float) Math.sqrt(Math.max(0F, round * round - up * up));
+				int start = (int) Math.ceil(inset);
+				// Der angeschnittene Bildpunkt am Rand wird nur so deckend, wie er in der Rundung liegt.
+				int soft = Math.round((argb >>> 24) * (start - inset)) << 24 | 0xFFFFFF;
+
+				for (int y : new int[] { row, height - 1 - row }) {
+					strip.paint(start, y, width - 2 * start, 1, argb);
+
+					if (soft >>> 24 > 8) {
+						strip.paint(start - 1, y, 1, 1, soft);
+						strip.paint(width - start, y, 1, 1, soft);
+					}
+				}
+			}
+		});
+	}
+
+	private interface Strip {
+		void paint(int x, int y, int width, int height, int argb);
 	}
 
 	static void paint(Gfx gfx, String name, int x, int y, int width, int height) {

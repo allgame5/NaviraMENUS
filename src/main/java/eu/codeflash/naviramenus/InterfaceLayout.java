@@ -2,8 +2,11 @@ package eu.codeflash.naviramenus;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.BooleanSupplier;
+import java.util.function.Consumer;
 
 import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
@@ -21,21 +24,29 @@ final class InterfaceLayout extends MenuLayout {
 		super(screen);
 
 		for (Theme theme : Theme.values()) {
-			this.themes.add(add(Ui.button(Component.translatable("naviramenus.theme." + theme.key), button -> Theme.select(theme), (gfx, widget, highlighted) -> {
-				gfx.sprite("theme_" + theme.key, widget.getX(), widget.getY(), widget.getWidth(), widget.getHeight());
+			this.themes.add(Tone.on(add(Ui.button(Component.translatable("naviramenus.theme." + theme.key), button -> Theme.select(theme), (gfx, widget, highlighted) -> {
+				Sprites.picture(gfx, "theme_" + theme.key, 512, 320, widget);
 				Ui.picture(gfx, widget, Ui.Type.SMALL, widget.getMessage(), Theme.current() == theme, highlighted);
-			})));
+			})), Tone.SELECT));
 		}
 
 		for (Settings setting : Settings.values()) {
-			Component name = Component.translatable(setting.title);
-			this.toggles.add(add(Ui.button(CommonComponents.optionStatus(name, setting.on()), button -> {
-				setting.set(!setting.on());
-				button.setMessage(CommonComponents.optionStatus(name, setting.on()));
-			}, (gfx, widget, highlighted) -> Ui.toggle(gfx, widget, name, setting.on(), highlighted))));
+			toggle(setting.title, setting::on, setting::set);
 		}
 
+		toggle("naviramenus.boost", Boost::on, Boost::set).setTooltip(Tooltip.create(Component.translatable("naviramenus.boost.info")));
+
 		this.done = add(Ui.button(CommonComponents.GUI_DONE, button -> screen.onClose(), Ui.primary(null, Ui.Type.NORMAL, null)));
+	}
+
+	private AbstractWidget toggle(String title, BooleanSupplier on, Consumer<Boolean> set) {
+		Component name = Component.translatable(title);
+		AbstractWidget toggle = add(Ui.button(CommonComponents.optionStatus(name, on.getAsBoolean()), button -> {
+			set.accept(!on.getAsBoolean());
+			button.setMessage(CommonComponents.optionStatus(name, on.getAsBoolean()));
+		}, (gfx, widget, highlighted) -> Ui.toggle(gfx, widget, name, on.getAsBoolean(), highlighted)));
+		this.toggles.add(toggle);
+		return toggle;
 	}
 
 	@Override

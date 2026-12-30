@@ -1,6 +1,8 @@
 package eu.codeflash.naviramenus;
 
+import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.SpriteIconButton;
 import net.minecraft.network.chat.Component;
 
 /** Entscheidet für jeden Knopf, ob die Mod ihn zeichnet. */
@@ -11,6 +13,9 @@ public final class Buttons {
 	/** Schlichte Knöpfe von Minecraft und anderen Mods. Direkt gezeichnet sind sie schärfer als aus dem Sammelbild. */
 	private static final PaintedButton.Painter PLAIN = Ui.plain();
 	private static Class<?> plain;
+
+	/** Symbole in der Leiste oben rechts. Die Leiste ist schon ihre Fläche, ein eigener Kasten wäre doppelt. */
+	private static final java.util.Set<Object> BARE = java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>());
 
 	private Buttons() {
 	}
@@ -32,6 +37,10 @@ public final class Buttons {
 		PaintedButton.Painter painter = ((PaintedButton) button).naviramenus$painter();
 
 		if (painter == null) {
+			if (BARE.contains(button)) {
+				return false;
+			}
+
 			if (button.getClass() != plain()) {
 				return OptionRow.paintCycle(button, gfx);
 			}
@@ -39,7 +48,7 @@ public final class Buttons {
 			painter = PLAIN;
 		}
 
-		net.minecraft.client.gui.components.AbstractWidget widget = (net.minecraft.client.gui.components.AbstractWidget) button;
+		AbstractWidget widget = (AbstractWidget) button;
 		boolean highlighted = Ui.highlighted(widget);
 		float glow = Settings.ANIMATIONS.on() ? glow(widget, highlighted) : highlighted ? 1F : 0F;
 
@@ -51,6 +60,32 @@ public final class Buttons {
 			float before = Gfx.FADE[0];
 			Gfx.FADE[0] = before * glow;
 			painter.paint(gfx, widget, true);
+			Gfx.FADE[0] = before;
+		}
+
+		return true;
+	}
+
+	static void bare(AbstractWidget widget) {
+		if (widget instanceof SpriteIconButton) {
+			BARE.add(widget);
+		}
+	}
+
+	/** Zeichnet statt des Kastens hinter einem Symbol nur das Leuchten beim Überfahren. {@code false}: Der Kasten bleibt. */
+	public static boolean box(Object button, Gfx gfx) {
+		if (Theme.vanilla() || !BARE.contains(button)) {
+			return false;
+		}
+
+		AbstractWidget widget = (AbstractWidget) button;
+		boolean highlighted = Ui.highlighted(widget);
+		float glow = Settings.ANIMATIONS.on() ? glow(widget, highlighted) : highlighted ? 1F : 0F;
+
+		if (glow > 0F) {
+			float before = Gfx.FADE[0];
+			Gfx.FADE[0] = before * glow;
+			gfx.sprite("pill", widget.getX() + 1, widget.getY() + 1, widget.getWidth() - 2, widget.getHeight() - 2);
 			Gfx.FADE[0] = before;
 		}
 

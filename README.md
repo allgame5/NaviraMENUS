@@ -20,7 +20,8 @@ Fabric-Mod, die das Hauptmenü und alle weiteren Menüs von Minecraft in den Sti
 - Bilder in 4K, Flächen und Symbole auch bei großer GUI scharf
 - leicht abgerundete Knöpfe, Regler, Schalter, Textfelder, Tabs und Scrollbalken in allen Menüs
 - glatte Schrift Rubik; Zeichen, die sie nicht hat, bleiben in der Minecraft-Schrift
-- Klänge für Knöpfe
+- eigene, weiche Klänge: Klick, Auswahl, An, Aus, Zurück, Beitreten und Ankommen klingen verschieden
+- FPS-Schub: ein Schalter stellt die Grafik auf viele FPS und wieder zurück
 - Teilchen, Figur, Animationen, Klänge und Schrift sind einzeln abschaltbar
 - Design und Schalter gelten über [NaviraCORE](https://github.com/allgame5/NaviraCORE) in jeder Instanz, das Design auch im Launcher und in NaviraSOCIALS
 
@@ -40,7 +41,6 @@ Jeder Push startet **Actions → Mod bauen**: alle Versionen bauen und in eine J
 - Die kleinen Realms-Hinweissymbole und der gelbe Splash-Text im Hauptmenü sind ausgeblendet.
 - Schrift: Rubik, SIL Open Font License (`font-license.txt`)
 - Symbole: überwiegend [Lucide](https://lucide.dev), ISC und MIT (`lucide-license.txt`)
-- Klänge: [Kenney](https://kenney.nl/assets/interface-sounds), CC0 (`kenney-license.txt`)
 
 ## Lizenz
 

@@ -28,6 +28,7 @@ public final class Start {
 	private static long last = begun;
 	private static long finished;
 	private static boolean done;
+	private static boolean greeted;
 	private static float shown;
 
 	private Start() {
@@ -57,6 +58,12 @@ public final class Start {
 		if (ready && !done) {
 			done = true;
 			finished = now;
+
+			// Nur beim Start des Spiels, nicht jedes Mal, wenn Texturen neu laden.
+			if (!greeted) {
+				greeted = true;
+				Tone.START.play();
+			}
 		}
 
 		float goal = ready ? 1F : Math.max(shown, progress);

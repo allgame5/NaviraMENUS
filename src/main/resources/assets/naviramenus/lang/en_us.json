@@ -28,6 +28,8 @@
   "naviramenus.theme.coral": "Coral",
   "naviramenus.theme.city": "Deep City",
   "naviramenus.theme.vanilla": "Vanilla",
+  "naviramenus.boost": "FPS boost",
+  "naviramenus.boost.info": "Shorter view distance, no clouds or shadows, fewer particles, no V-Sync. Switching it off brings your settings back.",
   "naviramenus.design": "Navira design",
   "naviramenus.switch": "Quick switch",
   "naviramenus.switch.here": "You are here",

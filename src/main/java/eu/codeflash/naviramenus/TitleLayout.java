@@ -10,6 +10,7 @@ import java.util.Map;
 
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.gui.screens.CreditsAndAttributionScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.level.storage.LevelSummary;
@@ -34,6 +35,7 @@ public final class TitleLayout extends MenuLayout {
 	private final Map<AbstractWidget, Part> parts = new IdentityHashMap<>();
 	private final AbstractWidget play;
 	private final AbstractWidget player;
+	private final AbstractWidget credits;
 	private final List<AbstractWidget> cards = new ArrayList<>();
 	private List<Recent.Entry> entries = List.of();
 	/** Kennung der gewählten Karte. {@code null}: die erste. */
@@ -48,13 +50,21 @@ public final class TitleLayout extends MenuLayout {
 		Join.reset();
 		Recent.refresh(this.client);
 		this.play = add(Ui.button(Component.translatable("naviramenus.play"), button -> play(), Ui.primary(Icon.PLAY, Ui.Type.HEAD, null)));
+		Tone.on(this.play, Tone.LAUNCH);
+		this.credits = add(Ui.button(Component.translatable("title.credits"), button -> Compat.open(CreditsAndAttributionScreen::new),
+				(gfx, widget, highlighted) -> Ui.left(gfx, widget.getMessage(), Ui.Type.SMALL, widget.getX(), widget.getY() + widget.getHeight() / 2F, widget.getWidth(), faint(highlighted))));
 
 		for (int i = 0; i < Recent.MAX; i++) {
 			int index = i;
-			this.cards.add(add(Ui.button(Component.empty(), button -> choose(index), (gfx, widget, highlighted) -> paintCard(gfx, widget, index, highlighted))));
+			this.cards.add(Tone.on(add(Ui.button(Component.empty(), button -> choose(index), (gfx, widget, highlighted) -> paintCard(gfx, widget, index, highlighted))), Tone.SELECT));
 		}
 
 		this.player = figure();
+	}
+
+	/** Farbe der Fußzeile, blendet mit der Leiste oben ein. */
+	private int faint(boolean highlighted) {
+		return (highlighted ? Ui.INK : Ui.MUTED) & 0xFFFFFF | Math.round((highlighted ? 0xFF : 0x99) * (1F - this.raised)) << 24;
 	}
 
 	private Recent.Entry current() {
@@ -91,7 +101,7 @@ public final class TitleLayout extends MenuLayout {
 	private void paintCard(Gfx gfx, AbstractWidget widget, int index, boolean highlighted) {
 		if (index < this.entries.size()) {
 			Recent.Entry entry = this.entries.get(index);
-			Cards.paint(gfx, widget, Cards.picture(this.entries, index), entry, entry == current(), highlighted);
+			Cards.paint(gfx, widget, entry, entry == current(), highlighted);
 		}
 	}
 
@@ -132,9 +142,8 @@ public final class TitleLayout extends MenuLayout {
 			}
 
 			if (key(widget).equals("title.credits")) {
-				// Der Hinweis von Mojang bleibt, nur auf einer Linie mit dem übrigen Rand.
-				widget.setX(this.screen.width - margin() - widget.getWidth());
-				widget.setAlpha(0.5F * (1F - this.raised));
+				// Der Hinweis von Mojang bleibt, nur in der kleinen Schrift der Fußzeile.
+				hide(widget);
 			}
 		}
 
@@ -166,7 +175,9 @@ public final class TitleLayout extends MenuLayout {
 		int top = below ? BAR_TOP + 2 * BAR_HEIGHT + GAP : BAR_TOP + BAR_HEIGHT;
 
 		content(gfx, empty ? worlds : null, top);
-		Ui.left(gfx, Component.literal(FOOTER), Ui.Type.SMALL, margin(), this.screen.height - 6F, 200, Ui.MUTED & 0xFFFFFF | Math.round(0x99 * (1F - this.raised)) << 24);
+		Ui.left(gfx, Component.literal(FOOTER), Ui.Type.SMALL, margin(), this.screen.height - 6F, 200, faint(false));
+		int wide = Math.min(Ui.width(this.credits.getMessage(), Ui.Type.SMALL), Math.max(1, this.screen.width - 2 * margin() - 208));
+		place(this.credits, right - wide, this.screen.height - 12, wide, 12);
 
 		if (Start.flying()) {
 			Start.land(gfx, this.screen.width, this.screen.height, margin() + 8F, BAR_TOP + BAR_HEIGHT / 2F, 16F);

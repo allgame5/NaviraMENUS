@@ -15,7 +15,7 @@ import net.minecraft.client.gui.components.AbstractButton;
 abstract class AbstractButtonMixin {
 	@Inject(method = "renderWidget", at = @At("HEAD"), cancellable = true)
 	private void naviramenus$paint(GuiGraphics graphics, int mouseX, int mouseY, float partialTick, CallbackInfo ci) {
-		if (Buttons.paint(this, Compat.gfx(graphics))) {
+		if (Buttons.box(this, Compat.gfx(graphics)) || Buttons.paint(this, Compat.gfx(graphics))) {
 			ci.cancel();
 		}
 	}

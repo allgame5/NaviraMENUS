@@ -49,6 +49,7 @@ public final class Join {
 		begin(Phase.LEAVING, name, where);
 		open = action;
 		fromTitle = true;
+		Tone.launch();
 	}
 
 	private static void begin(Phase next, Component name, Component where) {
@@ -101,6 +102,7 @@ public final class Join {
 
 		if (phase != Phase.LOADING || !fromTitle) {
 			begin(Phase.LOADING, Component.literal(name), Component.translatable(server ? "menu.multiplayer" : "menu.singleplayer"));
+			Tone.launch();
 		}
 	}
 
@@ -265,6 +267,7 @@ public final class Join {
 			if (Compat.screen(client) == null) {
 				phase = Phase.REVEALING;
 				since = System.nanoTime();
+				Tone.ARRIVE.play();
 			} else if (Ease.seconds(last) > 1F) {
 				// Ein anderer Bildschirm kam dazwischen, dann stört das Einblenden nur noch.
 				phase = Phase.NONE;

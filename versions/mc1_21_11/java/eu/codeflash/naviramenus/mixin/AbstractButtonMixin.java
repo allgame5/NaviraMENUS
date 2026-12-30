@@ -19,4 +19,12 @@ abstract class AbstractButtonMixin {
 			ci.cancel();
 		}
 	}
+
+	/** Der Kasten hinter einem Symbol. */
+	@Inject(method = "renderDefaultSprite", at = @At("HEAD"), cancellable = true)
+	private void naviramenus$box(GuiGraphics graphics, CallbackInfo ci) {
+		if (Buttons.box(this, Compat.gfx(graphics))) {
+			ci.cancel();
+		}
+	}
 }

@@ -262,6 +262,7 @@ public abstract class MenuLayout {
 		gfx.sprite("bar", left, barTop(), width, BAR_HEIGHT);
 
 		for (AbstractWidget icon : icons) {
+			Buttons.bare(icon);
 			icon.setX(x);
 			icon.setY(barTop() + (BAR_HEIGHT - icon.getHeight()) / 2);
 			x += icon.getWidth();

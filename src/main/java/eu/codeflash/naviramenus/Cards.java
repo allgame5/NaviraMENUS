@@ -1,8 +1,7 @@
 package eu.codeflash.naviramenus;
 
-import java.util.ArrayDeque;
-import java.util.Deque;
-import java.util.List;
+import java.util.HashMap;
+import java.util.Map;
 
 import net.minecraft.client.gui.components.AbstractWidget;
 
@@ -10,32 +9,26 @@ import net.minecraft.client.gui.components.AbstractWidget;
 final class Cards {
 	private static final String[] PICTURES = { "autumn", "bridge", "coral", "dropper", "camp", "bamboo" };
 
+	private static final Map<String, Integer> GIVEN = new HashMap<>();
+
 	private Cards() {
 	}
 
-	/** Jeder Eintrag behält möglichst sein Bild. Nah beieinander kommt keines doppelt vor. */
-	static String picture(List<Recent.Entry> entries, int index) {
-		Deque<Integer> near = new ArrayDeque<>();
+	/** Jeder Eintrag behält sein Bild, auf der Startseite wie beim schnellen Wechsel. Doppelt wird es erst, wenn alle vergeben sind. */
+	private static String picture(Recent.Entry entry) {
+		return PICTURES[GIVEN.computeIfAbsent(entry.id(), id -> {
+			int number = Math.floorMod(id.hashCode(), PICTURES.length);
 
-		for (int i = 0; i <= index; i++) {
-			int number = Math.floorMod(entries.get(i).id().hashCode(), PICTURES.length);
-
-			while (near.contains(number)) {
+			for (int i = 0; i < PICTURES.length && GIVEN.size() < PICTURES.length && GIVEN.containsValue(number); i++) {
 				number = (number + 1) % PICTURES.length;
 			}
 
-			near.addLast(number);
-
-			if (near.size() > PICTURES.length - 1) {
-				near.removeFirst();
-			}
-		}
-
-		return PICTURES[near.getLast()];
+			return number;
+		})];
 	}
 
-	static void paint(Gfx gfx, AbstractWidget widget, String picture, Recent.Entry entry, boolean selected, boolean highlighted) {
-		gfx.sprite("art_" + picture, widget.getX(), widget.getY(), widget.getWidth(), widget.getHeight());
+	static void paint(Gfx gfx, AbstractWidget widget, Recent.Entry entry, boolean selected, boolean highlighted) {
+		Sprites.picture(gfx, "art_" + picture(entry), 640, 368, widget);
 		Ui.picture(gfx, widget, Ui.Type.NORMAL, entry.name(), selected, highlighted);
 
 		if (entry.server() != null) {

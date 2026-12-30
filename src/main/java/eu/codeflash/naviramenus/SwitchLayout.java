@@ -27,16 +27,16 @@ final class SwitchLayout extends MenuLayout {
 
 		for (int i = 0; i < this.entries.size(); i++) {
 			Recent.Entry entry = this.entries.get(i);
-			String picture = Cards.picture(this.entries, i);
 			boolean here = here(entry);
 			AbstractWidget card = add(Ui.button(entry.name(), button -> go(entry), (gfx, widget, highlighted) -> {
-				Cards.paint(gfx, widget, picture, entry, here, highlighted);
+				Cards.paint(gfx, widget, entry, here, highlighted);
 
 				if (here) {
 					Ui.chip(gfx, "tag", Component.translatable("naviramenus.switch.here"), widget.getX() + 6, widget.getY() + 6, 13, Ui.WHITE);
 				}
 			}));
 			card.active = !here;
+			Tone.on(card, Tone.LAUNCH);
 			this.cards.add(card);
 		}
 
