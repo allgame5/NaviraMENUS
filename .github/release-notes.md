@@ -1,5 +1,4 @@
-- Eigene Ladeanimation beim Start: Das Logo setzt sich zusammen, Bausteine zeigen den Fortschritt, danach fliegt das Logo auf die Startseite
-- Welten und Server laden mit denselben Bausteinen und Prozentanzeige
+- Eigener Startbildschirm statt des Mojang-Logos: Das Logo setzt sich zusammen, Bausteine zeigen den Fortschritt, danach fliegt das Logo auf die Startseite
 - Abstände überarbeitet: Pausemenü ohne Lücke, Design und schneller Wechsel nur so groß wie nötig, Untermenüs ohne engen Rahmen
 - Reiter auf einer Höhe, Scrollleiste und alle Symbole im Pausemenü wieder im Navira-Stil
 

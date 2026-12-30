@@ -190,10 +190,10 @@ public final class Join {
 			// Abbrechen gibt es nur beim Verbinden mit einem Server.
 			if (child instanceof PaintedButton painted && child instanceof AbstractWidget button) {
 				if (painted.naviramenus$painter() == null) {
-					Ui.paintWith(button, Ui.plain());
+					Ui.paintWith(button, Ui.soft(null, Ui.Type.NORMAL, null));
 				}
 
-				MenuLayout.place(button, MenuLayout.margin(width), height / 2 + 47, 84, 22);
+				MenuLayout.place(button, MenuLayout.margin(width), height / 2 + 46, 84, 22);
 				gfx.widget(button);
 			}
 		}
@@ -209,11 +209,8 @@ public final class Join {
 		gfx.at(-24F * away, 0F, 1F, () -> {
 			Ui.chip(gfx, "tag", kind, margin, y, 13, Ui.WHITE);
 			Ui.left(gfx, title, Ui.Type.HERO, margin - 1, y + 30, column, Ui.WHITE);
-			int wide = Loader.width(Math.min(column, 220));
-			// Der Stand in Prozent hat rechts seinen festen Platz, bündig mit dem letzten Baustein.
-			Ui.left(gfx, text, Ui.Type.NORMAL, margin, y + 51, wide - 38, 0xCCEEF2FA);
-			Ui.right(gfx, Component.literal(Math.round(shown * 100F) + " %"), Ui.Type.NORMAL, margin + wide, y + 51, 34, Theme.current().bright);
-			Loader.paint(gfx, margin, y + 65, wide, shown, Ease.seconds(since));
+			Ui.left(gfx, text, Ui.Type.NORMAL, margin, y + 51, column, 0xCCEEF2FA);
+			bar(gfx, margin, y + 67, Math.min(column, 220));
 		});
 		Gfx.FADE[0] = before;
 	}
@@ -237,6 +234,21 @@ public final class Join {
 		motion.run(!saving, 1);
 		MenuLayout.placeFigure(player, motion, center + ahead * (width - center) * 1.8F, height - MenuLayout.FOOT, MenuLayout.figureHeight(height));
 		gfx.widget(player);
+	}
+
+	private static void bar(Gfx gfx, int x, int y, int width) {
+		gfx.sprite("bar_track", x, y, width, 6);
+		float filled = Math.max(6F, width * shown);
+		int whole = (int) Math.ceil(filled);
+		gfx.sprite("bar_fill", x, y, whole, 6);
+
+		// Heller Schein, der immer wieder über den Balken läuft.
+		float way = Ease.seconds(since) * 0.7F % 1.6F;
+
+		if (whole > 30 && way < 1F) {
+			int glow = Math.round(170F * (float) Math.sin(way * Math.PI)) << 24 | 0xFFFFFF;
+			gfx.at(x + (filled - 30F) * way, y, 1F, () -> gfx.image(Gfx.Image.GLOW, 0, 0, 30, 6, glow));
+		}
 	}
 
 	// ---- Ankunft in der Welt ----

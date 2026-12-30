@@ -1,7 +1,7 @@
 package eu.codeflash.naviramenus;
 
 /**
- * Der Ladebalken der Mod: eine Reihe kleiner Bausteine, die nacheinander einrasten. Eine Welle läuft immer wieder
+ * Der Ladebalken des Startbildschirms: eine Reihe kleiner Bausteine, die nacheinander einrasten. Eine Welle läuft immer wieder
  * über die fertigen Steine, damit auch bei langen Ladezeiten zu sehen ist, dass es weitergeht.
  */
 final class Loader {

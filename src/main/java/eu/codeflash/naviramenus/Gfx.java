@@ -53,7 +53,7 @@ public interface Gfx {
 	}
 
 	enum Image {
-		BACKGROUND, FIRE, MARK, MARK_LEFT, MARK_BEAM, MARK_RIGHT, BLOCK, ICONS, FLAKE;
+		BACKGROUND, FIRE, MARK, MARK_LEFT, MARK_BEAM, MARK_RIGHT, BLOCK, ICONS, FLAKE, GLOW;
 
 		public final String path = "textures/gui/" + name().toLowerCase(java.util.Locale.ROOT) + ".png";
 	}
