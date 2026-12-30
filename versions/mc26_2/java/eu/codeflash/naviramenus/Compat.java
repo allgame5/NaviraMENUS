@@ -15,7 +15,7 @@ import net.minecraft.network.chat.Style;
 import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvent;
 
-/** Alles, was in Minecraft 26.2 – 26.3 anders heißt als in anderen Versionen. */
+/** Alles, was in Minecraft 26.2 anders heißt als in anderen Versionen. */
 public final class Compat {
 	private static final Map<String, Identifier> TEXTURES = new HashMap<>();
 
