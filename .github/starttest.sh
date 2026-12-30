@@ -167,6 +167,15 @@ klick 1336 100
 klick 1424 64
 klick 248 384
 foto designs
+# FPS-Schub an und wieder aus: Die Einstellungen müssen sich ändern und danach genau wie vorher sein.
+werte() { grep -E '^(enableVsync|maxFps|renderDistance|simulationDistance|biomeBlendRadius|entityShadows|entityDistanceScaling|renderClouds|cloudStatus|particles):' "$(find . -name options.txt -not -path '*/node_modules/*' -printf '%T@ %p\n' | sort -rn | head -1 | cut -d' ' -f2-)" | sort; }
+klick 1385 881 && foto schub && werte > schub-an
+klick 1385 881 && werte > schub-aus
+klick 1385 881 && werte > schub-an2
+klick 1385 881 && werte > schub-aus2
+echo "SCHUB an: $(tr '\n' ' ' < schub-an)"
+echo "SCHUB aus: $(tr '\n' ' ' < schub-aus)"
+if cmp -s schub-an schub-aus || ! cmp -s schub-an schub-an2 || ! cmp -s schub-aus schub-aus2; then echo '::error::FPS-Schub stellt die Einstellungen nicht richtig um'; exit 1; fi
 xdotool key Escape sleep 3 key Escape sleep 11
 foto karten
 klick 590 890
