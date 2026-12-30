@@ -9,6 +9,7 @@ import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.multiplayer.ServerData;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.level.storage.LevelResource;
 
 /** Schneller Wechsel: alle Server der Liste und die zuletzt gespielten Welten als Karten. Ein Klick genügt. */
 final class SwitchLayout extends MenuLayout {
@@ -47,8 +48,9 @@ final class SwitchLayout extends MenuLayout {
 
 	private boolean here(Recent.Entry entry) {
 		if (entry.world() != null) {
-			return this.client.getSingleplayerServer() != null
-					&& this.client.getSingleplayerServer().getWorldData().getLevelName().equals(entry.world().getLevelName());
+			// Der Ordner zählt, denn zwei Welten können gleich heißen.
+			return this.client.getSingleplayerServer() != null && this.client.getSingleplayerServer().getWorldPath(LevelResource.ROOT)
+					.toAbsolutePath().normalize().endsWith(entry.world().getLevelId());
 		}
 
 		ServerData server = this.client.getCurrentServer();

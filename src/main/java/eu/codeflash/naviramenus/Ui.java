@@ -103,6 +103,12 @@ public final class Ui {
 				icon, type, text == null ? label(widget.getMessage()) : text, widget.active ? INK : OFF);
 	}
 
+	/** Gewöhnlicher Knopf auf einer dunklen Fläche, im Ton der Regler und Schalter daneben. */
+	static PaintedButton.Painter plain() {
+		return (gfx, widget, highlighted) -> filled(gfx, widget, !widget.active ? "soft_off" : highlighted ? "field_hover" : "field",
+				null, Type.NORMAL, widget.getMessage(), widget.active ? INK : OFF);
+	}
+
 	private static void filled(Gfx gfx, AbstractWidget widget, String sprite, Icon icon, Type type, Component text, int argb) {
 		int x = widget.getX();
 		int y = widget.getY();

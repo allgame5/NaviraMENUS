@@ -45,7 +45,7 @@ abstract class OptionsScreenMixin extends Screen {
 	private void naviramenus$place() {
 		if (this.naviramenus$design != null) {
 			this.naviramenus$design.setX(Math.min(this.width / 2 + 155, this.width - 6) - 84);
-			this.naviramenus$design.setY(4);
+			this.naviramenus$design.setY(8);
 		}
 	}
 }

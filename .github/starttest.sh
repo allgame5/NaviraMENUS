@@ -59,9 +59,9 @@ xdotool mousemove 1880 250 sleep 2 && foto figur2
 klick 1520 430
 for i in 3 4 5 6; do sleep 0.3; foto "figur$i"; done
 klick 1240 100 && foto optionen
-klick 1276 300 && foto musik
+klick 1276 402 && foto musik
 xdotool key Escape sleep 3
-klick 1424 48
+klick 1424 64
 foto oberflaeche
 xdotool key Escape sleep 3 key Escape sleep 4
 klick 300 712 && foto welt
@@ -105,7 +105,8 @@ klick 328 644
 foto wechsel-leer
 xdotool key Escape sleep 3
 # Designs in der Reihenfolge der Karten; das letzte ist Vanilla und lädt die Texturen neu.
-klick 1424 48
+klick 852 767
+klick 1424 64
 klick 532 320 && foto design-autumn
 klick 1672 320
 sleep 25
@@ -114,10 +115,10 @@ foto design-vanilla-pause
 xdotool key Escape sleep 3 key e sleep 4
 foto design-vanilla-inventar
 xdotool key Escape sleep 3 key Escape sleep 3
-# Optionen von Minecraft: der Knopf links oben führt zurück.
+# Optionen von Minecraft: der Knopf rechts oben führt zurück.
 klick 750 631
 foto design-vanilla-optionen
-klick 1424 48
+klick 1424 64
 sleep 25
 foto design-zurueck
 # Zurück zur Startseite und die Welt über den Schnellstart wieder öffnen.
@@ -135,22 +136,22 @@ folge() {
 cp -r "run/saves/New World" run/saves/Canyon
 python3 .github/serverliste.py run/servers.dat
 klick 1336 100
-klick 1424 48
+klick 1424 64
 klick 816 320
 xdotool key Escape sleep 3 key Escape sleep 11
 foto design-bamboo
 klick 1336 100
-klick 1424 48
+klick 1424 64
 klick 1104 320
 xdotool key Escape sleep 3 key Escape sleep 11
 foto design-coral
 klick 1336 100
-klick 1424 48
+klick 1424 64
 klick 1388 320
 xdotool key Escape sleep 3 key Escape sleep 11
 foto design-city
 klick 1336 100
-klick 1424 48
+klick 1424 64
 klick 248 320
 foto designs
 xdotool key Escape sleep 3 key Escape sleep 11

@@ -9,7 +9,7 @@ public final class Buttons {
 	private static final java.util.Map<Object, float[]> GLOW = new java.util.WeakHashMap<>();
 
 	/** Schlichte Knöpfe von Minecraft und anderen Mods. Direkt gezeichnet sind sie schärfer als aus dem Sammelbild. */
-	private static final PaintedButton.Painter PLAIN = Ui.soft(null, Ui.Type.NORMAL, null);
+	private static final PaintedButton.Painter PLAIN = Ui.plain();
 	private static Class<?> plain;
 
 	private Buttons() {
