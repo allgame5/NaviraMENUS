@@ -117,7 +117,6 @@ foto design-vanilla-optionen
 klick 270 70
 sleep 25
 foto design-zurueck
-xdotool key Escape sleep 3
 # Zurück zur Startseite und die Welt über den Schnellstart wieder öffnen.
 xdotool key Escape sleep 3 key Escape sleep 3
 klick 1032 584
