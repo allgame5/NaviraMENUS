@@ -42,7 +42,7 @@ public final class CreateWorldLayout extends MenuLayout {
 	}
 
 	public static CreateWorldLayout create(Screen screen, WorldCreationUiState state) {
-		return screen.width >= MIN_WIDTH && screen.height >= MIN_HEIGHT ? new CreateWorldLayout(screen, state) : null;
+		return !Theme.vanilla() && screen.width >= MIN_WIDTH && screen.height >= MIN_HEIGHT ? new CreateWorldLayout(screen, state) : null;
 	}
 
 	private void mode(SelectedGameMode mode, String picture) {

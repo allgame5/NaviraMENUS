@@ -14,7 +14,6 @@ public final class Ui {
 	public static final int MUTED = 0xFFA3AEC4;
 	public static final int OFF = 0xFF5F697D;
 	public static final int WHITE = 0xFFFFFFFF;
-	public static final int ACCENT_BRIGHT = 0xFF5B93FF;
 	public static final int DANGER = 0xFFFF7A7A;
 
 	/** Schriftgrößen. NORMAL ist die Schrift von Minecraft, die anderen gehören zur Mod. */
@@ -201,6 +200,10 @@ public final class Ui {
 		gfx.sprite(highlighted ? "field_hover" : "field", x, y, width, height);
 		left(gfx, text, Type.NORMAL, x + 8, y + height / 2F, width - 42, widget.active ? INK : OFF);
 		gfx.sprite(on ? "switch_on" : "switch_off", x + width - 27, y + (height - 11) / 2, 20, 11);
+
+		if (on) {
+			gfx.sprite("switch_dot", x + width - 27 + 11, y + (height - 11) / 2 + 2, 7, 7);
+		}
 	}
 
 	/** Kleines Schild, zum Beispiel für den Spielernamen. */

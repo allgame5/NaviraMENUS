@@ -33,7 +33,7 @@ public final class PauseLayout extends MenuLayout {
 
 	/** {@code null}: Mit F3 + Esc pausiert das Spiel ohne Menü, oder das Fenster ist zu klein. */
 	public static PauseLayout create(Screen screen) {
-		return screen.children().size() > 2 && screen.width >= MIN_WIDTH && screen.height >= MIN_HEIGHT ? new PauseLayout(screen) : null;
+		return !Theme.vanilla() && screen.children().size() > 2 && screen.width >= MIN_WIDTH && screen.height >= MIN_HEIGHT ? new PauseLayout(screen) : null;
 	}
 
 	@Override

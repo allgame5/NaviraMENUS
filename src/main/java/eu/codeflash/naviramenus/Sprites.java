@@ -50,7 +50,7 @@ final class Sprites {
 	}
 
 	static void paint(Gfx gfx, String name, int x, int y, int width, int height) {
-		int argb = Gfx.faded(0xFFFFFFFF);
+		int argb = Gfx.faded(Theme.tint(name));
 
 		if (argb >>> 24 < 2 || width <= 0 || height <= 0) {
 			return;

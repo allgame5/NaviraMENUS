@@ -9,6 +9,10 @@ public final class Buttons {
 	}
 
 	public static boolean paint(Object button, Gfx gfx) {
+		if (Theme.vanilla()) {
+			return false;
+		}
+
 		PaintedButton.Painter painter = ((PaintedButton) button).naviramenus$painter();
 
 		if (painter == null) {

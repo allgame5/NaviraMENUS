@@ -8,6 +8,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import eu.codeflash.naviramenus.Compat;
 import eu.codeflash.naviramenus.OptionRow;
+import eu.codeflash.naviramenus.Theme;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractSliderButton;
 import net.minecraft.client.gui.components.AbstractWidget;
@@ -19,6 +20,10 @@ abstract class AbstractSliderButtonMixin {
 
 	@Inject(method = "renderWidget", at = @At("HEAD"), cancellable = true)
 	private void naviramenus$paint(GuiGraphics graphics, int mouseX, int mouseY, float partialTick, CallbackInfo ci) {
+		if (Theme.vanilla()) {
+			return;
+		}
+
 		OptionRow.paintSlider(Compat.gfx(graphics), (AbstractWidget) (Object) this, this.value);
 		ci.cancel();
 	}

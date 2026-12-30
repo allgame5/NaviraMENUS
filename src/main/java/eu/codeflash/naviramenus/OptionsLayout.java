@@ -13,7 +13,6 @@ import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
-import net.minecraft.server.packs.repository.PackRepository;
 import net.minecraft.sounds.SoundSource;
 
 /**
@@ -33,6 +32,7 @@ public final class OptionsLayout extends MenuLayout {
 	private static final int SPACE = 10;
 	private static final int LINKS = 20;
 	private static final int ROW = 20;
+	private static final int THEMES = 40;
 
 	private enum Section {
 		GENERAL(Icon.SETTINGS, null), VIDEO(Icon.MONITOR, "options.video"), SOUND(Icon.VOLUME, "options.sounds"),
@@ -59,8 +59,7 @@ public final class OptionsLayout extends MenuLayout {
 	private final Map<Section, AbstractWidget> sections = new EnumMap<>(Section.class);
 	private final Map<Section, List<AbstractWidget>> settings = new EnumMap<>(Section.class);
 	private final Map<AbstractWidget, String> keys = new IdentityHashMap<>();
-	/** Erst beim Verlassen übernommen, weil Minecraft dafür alle Texturen neu lädt. */
-	private final Map<Pack, Boolean> packs = new EnumMap<>(Pack.class);
+	private final List<AbstractWidget> themes = new ArrayList<>();
 
 	private OptionsLayout(Screen screen) {
 		super(screen);
@@ -96,15 +95,17 @@ public final class OptionsLayout extends MenuLayout {
 			toggle(setting.title, setting::on, () -> setting.set(!setting.on()));
 		}
 
-		for (Pack pack : Pack.values()) {
-			this.packs.put(pack, pack.selected());
-			toggle(pack.title, () -> this.packs.get(pack), () -> this.packs.put(pack, !this.packs.get(pack)));
+		for (Theme theme : Theme.values()) {
+			this.themes.add(add(Ui.button(Component.translatable("naviramenus.theme." + theme.key), button -> Theme.select(theme), (gfx, widget, highlighted) -> {
+				gfx.sprite("theme_" + theme.key, widget.getX(), widget.getY(), widget.getWidth(), widget.getHeight());
+				Ui.picture(gfx, widget, Ui.Type.SMALL, widget.getMessage(), Theme.current() == theme, highlighted);
+			})));
 		}
 	}
 
 	/** {@code null}, wenn das Fenster zu klein ist. Dann bleibt die Anordnung von Minecraft. */
 	public static OptionsLayout create(Screen screen) {
-		return screen.width >= MIN_WIDTH && screen.height >= MIN_HEIGHT ? new OptionsLayout(screen) : null;
+		return !Theme.vanilla() && screen.width >= MIN_WIDTH && screen.height >= MIN_HEIGHT ? new OptionsLayout(screen) : null;
 	}
 
 	private void options(Section section, OptionInstance<?>... options) {
@@ -247,6 +248,16 @@ public final class OptionsLayout extends MenuLayout {
 			hide(lock);
 		}
 
+		boolean interfaces = selected == Section.INTERFACE;
+		this.themes.forEach(theme -> theme.active = interfaces);
+
+		if (interfaces) {
+			grid(this.themes, this.themes.size(), x, y, width, THEMES, 0);
+			y += THEMES + SPACE;
+		} else {
+			this.themes.forEach(MenuLayout::hide);
+		}
+
 		int column = (width - GAP) / 2;
 		int rows = (shown.size() + 1) / 2;
 		int step = Math.min(ROW + 6, (bottom - ROW - y) / Math.max(1, rows - 1));
@@ -278,23 +289,7 @@ public final class OptionsLayout extends MenuLayout {
 	/** Beim Verlassen: Schalter speichern und geänderte Teile der Oberfläche neu laden. */
 	public void close() {
 		Settings.save();
-		this.client.execute(this::applyPacks);
-	}
-
-	private void applyPacks() {
-		PackRepository repository = this.client.getResourcePackRepository();
-		boolean changed = false;
-
-		for (Map.Entry<Pack, Boolean> entry : this.packs.entrySet()) {
-			Pack pack = entry.getKey();
-
-			if (entry.getValue() != pack.selected()) {
-				changed |= entry.getValue() ? repository.addPack(pack.id) : repository.removePack(pack.id);
-			}
-		}
-
-		if (changed) {
-			this.client.options.updateResourcePacks(repository);
-		}
+		// Die glatte Schrift wird erst jetzt umgestellt, weil Minecraft dafür alle Texturen neu lädt.
+		this.client.execute(Pack::apply);
 	}
 }

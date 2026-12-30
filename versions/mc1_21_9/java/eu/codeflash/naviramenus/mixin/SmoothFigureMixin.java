@@ -8,6 +8,7 @@ import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import com.mojang.blaze3d.textures.FilterMode;
 
 import eu.codeflash.naviramenus.AnimatedPlayer;
+import eu.codeflash.naviramenus.Theme;
 import net.minecraft.client.gui.render.pip.GuiSkinRenderer;
 import net.minecraft.client.gui.render.pip.PictureInPictureRenderer;
 
@@ -16,11 +17,11 @@ import net.minecraft.client.gui.render.pip.PictureInPictureRenderer;
 abstract class SmoothFigureMixin {
 	@ModifyVariable(method = "prepare", at = @At("HEAD"), argsOnly = true, require = 0)
 	private int naviramenus$finer(int guiScale) {
-		return (Object) this instanceof GuiSkinRenderer ? guiScale * AnimatedPlayer.DETAIL : guiScale;
+		return !Theme.vanilla() && (Object) this instanceof GuiSkinRenderer ? guiScale * AnimatedPlayer.DETAIL : guiScale;
 	}
 
 	@ModifyArg(method = "prepareTexturesAndProjection", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/textures/GpuTexture;setTextureFilter(Lcom/mojang/blaze3d/textures/FilterMode;Z)V"), index = 0, require = 0)
 	private FilterMode naviramenus$smooth(FilterMode mode) {
-		return (Object) this instanceof GuiSkinRenderer ? FilterMode.LINEAR : mode;
+		return !Theme.vanilla() && (Object) this instanceof GuiSkinRenderer ? FilterMode.LINEAR : mode;
 	}
 }

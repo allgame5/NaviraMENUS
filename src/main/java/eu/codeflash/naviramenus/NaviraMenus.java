@@ -7,7 +7,7 @@ import net.fabricmc.loader.api.FabricLoader;
 import net.fabricmc.loader.api.ModContainer;
 import net.minecraft.network.chat.Component;
 
-/** Meldet die abschaltbaren Teile (HUD, Fenster, Schrift) als eingebaute Ressourcenpakete an. */
+/** Meldet die abschaltbaren Teile (Knöpfe, Schrift) als eingebaute Ressourcenpakete an. */
 public final class NaviraMenus implements ClientModInitializer {
 	@Override
 	@SuppressWarnings("deprecation")

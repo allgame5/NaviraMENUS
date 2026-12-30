@@ -95,36 +95,29 @@ xdotool key 2 sleep 8
 foto hud
 xdotool key e sleep 4
 foto inventar
-# Rezeptbuch auf und wieder zu
-klick 1056 480
-foto rezeptbuch
-klick 1364 480
 xdotool key Escape sleep 2
-for block in chest crafting_table furnace enchanting_table anvil brewing_stand smithing_table loom stonecutter cartography_table grindstone hopper beacon; do
-  befehl "/setblock 0 200 1 $block"
-  xdotool click 3 sleep 3
-  if [ "$block" = enchanting_table ]; then
-    xdotool keydown shift mousemove 744 808 sleep 0.5 click 1 sleep 1 mousemove 816 808 click 1 sleep 2 keyup shift
-    xdotool mousemove 960 440 sleep 1
-  fi
-  foto "block-$block"
-  xdotool key Escape sleep 1.5
-done
 befehl "/gamemode creative"
 xdotool key e sleep 4
 foto kreativ
 xdotool key Escape sleep 2 key Escape sleep 3
 foto pause
-# Navira-Einstellungen: Hotbar und Fenster abschalten, übernehmen, danach das Bild ohne beides.
+# Designs in der Reihenfolge der Karten; das letzte ist Vanilla und lädt die Texturen neu.
 klick 352 844
 klick 1672 276
-klick 532 728
-klick 1388 728
-foto einstellungen
-klick 1664 140
+klick 532 448 && foto design-autumn
+klick 1672 448
 sleep 25
+foto design-vanilla-pause
 xdotool key Escape sleep 3 key e sleep 4
-foto vanilla
+foto design-vanilla-inventar
+xdotool key Escape sleep 3 key Escape sleep 3
+# Optionen von Minecraft: der Knopf links oben führt zurück.
+klick 750 480
+foto design-vanilla-optionen
+klick 270 70
+sleep 25
+foto design-zurueck
+xdotool key Escape sleep 3
 # Zurück zur Startseite und die Welt über den Schnellstart wieder öffnen.
 xdotool key Escape sleep 3 key Escape sleep 3
 klick 1032 584
@@ -140,6 +133,21 @@ folge() {
 cp -r "run/saves/New World" run/saves/Canyon
 python3 .github/serverliste.py run/servers.dat
 klick 1336 100
+klick 1672 276
+klick 816 448
+xdotool key Escape sleep 11
+foto design-bamboo
+klick 1336 100
+klick 1104 448
+xdotool key Escape sleep 11
+foto design-coral
+klick 1336 100
+klick 1388 448
+xdotool key Escape sleep 11
+foto design-city
+klick 1336 100
+klick 248 448
+foto designs
 xdotool key Escape sleep 11
 foto karten
 klick 590 890
@@ -156,8 +164,11 @@ xdotool key Escape sleep 5
 foto zurueck
 klick 240 890
 xdotool mousemove 300 644 sleep 1 click 1
-folge beitritt 40
-sleep 15
+folge beitritt 12
+vorher=$(grep -c "joined the game" client.log)
+for _ in $(seq 400); do [ "$(grep -c "joined the game" client.log)" -gt "$vorher" ] && break; sleep 0.2; done
+folge ankunft 32
+sleep 5
 foto weiter
 # Verlassen: Speichern und das Hereingleiten der Startseite.
 xdotool key Escape sleep 4 mousemove 1032 584 sleep 1 click 1
@@ -168,12 +179,12 @@ for datei in "$bild" "vorschau-$mc-optionen.png" "vorschau-$mc-musik.png" "vorsc
   [ -f "$datei" ] || continue
   echo "VORSCHAU $(convert "$datei" -quality 82 jpg:- | base64 -w 0)"
 done
-for datei in cheats start hud inventar rezeptbuch kreativ pause einstellungen vanilla grafik vollstaendig oberflaeche schnellstart karten karte2 karte3 verbinden verbindet zurueck beitritt weiter verlassen figur1 figur2 figur3 figur4 figur5 figur6; do
+for datei in cheats start hud inventar kreativ pause grafik vollstaendig oberflaeche schnellstart karten karte2 karte3 verbinden verbindet zurueck beitritt ankunft weiter verlassen figur1 figur2 figur3 figur4 figur5 figur6; do
   echo "SPIELBILD $datei $(convert "vorschau-$mc-$datei.png" -quality 80 jpg:- | base64 -w 0)"
 done
-for datei in vorschau-"$mc"-block-*.png; do
-  name="${datei#vorschau-$mc-block-}"
-  echo "SPIELBILD ${name%.png} $(convert "$datei" -crop 1120x900+400+90 +repage -quality 78 jpg:- | base64 -w 0)"
+for datei in vorschau-"$mc"-design*.png; do
+  name="${datei#vorschau-$mc-}"
+  echo "SPIELBILD $(echo "${name%.png}" | tr - _) $(convert "$datei" -quality 80 jpg:- | base64 -w 0)"
 done
 kill -0 "$client" 2>/dev/null || ende "Nach dem Start beendet."
 grep -Eq "MixinApplyError|InvalidInjectionException|Reported exception thrown|---- Minecraft Crash Report ----" client.log && ende "Abgestürzt."
@@ -195,7 +206,7 @@ echo "::notice title=Messung $mc::Welt $hintergrund, frei neben dem Menü $frei 
 grep -i "naviramenus" client.log | grep -iE "warn|error" | head -n 5 | while read -r zeile; do
   echo "::warning title=Log $mc::$zeile"
 done
-grep -iE "warn|error" client.log | grep -iE "nine|scaling|font|manrope|mcmeta|sprite" | head -n 5 | while read -r zeile; do
+grep -iE "warn|error" client.log | grep -iE "naviramenus" | head -n 5 | while read -r zeile; do
   echo "::warning title=Texturen $mc::$zeile"
 done
 

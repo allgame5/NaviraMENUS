@@ -9,6 +9,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import eu.codeflash.naviramenus.Compat;
 import eu.codeflash.naviramenus.MenuLayout;
 import eu.codeflash.naviramenus.SceneRenderer;
+import eu.codeflash.naviramenus.Theme;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 
@@ -22,12 +23,20 @@ abstract class ScreenMixin {
 
 	@Inject(method = "renderPanorama", at = @At("HEAD"), cancellable = true)
 	private void naviramenus$paintScene(GuiGraphics graphics, float partialTick, CallbackInfo ci) {
+		if (Theme.vanilla()) {
+			return;
+		}
+
 		SceneRenderer.paint(Compat.gfx(graphics), this, this.width, this.height);
 		ci.cancel();
 	}
 
 	@Inject(method = "renderMenuBackground(Lnet/minecraft/client/gui/GuiGraphics;IIII)V", at = @At("HEAD"), cancellable = true)
 	private void naviramenus$paintMenu(GuiGraphics graphics, int x, int y, int width, int height, CallbackInfo ci) {
+		if (Theme.vanilla()) {
+			return;
+		}
+
 		MenuLayout.background(Compat.gfx(graphics), (Screen) (Object) this, this.width, this.height);
 		ci.cancel();
 	}

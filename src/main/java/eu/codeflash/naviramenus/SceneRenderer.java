@@ -4,7 +4,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.TitleScreen;
 
 /**
- * Zeichnet den Hintergrund des Navira Launchers: Lagerfeuer im Schnee, mit Flammen, Funken und weichen Flocken.
+ * Zeichnet den Hintergrund des gewählten Designs mit weichen Teilchen, beim Lagerfeuer im Schnee auch mit Flammen und Funken.
  * Das Bild bewegt sich ganz langsam und folgt ein wenig der Maus.
  */
 public final class SceneRenderer {
@@ -74,11 +74,15 @@ public final class SceneRenderer {
 		float x = width / 2F * (1F - scale) + shiftX;
 		float y = height / 2F * (1F - scale) + shiftY;
 		gfx.at(x, y, scale, () -> {
-			gfx.image(Gfx.Image.BACKGROUND, view.left(), view.top(), view.width(), view.height());
-			paintFire(gfx, view, millis / (float) FIRE_FRAME_MILLIS);
+			Theme theme = Theme.current();
+			gfx.part(theme.background(), view.left(), view.top(), view.width(), view.height(), 0F, 0F, view.width(), view.height(), view.width(), view.height(), Gfx.faded(0xFFFFFFFF));
 
-			if (Settings.PARTICLES.on()) {
-				paintSparks(gfx, view, seconds);
+			if (theme == Theme.WINTER) {
+				paintFire(gfx, view, millis / (float) FIRE_FRAME_MILLIS);
+
+				if (Settings.PARTICLES.on()) {
+					paintSparks(gfx, view, seconds);
+				}
 			}
 		});
 	}
@@ -115,13 +119,19 @@ public final class SceneRenderer {
 	}
 
 	private static void paintSnow(Gfx gfx, int width, int height, float seconds, float wind) {
+		Theme theme = Theme.current();
+		boolean rise = theme.drift == Theme.Drift.RISE;
+		boolean leaves = theme.drift == Theme.Drift.LEAVES;
+
 		for (int i = 0; i < FLAKES; i++) {
 			float depth = random(i, 6);
-			float fall = fraction(random(i, 7) + seconds * (0.015F + 0.035F * depth));
-			float sway = 0.012F * (float) Math.sin(seconds * (0.4F + random(i, 8)) + i);
+			float fall = fraction(random(i, 7) + seconds * (0.015F + 0.035F * depth) * (rise ? 0.7F : 1F));
+			float sway = (leaves ? 0.035F : 0.012F) * (float) Math.sin(seconds * (0.4F + random(i, 8)) + i);
 			float x = fraction(random(i, 9) + sway - seconds * wind * (0.10F + 0.35F * depth)) * (width + 20F) - 10F;
-			float y = fall * (height + 12F) - 6F;
-			dot(gfx, x, y, 1.6F + 2.6F * depth, argb(0.20F + 0.50F * depth, 0xEEF2FA));
+			float y = (rise ? 1F - fall : fall) * (height + 12F) - 6F;
+			// Aufsteigende Lichter glimmen auf und verlöschen wieder.
+			float light = rise ? 0.45F + 0.55F * (float) Math.sin(seconds * (0.8F + random(i, 5)) + i * 2.1F) : 1F;
+			dot(gfx, x, y, 1.6F + (leaves ? 3.4F : 2.6F) * depth, argb((0.20F + 0.50F * depth) * Math.max(0F, light), theme.particle));
 		}
 	}
 
