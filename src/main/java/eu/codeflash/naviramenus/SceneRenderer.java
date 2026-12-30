@@ -77,7 +77,8 @@ public final class SceneRenderer {
 			Theme theme = Theme.current();
 			gfx.part(theme.background(), view.left(), view.top(), view.width(), view.height(), 0F, 0F, view.width(), view.height(), view.width(), view.height(), Gfx.faded(0xFFFFFFFF));
 
-			if (theme == Theme.WINTER) {
+			// Beim Ausblenden reicht die Flamme im Bild, zwei halbe Schichten würden sonst als Rechteck auffallen.
+			if (theme == Theme.WINTER && Gfx.FADE[0] >= 1F) {
 				paintFire(gfx, view, millis / (float) FIRE_FRAME_MILLIS);
 
 				if (Settings.PARTICLES.on()) {

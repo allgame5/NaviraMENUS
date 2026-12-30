@@ -30,13 +30,13 @@ ende() {
   exit 1
 }
 
-for _ in $(seq 1 110); do
+for _ in $(seq 1 170); do
   sleep 5
   if ! kill -0 "$client" 2>/dev/null; then
     # Ein Maven-Server hat nicht geantwortet: noch einmal versuchen.
-    if [ "$versuche" -lt 3 ] && grep -qE "Could not (resolve|download|GET|HEAD)|Failed to download" client.log; then
+    if [ "$versuche" -lt 6 ] && grep -qE "Could not (resolve|download|GET|HEAD)|Failed to download" client.log; then
       versuche=$((versuche + 1))
-      sleep 45
+      sleep $((versuche * 40))
       starten --refresh-dependencies
       continue
     fi

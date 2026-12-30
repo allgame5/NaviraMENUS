@@ -302,6 +302,9 @@ public final class Join {
 		Gfx.FADE[0] = Ease.clamp(in * (1F - out));
 		float middle = height * 0.27F;
 		int line = Math.round(Math.min(150F, width * 0.3F) * in);
+		// Weicher dunkler Schein, damit die Schrift auch vor hellem Himmel zu lesen ist.
+		int glow = Math.min(width, 340);
+		gfx.image(Gfx.Image.FLAKE, (width - glow) / 2, Math.round(middle) - 62, glow, 130, 0x8C070A10);
 		Ui.center(gfx, kind, Ui.Type.NORMAL, width / 2F, middle - 22F - 6F * (1F - in), width - 40, Theme.current().bright);
 		Ui.center(gfx, title, Ui.Type.HERO, width / 2F, middle, width - 40, Ui.WHITE);
 		gfx.sprite("bar_fill", (width - line) / 2, Math.round(middle + 16F), line, 2);
