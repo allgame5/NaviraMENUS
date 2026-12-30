@@ -22,6 +22,12 @@ final class Scene {
 	private static final int SHADOW_STEPS = 110;
 	private static final int REACH = 13;
 	private static final double CLOUDS = 62D;
+	/** Entfernung der Figur von der Kamera. */
+	private static final double NEAREST = 3.9D;
+	private static final double FARTHEST = 8.8D;
+	/** Abstand der Ebenen, mit denen Gras und Ähnliches vor der Figur erscheint. */
+	private static final double LAYER = 0.6D;
+	static final int LAYERS = (int) Math.ceil((FARTHEST - NEAREST) / LAYER) + 1;
 
 	final Terrain terrain;
 	private final Shape[] shapes;
@@ -91,8 +97,8 @@ final class Scene {
 		for (int direction = 0; direction < 24; direction++) {
 			double angle = Math.toRadians(direction * 15D);
 
-			for (double away : new double[] { 7D, 10D }) {
-				for (double lift : new double[] { 2.3D, 3.6D, 6D }) {
+			for (double away : new double[] { 5.5D, 7D }) {
+				for (double lift : new double[] { 1.9D, 2.8D, 4.5D }) {
 					double x = middle + 0.5D - Math.sin(angle) * away;
 					double z = middle + 0.5D - Math.cos(angle) * away;
 					double y = Math.max(ground + lift, ground((int) x, (int) z) + 1.7D);
@@ -103,7 +109,7 @@ final class Scene {
 
 					// Nach links gedreht, damit die Mitte der Gegend rechts im Bild liegt.
 					aim(x, y, z, angle + Math.toRadians(17D));
-					double score = view() - Math.abs(lift - 2.3D) * 1.5D;
+					double score = view() - Math.abs(lift - 1.9D) * 1.5D;
 					this.walkable = visibleFloor();
 					int cells = 0;
 
@@ -111,7 +117,7 @@ final class Scene {
 						cells += cell ? 1 : 0;
 					}
 
-					score += Math.min(cells, 45) * 1.4D;
+					score += Math.min(cells, 30) * 2.2D;
 
 					if (score > best) {
 						best = score;
@@ -195,7 +201,9 @@ final class Scene {
 				count++;
 				sky += hit ? 0 : 1;
 				score += Math.min(distance, 45D) / 45D;
-				score -= distance < 3.5D ? 2.5D : 0D;
+				// Unterhalb des Horizonts ins Leere zu schauen, sieht unfertig aus.
+				score -= !hit && row >= 5 ? 1.4D : 0D;
+				score -= distance < 2.5D ? 3D : distance < 5D && row < 6 ? 1.1D : 0D;
 			}
 		}
 
@@ -257,14 +265,14 @@ final class Scene {
 			for (int x = middle - REACH; x <= middle + REACH; x++) {
 				double floor = this.floors[z * size + x];
 
-				if (floor < 0D || this.shapes[this.terrain.get(x, (int) floor + 1, z)].name.startsWith("tall_")) {
+				if (floor < 0D) {
 					continue;
 				}
 
 				project(x + 0.5D, floor, z + 0.5D, point);
 
-				// Rechts im Bild, nicht zu nah und nicht zu klein.
-				if (point[2] < 4.6D || point[2] > 11.5D || point[0] < 0.53D || point[0] > 0.93D || point[1] > 0.93D) {
+				// Rechts im Bild und neben den Karten der Welten, nicht zu nah und nicht zu klein.
+				if (point[2] < NEAREST || point[2] > FARTHEST || point[0] < 0.52D || point[0] > 0.93D || point[1] > 0.94D || point[0] < 0.65D && point[1] > 0.70D) {
 					continue;
 				}
 
@@ -386,6 +394,103 @@ final class Scene {
 		return image;
 	}
 
+	/** Erste Ebene, die vor einer Figur in dieser Tiefe liegt, oder -1. */
+	static int layer(double depth) {
+		return Math.min(LAYERS - 1, (int) Math.floor((depth - 0.25D - NEAREST) / LAYER));
+	}
+
+	/** Bereich des Bildes, in dem die Figur auftauchen kann: links, oben, rechts, unten, von 0 bis 1. */
+	double[] stage() {
+		double[] stage = { 1D, 1D, 0D, 0D };
+		double[] point = new double[3];
+
+		for (int cell = 0; cell < this.walkable.length; cell++) {
+			if (!this.walkable[cell]) {
+				continue;
+			}
+
+			double x = cell % this.terrain.size + 0.5D;
+			double z = cell / this.terrain.size + 0.5D;
+			project(x, this.floors[cell], z, point);
+			double side = block(point[2]) / ASPECT * 1.1D;
+			stage[0] = Math.min(stage[0], point[0] - side);
+			stage[2] = Math.max(stage[2], point[0] + side);
+			stage[3] = Math.max(stage[3], point[1] + 0.05D);
+			project(x, this.floors[cell] + 3.4D, z, point);
+			stage[1] = Math.min(stage[1], point[1]);
+		}
+
+		for (int i = 0; i < 4; i++) {
+			stage[i] = Math.max(0D, Math.min(1D, stage[i]));
+		}
+
+		return stage;
+	}
+
+	/** Was näher an der Kamera liegt als die Figur, je Ebene ein Bild mit durchsichtigem Rest. {@code null} bei Abbruch. */
+	BufferedImage[] foreground(int width, int height, int left, int top, int right, int bottom, BooleanSupplier stop) {
+		int columns = right - left;
+		int rows = bottom - top;
+		int[][] pixels = new int[LAYERS][columns * rows];
+		double texel = 2D * ZOOM / height * 16D;
+		double wide = Math.min(1D, width / (double) height / ASPECT);
+		double high = Math.min(1D, ASPECT * height / width);
+		IntStream.range(0, rows).parallel().forEach(row -> {
+			if (stop.getAsBoolean()) {
+				return;
+			}
+
+			Ray ray = new Ray();
+			double[] color = new double[4];
+			double[][] sum = new double[LAYERS][4];
+
+			for (int column = 0; column < columns; column++) {
+				for (double[] layer : sum) {
+					Arrays.fill(layer, 0D);
+				}
+
+				for (int sample = 0; sample < 4; sample++) {
+					double ox = ((sample * 2 + sample / 2 & 3) + 0.5D) / 4D;
+					double oy = (sample + 0.5D) / 4D;
+					shoot(ray, ((left + column + ox) / width * 2D - 1D) * wide, (1D - (top + row + oy) / height * 2D) * high);
+					ray.limit = FARTHEST + 2D;
+					trace(ray, texel, color);
+					double depth = ray.first * (ray.dx * this.fx + ray.dy * this.fy + ray.dz * this.fz);
+
+					for (int layer = 0; layer < LAYERS; layer++) {
+						if (depth < NEAREST + layer * LAYER) {
+							sum[layer][0] += color[0];
+							sum[layer][1] += color[1];
+							sum[layer][2] += color[2];
+							sum[layer][3]++;
+						}
+					}
+				}
+
+				for (int layer = 0; layer < LAYERS; layer++) {
+					double count = sum[layer][3];
+
+					if (count > 0D) {
+						pixels[layer][row * columns + column] = (int) Math.round(count * 255D / 4D) << 24 | tone(sum[layer][0] / count) << 16 | tone(sum[layer][1] / count) << 8 | tone(sum[layer][2] / count);
+					}
+				}
+			}
+		});
+
+		if (stop.getAsBoolean()) {
+			return null;
+		}
+
+		BufferedImage[] images = new BufferedImage[LAYERS];
+
+		for (int layer = 0; layer < LAYERS; layer++) {
+			images[layer] = new BufferedImage(columns, rows, BufferedImage.TYPE_INT_ARGB);
+			images[layer].setRGB(0, 0, columns, rows, pixels[layer], 0, columns);
+		}
+
+		return images;
+	}
+
 	/** Helle Stellen laufen weich aus, statt auszubrennen. */
 	private static int tone(double value) {
 		double soft = value < 0.75D ? value : 0.75D + 0.25D * Math.tanh((value - 0.75D) / 0.25D);
@@ -439,11 +544,12 @@ final class Scene {
 		double green = 0;
 		double blue = 0;
 		double left = 1D;
+		ray.first = FAR;
 		int before = this.terrain.get(ray.x, ray.y, ray.z);
 		double[] part = ray.part;
 
 		if (ray.enter(this.terrain)) {
-			while (ray.inside(this.terrain) && ray.travelled < this.fogEnd) {
+			while (ray.inside(this.terrain) && ray.travelled < Math.min(ray.limit, this.fogEnd)) {
 				int block = this.terrain.get(ray.x, ray.y, ray.z);
 
 				if (block != 0) {
@@ -455,6 +561,8 @@ final class Scene {
 						if (after == FAR) {
 							break;
 						}
+
+						ray.first = Math.min(ray.first, after);
 
 						double fog = Math.max(0D, Math.min(1D, (after - this.fogEnd * 0.35D) / (this.fogEnd * 0.63D)));
 						fog = fog * fog * (3D - 2D * fog);
@@ -676,6 +784,10 @@ final class Scene {
 		private double s, t;
 		/** Bis zum Rand des aktuellen Blocks zurückgelegt. */
 		private double travelled;
+		/** Weiter wird nicht gesucht. */
+		private double limit = FAR;
+		/** Entfernung der ersten getroffenen Fläche. */
+		private double first;
 		/** Seite, durch die der Strahl in den Block kam, oder -1. */
 		private int side;
 		/** Zwischenspeicher, damit beim Zeichnen nichts neu angelegt wird. */

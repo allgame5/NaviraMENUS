@@ -10,7 +10,7 @@ import java.util.Random;
 /** Lässt die Spielfigur durch die Welt laufen, mit Tempo, Sprung und Schwerkraft wie im Spiel und immer so, dass sie zu sehen ist. */
 public final class Walker {
 	/** Etwas gemütlicher als normales Gehen (4,3 Blöcke je Sekunde). */
-	private static final double SPEED = 2.9D;
+	private static final double SPEED = 2.6D;
 	private static final double JUMP = 8.4D;
 	private static final double GRAVITY = 30D;
 	/** Halbe Breite des Körpers. */
@@ -211,7 +211,7 @@ public final class Walker {
 	}
 
 	private void arrive() {
-		this.rest = 2D + this.random.nextDouble() * 5D;
+		this.rest = 1.2D + this.random.nextDouble() * 3.2D;
 
 		// Meistens dreht sich die Figur dann um, damit man sie von vorne sieht.
 		if (this.random.nextInt(4) > 0) {

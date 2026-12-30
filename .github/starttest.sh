@@ -127,8 +127,10 @@ xdotool key Escape sleep 3 key e sleep 4
 foto vanilla
 # Zurück auf den Boden, dann zur Startseite: Die Welt soll den Hintergrund bilden.
 xdotool key Escape sleep 3
-befehl "/spreadplayers 40 40 1 30 false @s"
-sleep 5
+befehl "/tp @s 60 200 60"
+sleep 6
+befehl "/execute in minecraft:overworld positioned 60 0 60 positioned over world_surface run tp @s ~ ~ ~"
+sleep 4
 xdotool key Escape sleep 3
 klick 1032 584
 sleep 25

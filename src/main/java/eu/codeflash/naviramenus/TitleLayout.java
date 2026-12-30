@@ -42,6 +42,8 @@ public final class TitleLayout extends MenuLayout {
 	private final AbstractWidget play;
 	private final AbstractWidget player;
 	private PlayerMotion motion;
+	/** Liegt über der Figur und zeichnet, was vor ihr steht. */
+	private final AbstractWidget front;
 	/** Ob die gewählte Welt den Hintergrund bildet. Sonst steht rechts die große Figur. */
 	private final boolean map;
 	private final List<AbstractWidget> cards = new ArrayList<>();
@@ -63,6 +65,7 @@ public final class TitleLayout extends MenuLayout {
 
 		this.map = Settings.MAP.on();
 		this.player = this.map ? walkingFigure() : figure();
+		this.front = this.map && this.player != null ? add(Ui.button(Component.empty(), button -> { }, (gfx, widget, highlighted) -> WorldMap.paintFront(gfx, this.screen.width, this.screen.height))) : null;
 	}
 
 	private Recent.Entry current() {
@@ -115,6 +118,14 @@ public final class TitleLayout extends MenuLayout {
 
 	@Override
 	public void frame(Gfx gfx) {
+		this.entries = Recent.entries();
+
+		if (this.map) {
+			world(gfx);
+		} else {
+			placeFigure(this.player);
+		}
+
 		AbstractWidget worlds = null;
 		AbstractWidget servers = null;
 		AbstractWidget quit = null;
@@ -138,7 +149,6 @@ public final class TitleLayout extends MenuLayout {
 			}
 		}
 
-		this.entries = Recent.entries();
 		boolean empty = this.entries.isEmpty();
 
 		if (worlds != null && !Boolean.valueOf(empty).equals(this.first)) {
@@ -165,12 +175,6 @@ public final class TitleLayout extends MenuLayout {
 		icons.sort((a, b) -> Integer.compare(a.getX(), b.getX()));
 		boolean below = bar(gfx, tabs, iconsFromRight(gfx, icons, right));
 		int top = below ? BAR_TOP + 2 * BAR_HEIGHT + GAP : BAR_TOP + BAR_HEIGHT;
-
-		if (this.map) {
-			world(gfx);
-		} else {
-			placeFigure(this.player);
-		}
 
 		content(gfx, empty ? worlds : null, top);
 		Ui.left(gfx, Component.literal(FOOTER), Ui.Type.SMALL, margin(), this.screen.height - 6F, 200, Ui.MUTED & 0xFFFFFF | 0x99000000);
@@ -313,6 +317,7 @@ public final class TitleLayout extends MenuLayout {
 
 		if (walker == null) {
 			hide(this.player);
+			hide(this.front);
 			return;
 		}
 
@@ -328,6 +333,8 @@ public final class TitleLayout extends MenuLayout {
 		double left = spot.x() - size / 2D;
 		double top = spot.y() - size * 0.985D;
 		place(this.player, (int) Math.floor(left), (int) Math.floor(top), size, size);
+		place(this.front, this.player.getX(), this.player.getY(), size, size);
+		this.front.active = false;
 		this.motion.shift(left - Math.floor(left), top - Math.floor(top), size / 2.125D);
 	}
 

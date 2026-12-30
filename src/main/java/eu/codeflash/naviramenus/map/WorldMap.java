@@ -36,11 +36,15 @@ public final class WorldMap {
 	public record Place(String id, long version, Path folder) {
 	}
 
-	/** {@code width} und {@code height} in Bildpunkten. */
-	private record Job(Place place, int width, int height) {
+	/** Größe in Bildpunkten und in Einheiten der Oberfläche. */
+	private record Job(Place place, int width, int height, int gridX, int gridY) {
 	}
 
 	private record Shown(Place place, Scene scene, Walker walker, long since) {
+	}
+
+	/** Bilder von dem, was vor der Figur steht, samt ihrer Lage in Anteilen des Bildschirms. */
+	private record Foreground(Scene scene, double left, double top, double right, double bottom) {
 	}
 
 	/** Nur vom Hintergrund-Thread benutzt. */
@@ -54,6 +58,7 @@ public final class WorldMap {
 	private static final Map<Gfx.Image, Place> READY = new ConcurrentHashMap<>();
 	private static volatile Job wanted;
 	private static Shown shown;
+	private static Foreground foreground;
 
 	private WorldMap() {
 	}
@@ -64,7 +69,7 @@ public final class WorldMap {
 		int width = Math.max(16, window.getWidth());
 		int height = Math.max(16, window.getHeight());
 		double shrink = Math.min(1D, Math.sqrt(MAX_PIXELS / ((double) width * height)));
-		Job job = new Job(place, (int) (width * shrink), (int) (height * shrink));
+		Job job = new Job(place, (int) (width * shrink), (int) (height * shrink), window.getGuiScaledWidth(), window.getGuiScaledHeight());
 
 		if (!job.equals(wanted)) {
 			wanted = job;
@@ -93,7 +98,7 @@ public final class WorldMap {
 	/** Zeichnet das Vorschaubild einer Welt. {@code false}, solange es noch nicht fertig ist. */
 	public static boolean card(Gfx gfx, Gfx.Image image, Place place, int left, int top, int width, int height) {
 		int scale = Math.max(1, (int) Math.round(Minecraft.getInstance().getWindow().getGuiScale()));
-		Job job = new Job(place, width * scale, height * scale);
+		Job job = new Job(place, width * scale, height * scale, width, height);
 
 		if (!job.equals(CARDS.get(image))) {
 			CARDS.put(image, job);
@@ -164,7 +169,55 @@ public final class WorldMap {
 					}
 				});
 			}
+
+			if (walker.possible()) {
+				foreground(job, scene);
+			}
 		});
+	}
+
+	private static int snap(double part, int pixels, int grid, int extra) {
+		return (int) Math.round(Math.min(grid, Math.floor(part * grid) + extra) * pixels / grid);
+	}
+
+	private static void foreground(Job job, Scene scene) throws IOException {
+		double[] stage = scene.stage();
+		// Auf dem Raster der Oberfläche, damit die Ebenen genau über dem Bild liegen.
+		int left = snap(stage[0], job.width, job.gridX, 0);
+		int top = snap(stage[1], job.height, job.gridY, 0);
+		int right = snap(stage[2], job.width, job.gridX, 1);
+		int bottom = snap(stage[3], job.height, job.gridY, 1);
+		BufferedImage[] images = scene.foreground(job.width, job.height, left, top, right, bottom, () -> !job.equals(wanted));
+
+		if (images == null) {
+			return;
+		}
+
+		Foreground next = new Foreground(scene, left / (double) job.width, top / (double) job.height, right / (double) job.width, bottom / (double) job.height);
+
+		for (int layer = 0; layer < images.length; layer++) {
+			boolean last = layer == images.length - 1;
+			publish(Gfx.Image.values()[Gfx.Image.FRONT_0.ordinal() + layer], images[layer], () -> foreground = last ? next : null);
+		}
+	}
+
+	/** Zeichnet Gras, Zäune und anderes, was näher an der Kamera steht als die Figur, über sie. */
+	public static void paintFront(Gfx gfx, int width, int height) {
+		Foreground now = foreground;
+
+		if (now == null || shown == null || now.scene != shown.scene) {
+			return;
+		}
+
+		double[] point = new double[3];
+		now.scene.project(shown.walker.x(), shown.walker.y(), shown.walker.z(), point);
+		int layer = Scene.layer(point[2]);
+
+		if (layer >= 0) {
+			int left = (int) Math.round(now.left * width);
+			int top = (int) Math.round(now.top * height);
+			gfx.image(Gfx.Image.values()[Gfx.Image.FRONT_0.ordinal() + layer], left, top, (int) Math.round(now.right * width) - left, (int) Math.round(now.bottom * height) - top);
+		}
 	}
 
 	private static Scene scene(Place place) {
