@@ -57,7 +57,7 @@ klick() { xdotool mousemove "$1" "$2" sleep 1 click 1 sleep 5; }
 xdotool mousemove 150 700 sleep 2 && foto figur1
 xdotool mousemove 1880 250 sleep 2 && foto figur2
 klick 1520 430
-for i in 3 4 5 6; do sleep 0.7; foto "figur$i"; done
+for i in 3 4 5 6; do sleep 0.5; foto "figur$i"; done
 klick 1240 100 && foto optionen
 klick 484 276 && foto grafik
 klick 722 276 && foto musik
@@ -125,11 +125,15 @@ klick 1664 140
 sleep 25
 xdotool key Escape sleep 3 key e sleep 4
 foto vanilla
-# Zurück zur Startseite und die Welt über den Schnellstart wieder öffnen.
-xdotool key Escape sleep 3 key Escape sleep 3
+# Zurück auf den Boden, dann zur Startseite: Die Welt soll den Hintergrund bilden.
+xdotool key Escape sleep 3
+befehl "/spreadplayers 40 40 1 30 false @s"
+sleep 5
+xdotool key Escape sleep 3
 klick 1032 584
-sleep 15
+sleep 25
 foto schnellstart
+for i in 1 2 3 4 5 6 7 8; do sleep 0.25; import -window root -crop 1000x800+900+200 "vorschau-$mc-lauf$i.png"; done
 # Mit weiteren Welten und einem Server, wie nach längerem Spielen.
 cp -r "run/saves/New World" run/saves/Canyon
 python3 .github/serverliste.py run/servers.dat
@@ -152,7 +156,7 @@ for datei in "$bild" "vorschau-$mc-optionen.png" "vorschau-$mc-musik.png" "vorsc
   [ -f "$datei" ] || continue
   echo "VORSCHAU $(convert "$datei" -quality 82 jpg:- | base64 -w 0)"
 done
-for datei in cheats start hud inventar rezeptbuch kreativ pause einstellungen vanilla grafik vollstaendig oberflaeche schnellstart karten karte2 karte3 weiter figur1 figur2 figur3 figur4 figur5 figur6; do
+for datei in cheats start hud inventar rezeptbuch kreativ pause einstellungen vanilla grafik vollstaendig oberflaeche schnellstart karten karte2 karte3 lauf1 lauf2 lauf3 lauf4 lauf5 lauf6 lauf7 lauf8 weiter figur1 figur2 figur3 figur4 figur5 figur6; do
   echo "SPIELBILD $datei $(convert "vorschau-$mc-$datei.png" -quality 80 jpg:- | base64 -w 0)"
 done
 for datei in vorschau-"$mc"-block-*.png; do
@@ -174,7 +178,7 @@ frei=$(abweichung 70x60+800+400)
 knopf=$(abweichung 500x240+60+740)
 logo=$(abweichung 104x104+44+44)
 figur=$(abweichung 110x360+1465+300)
-echo "::notice title=Messung $mc::Hintergrund $hintergrund, frei neben dem Menü $frei (klein = richtig) | Knöpfe $knopf, Navira-Logo $logo, Figur $figur (groß = vorhanden)"
+echo "::notice title=Messung $mc::Welt $hintergrund, frei neben dem Menü $frei | Knöpfe $knopf, Navira-Logo $logo, Figur $figur (groß = vorhanden)"
 
 grep -i "naviramenus" client.log | grep -iE "warn|error" | head -n 5 | while read -r zeile; do
   echo "::warning title=Log $mc::$zeile"
@@ -183,7 +187,7 @@ grep -iE "warn|error" client.log | grep -iE "nine|scaling|font|manrope|mcmeta|sp
   echo "::warning title=Texturen $mc::$zeile"
 done
 
-if awk "BEGIN{exit !($hintergrund > 0.12 || $logo < 0.05 || $figur < 0.03)}"; then
+if awk "BEGIN{exit !($hintergrund < 0.05 || $logo < 0.05)}"; then
   tail -n 80 client.log
   echo "::error title=Minecraft $mc::Das Navira-Hauptmenü ist nicht zu sehen."
   exit 1

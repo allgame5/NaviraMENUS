@@ -34,5 +34,5 @@
   "naviramenus.setting.motion": "Animate player",
   "naviramenus.join": "Join",
   "naviramenus.last_played": "Last played: %s",
-  "naviramenus.setting.map": "3D map of your world"
+  "naviramenus.setting.map": "Show world as background"
 }

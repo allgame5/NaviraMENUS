@@ -8,7 +8,6 @@ import java.io.InputStream;
 import java.io.RandomAccessFile;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.Arrays;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
@@ -22,10 +21,9 @@ import java.util.zip.InflaterInputStream;
 final class WorldReader {
 	private static final int LOWEST = -64;
 	private static final int HEIGHT = 384;
-	/** So weit reicht der Ausschnitt unter die übliche Oberfläche und darüber. */
-	private static final int BELOW = 13;
-	private static final int ABOVE = 18;
-	private static final int ROOTS = 2;
+	/** So weit reicht der Ausschnitt vom Boden in der Mitte nach unten und oben. */
+	private static final int BELOW = 60;
+	private static final int ABOVE = 100;
 
 	private WorldReader() {
 	}
@@ -101,7 +99,12 @@ final class WorldReader {
 				Map<String, Object> chunk = chunk(region.resolve("r." + (chunkX >> 5) + "." + (chunkZ >> 5) + ".mca"), chunkX & 31, chunkZ & 31);
 
 				if (chunk == null || !Nbt.string(chunk.get("Status")).endsWith("full")) {
-					return null;
+					// Am Rand der erkundeten Gegend fehlt eben ein Stück, in der Mitte darf es das nicht.
+					if (Math.abs(chunkX * 16 + 8 - left - size / 2) <= 24 && Math.abs(chunkZ * 16 + 8 - back - size / 2) <= 24) {
+						return null;
+					}
+
+					continue;
 				}
 
 				for (Object section : Nbt.list(chunk.get("sections"))) {
@@ -188,11 +191,11 @@ final class WorldReader {
 			}
 		}
 
-		// Eine Farbe für den ganzen Ausschnitt genügt, deshalb zählt das Biom des obersten Abschnitts mit Boden.
+		// Ein Biom je Chunk genügt für die Farben. Die Abschnitte kommen von unten nach oben, es bleibt also das oberste.
 		List<?> biomes = Nbt.list(Nbt.map(section.get("biomes")).get("palette"));
 
 		if (!biomes.isEmpty()) {
-			target.biome = plain(Nbt.string(biomes.get(0)));
+			target.biome(plain(Nbt.string(biomes.get(0))), offsetX, offsetZ, offsetX + 16, offsetZ + 16);
 		}
 	}
 
@@ -213,45 +216,43 @@ final class WorldReader {
 		return id.startsWith("minecraft:") ? id.substring(10) : id;
 	}
 
-	/** Behält nur die Schicht um die Oberfläche. Weit darüber Schwebendes und tiefe Höhlen fallen weg. */
+	/** Schneidet weg, was unter dem tiefsten Boden und über dem höchsten Block liegt. */
 	private static Terrain crop(Terrain all) {
 		int size = all.size;
-		int[] ground = new int[size * size];
+		int middle = top(all, size / 2, size / 2, true);
 
-		for (int i = 0; i < ground.length; i++) {
-			int y = HEIGHT - 1;
-
-			while (y > 0 && !solid(all.palette.get(all.get(i % size, y, i / size)).name())) {
-				y--;
-			}
-
-			ground[i] = y;
-		}
-
-		int[] sorted = ground.clone();
-		Arrays.sort(sorted);
-		int middle = sorted[sorted.length / 2];
-
-		if (middle <= 1) {
+		if (middle <= 0) {
 			return null;
 		}
 
-		int from = Math.max(0, Math.max(sorted[sorted.length / 50] - ROOTS, middle - BELOW));
-		int to = middle + 1;
+		int from = middle;
+		int to = middle;
 
-		for (int y = middle + 1; y < Math.min(HEIGHT, middle + ABOVE); y++) {
-			for (int i = 0; i < ground.length; i++) {
-				if (all.get(i % size, y, i / size) != 0) {
-					to = y + 1;
-					break;
+		for (int z = 0; z < size; z++) {
+			for (int x = 0; x < size; x++) {
+				int ground = top(all, x, z, true);
+
+				if (ground > 0) {
+					from = Math.min(from, ground);
+					to = Math.max(to, top(all, x, z, false));
 				}
 			}
 		}
 
-		return all.slice(from, to);
+		return all.slice(Math.max(0, Math.max(middle - BELOW, from - 3)), Math.min(HEIGHT, Math.min(middle + ABOVE, to + 2)));
+	}
+
+	private static int top(Terrain all, int x, int z, boolean ground) {
+		int y = HEIGHT - 1;
+
+		while (y > 0 && (all.get(x, y, z) == 0 || ground && !solid(all.palette.get(all.get(x, y, z)).name()))) {
+			y--;
+		}
+
+		return y;
 	}
 
 	private static boolean solid(String name) {
-		return !name.equals("air") && !name.contains("leaves") && !name.contains("log") && !name.contains("grass") || name.equals("grass_block");
+		return !name.contains("leaves") && !name.contains("log") && !name.contains("water") && !name.contains("kelp") && (!name.contains("grass") || name.equals("grass_block"));
 	}
 }

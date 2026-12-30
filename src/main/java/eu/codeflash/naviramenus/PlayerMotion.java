@@ -5,7 +5,6 @@ import java.util.Map;
 import java.util.function.Supplier;
 
 import eu.codeflash.naviramenus.map.Walker;
-import eu.codeflash.naviramenus.map.WorldMap;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.model.geom.ModelPart;
@@ -30,7 +29,6 @@ public final class PlayerMotion {
 		}
 	}
 
-	private static final float TILT = -WorldMap.pitch();
 	private static final float FIRST_EMOTE = 0.7F;
 	private static final float PAUSE = 8F;
 	private static final float BLEND = 0.35F;
@@ -48,6 +46,9 @@ public final class PlayerMotion {
 	private float last;
 	private float lookX;
 	private float lookY;
+	private float shiftX;
+	private float shiftY;
+	private float shiftZ;
 
 	/** Figur, die auf der Karte herumläuft. {@code null}: Sie steht und schaut zur Maus. */
 	private final Supplier<Walker> walker;
@@ -71,9 +72,21 @@ public final class PlayerMotion {
 		return this.walker.get().yaw();
 	}
 
-	/** Die Karte ist von schräg oben zu sehen, also auch die Figur darauf. */
+	/** Die Kamera schaut etwas von oben auf die Figur. */
 	public float tilt() {
-		return TILT;
+		return -this.walker.get().tilt();
+	}
+
+	/**
+	 * Verschiebt die Figur um Bruchteile eines Pixels nach rechts und unten, damit sie gleichmäßig läuft.
+	 * {@code block} ist die Größe eines Blocks auf dem Bildschirm.
+	 */
+	public void shift(double right, double down, double block) {
+		double yaw = Math.toRadians(yaw());
+		double pixels = 16D / block;
+		this.shiftX = (float) (right * pixels * Math.cos(yaw));
+		this.shiftY = (float) (down * pixels / Math.cos(Math.toRadians(tilt())));
+		this.shiftZ = (float) (right * pixels * Math.sin(yaw));
 	}
 
 	public float startYaw() {
@@ -104,6 +117,10 @@ public final class PlayerMotion {
 		float now = seconds();
 		float delta = Math.min(0.1F, now - this.last);
 		this.last = now;
+
+		for (Limb limb : Limb.values()) {
+			move(limb, this.shiftX, this.shiftY, this.shiftZ);
+		}
 
 		if (!Settings.MOTION.on()) {
 			return;
@@ -143,12 +160,16 @@ public final class PlayerMotion {
 	}
 
 	private void walk(Walker walker, float now) {
-		float swing = 0.85F * walker.stride() * (float) Math.sin(walker.distance() * 3.4D);
-		add(Limb.RIGHT_LEG, swing, 0F, 0F);
-		add(Limb.LEFT_LEG, -swing, 0F, 0F);
-		add(Limb.RIGHT_ARM, -0.8F * swing, 0F, 0F);
-		add(Limb.LEFT_ARM, 0.8F * swing, 0F, 0F);
-		add(Limb.HEAD, 0F, 0.25F * sin(now * 0.7F), 0F);
+		// Dieselbe Schrittfolge, mit der Minecraft Spieler gehen lässt.
+		float step = (float) (walker.distance() * 4D * 0.6662D);
+		float amount = 0.62F * walker.stride();
+		float swing = (float) Math.cos(step);
+		add(Limb.RIGHT_LEG, 1.4F * swing * amount, 0F, 0F);
+		add(Limb.LEFT_LEG, -1.4F * swing * amount, 0F, 0F);
+		add(Limb.RIGHT_ARM, -swing * amount, 0F, 0F);
+		add(Limb.LEFT_ARM, swing * amount, 0F, 0F);
+		// Im Stehen schaut sie sich ruhig um.
+		add(Limb.HEAD, 0.04F * sin(now * 0.9F), 0.3F * (1F - walker.stride()) * sin(now * 0.6F), 0F);
 
 		if (!walker.resting()) {
 			// Beim Laufen keine Gesten, die nächste kommt kurz nach dem Stehenbleiben.

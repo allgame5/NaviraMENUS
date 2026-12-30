@@ -71,6 +71,7 @@ public final class Compat {
 
 		throw new IllegalStateException("DynamicTexture ist unbekannt");
 	}
+
 	public static SoundEvent sound(String name) {
 		return SoundEvent.createVariableRangeEvent(id(name));
 	}

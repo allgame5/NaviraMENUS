@@ -20,15 +20,13 @@ import net.minecraft.world.level.storage.LevelSummary;
 
 /**
  * Die Startseite, das Gegenstück zur Startseite des Launchers: oben die Leiste mit den Bereichen, links die gewählte Welt
- * mit Startknopf, darunter die zuletzt gespielten, rechts ihre 3D-Karte, auf der die Spielfigur herumläuft.
+ * mit Startknopf, darunter die zuletzt gespielten. Dahinter ist die gewählte Welt zu sehen, in der die Spielfigur herumläuft.
  */
 public final class TitleLayout extends MenuLayout {
 	private static final int BAR = 26;
 	private static final int CARD_HEIGHT = 46;
-	/** Breite des Titels links von der Karte. */
-	private static final int TEXT = 184;
-	/** Die Figur ist etwas größer als in echt, sonst wäre sie kaum zu erkennen. */
-	private static final double FIGURE = 1.45D;
+	/** Höhe der Vorschau im Verhältnis zur Figur, die darin etwas Luft hat. */
+	private static final double FRAME = 2.125D * 0.9375D;
 	private static final Gfx.Image[] PICTURES = { Gfx.Image.CARD_1, Gfx.Image.CARD_2, Gfx.Image.CARD_3 };
 
 	private static final String VERSION = FabricLoader.getInstance().getModContainer("minecraft")
@@ -43,7 +41,8 @@ public final class TitleLayout extends MenuLayout {
 	private final Map<AbstractWidget, Part> parts = new IdentityHashMap<>();
 	private final AbstractWidget play;
 	private final AbstractWidget player;
-	/** Ob rechts die 3D-Karte steht. Sonst steht dort die große Figur. */
+	private PlayerMotion motion;
+	/** Ob die gewählte Welt den Hintergrund bildet. Sonst steht rechts die große Figur. */
 	private final boolean map;
 	private final List<AbstractWidget> cards = new ArrayList<>();
 	private List<Recent.Entry> entries = List.of();
@@ -62,7 +61,7 @@ public final class TitleLayout extends MenuLayout {
 			this.cards.add(add(Ui.button(Component.empty(), button -> choose(index), (gfx, widget, highlighted) -> paintCard(gfx, widget, index, highlighted))));
 		}
 
-		this.map = Settings.MAP.on() && screen.width >= 420 && screen.height >= 220;
+		this.map = Settings.MAP.on();
 		this.player = this.map ? walkingFigure() : figure();
 	}
 
@@ -168,7 +167,7 @@ public final class TitleLayout extends MenuLayout {
 		int top = below ? BAR_TOP + 2 * BAR_HEIGHT + GAP : BAR_TOP + BAR_HEIGHT;
 
 		if (this.map) {
-			map(gfx, top);
+			world(gfx);
 		} else {
 			placeFigure(this.player);
 		}
@@ -237,7 +236,7 @@ public final class TitleLayout extends MenuLayout {
 			grid(this.cards.subList(0, this.entries.size()), Recent.MAX, margin(), cardsTop, column(), CARD_HEIGHT, 0);
 		}
 
-		int buttons = hero(gfx, hero, tags(entry), entry == null ? Component.translatable("naviramenus.no_world") : entry.name(), info(entry), this.map ? TEXT : column());
+		int buttons = hero(gfx, hero, tags(entry), entry == null ? Component.translatable("naviramenus.no_world") : entry.name(), info(entry), column());
 		this.play.active = entry != null;
 
 		if (entry == null) {
@@ -292,22 +291,25 @@ public final class TitleLayout extends MenuLayout {
 		}
 
 		AbstractWidget figure = add(Compat.playerWidget(this.client, 20, 40));
-		((AnimatedPlayer) figure).naviramenus$setMotion(new PlayerMotion(WorldMap::walker));
+		this.motion = new PlayerMotion(WorldMap::walker);
+		((AnimatedPlayer) figure).naviramenus$setMotion(this.motion);
 		return figure;
 	}
 
-	/** Die Karte rechts neben dem Titel und die Figur darauf. */
-	private void map(Gfx gfx, int top) {
-		int left = margin() + TEXT;
-		int width = this.screen.width - margin() + 6 - left;
-		int height = this.screen.height - FOOT + 4 - top - 4;
-		boolean ready = WorldMap.paint(gfx, place(current()), left, top + 4, width, height);
+	/** Die gewählte Welt im Hintergrund, abgedunkelt hinter der Schrift, und die Figur darin. */
+	private void world(Gfx gfx) {
+		int width = this.screen.width;
+		int height = this.screen.height;
+		WorldMap.request(place(current()));
+		gfx.sprite("shade", 0, 0, width * 5 / 8, height);
+		gfx.sprite("shade_down", 0, height * 5 / 8, width, height - height * 5 / 8);
+		gfx.sprite("shade_up", 0, 0, width, 64);
 
 		if (this.player == null) {
 			return;
 		}
 
-		Walker walker = ready ? WorldMap.walker() : null;
+		Walker walker = WorldMap.walker();
 
 		if (walker == null) {
 			hide(this.player);
@@ -318,11 +320,15 @@ public final class TitleLayout extends MenuLayout {
 			walker.move();
 		}
 
-		double block = WorldMap.block() * FIGURE;
-		int size = Math.max(12, (int) Math.round(block * 2.125D));
-		int shadow = Math.max(4, (int) Math.round(block * 1.1D));
-		gfx.image(Gfx.Image.SHADOW, (int) Math.round(WorldMap.feetX() - shadow / 2D), (int) Math.round(WorldMap.groundY() - shadow / 4D), shadow, shadow / 2);
-		place(this.player, (int) Math.round(WorldMap.feetX() - size / 2D), (int) Math.round(WorldMap.feetY() - size + block * 0.12D), size, size);
+		WorldMap.Spot spot = WorldMap.spot(width, height);
+		int shadow = (int) Math.round(spot.block() * 1.15D);
+		gfx.image(Gfx.Image.SHADOW, (int) Math.round(spot.x() - shadow / 2D), (int) Math.round(spot.ground() - shadow / 7D), shadow, Math.max(2, shadow * 2 / 7));
+		// Elemente liegen auf ganzen Pixeln. Den Rest gleicht die Figur selbst aus, sonst würde sie ruckeln.
+		int size = (int) Math.ceil(spot.block() * FRAME);
+		double left = spot.x() - size / 2D;
+		double top = spot.y() - size * 0.985D;
+		place(this.player, (int) Math.floor(left), (int) Math.floor(top), size, size);
+		this.motion.shift(left - Math.floor(left), top - Math.floor(top), size / 2.125D);
 	}
 
 	private Component greeting() {

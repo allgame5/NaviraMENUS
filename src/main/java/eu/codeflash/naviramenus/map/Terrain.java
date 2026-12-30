@@ -19,15 +19,53 @@ final class Terrain {
 	final int size;
 	final int height;
 	final short[] blocks;
-	final List<Block> palette = new ArrayList<>();
-	private final Map<Block, Short> numbers = new HashMap<>();
-	String biome = "plains";
+	final List<Block> palette;
+	private final Map<Block, Short> numbers;
+	/** Farben je Säule, als Nummer in {@link #biomes}. */
+	final byte[] tints;
+	final List<Colors> biomes = new ArrayList<>(List.of(Colors.of("plains")));
 
 	Terrain(int size, int height) {
 		this.size = size;
 		this.height = height;
 		this.blocks = new short[size * size * height];
+		this.palette = new ArrayList<>();
+		this.numbers = new HashMap<>();
+		this.tints = new byte[size * size];
 		number(AIR);
+	}
+
+	/** Teilstück, das sich alles außer der Höhe mit dem Ganzen teilt. */
+	private Terrain(Terrain all, int from, int to) {
+		this.size = all.size;
+		this.height = to - from;
+		this.blocks = java.util.Arrays.copyOfRange(all.blocks, from * all.size * all.size, to * all.size * all.size);
+		this.palette = all.palette;
+		this.numbers = all.numbers;
+		this.tints = all.tints;
+		this.biomes.clear();
+		this.biomes.addAll(all.biomes);
+	}
+
+	/** Biom für einen Bereich festlegen. */
+	void biome(String name, int fromX, int fromZ, int toX, int toZ) {
+		Colors colors = Colors.of(name);
+		int number = this.biomes.indexOf(colors);
+
+		if (number < 0) {
+			number = this.biomes.size();
+			this.biomes.add(colors);
+		}
+
+		for (int z = Math.max(0, fromZ); z < Math.min(this.size, toZ); z++) {
+			for (int x = Math.max(0, fromX); x < Math.min(this.size, toX); x++) {
+				this.tints[z * this.size + x] = (byte) number;
+			}
+		}
+	}
+
+	Colors colors(int x, int z) {
+		return this.biomes.get(this.tints[z * this.size + x]);
 	}
 
 	short number(Block block) {
@@ -55,19 +93,7 @@ final class Terrain {
 		set(x, y, z, number(new Block(name, Map.of())));
 	}
 
-	/** Schneidet einen Bereich in der Höhe aus. */
 	Terrain slice(int from, int to) {
-		Terrain part = new Terrain(this.size, to - from);
-		part.biome = this.biome;
-
-		for (int y = from; y < to; y++) {
-			for (int z = 0; z < this.size; z++) {
-				for (int x = 0; x < this.size; x++) {
-					part.set(x, y - from, z, part.number(this.palette.get(get(x, y, z))));
-				}
-			}
-		}
-
-		return part;
+		return new Terrain(this, from, to);
 	}
 }

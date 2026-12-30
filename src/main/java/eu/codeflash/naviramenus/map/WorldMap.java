@@ -1,10 +1,10 @@
 package eu.codeflash.naviramenus.map;
 
 import java.awt.image.BufferedImage;
+import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.nio.file.Path;
-import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -19,12 +19,12 @@ import eu.codeflash.naviramenus.Compat;
 import eu.codeflash.naviramenus.Gfx;
 import net.minecraft.client.Minecraft;
 
-/** Die 3D-Karten der Startseite. Gelesen und gezeichnet wird im Hintergrund, damit das Menü nie stockt. */
+/** Die gewählte Welt als Hintergrund des Menüs. Gelesen und gezeichnet wird im Hintergrund, damit das Menü nie stockt. */
 public final class WorldMap {
 	/** Kantenlänge des Ausschnitts in Blöcken. */
-	private static final int SIZE = 22;
-	private static final int MAX_PIXELS = 1500;
-	private static final double RISE_SECONDS = 0.45D;
+	private static final int SIZE = 160;
+	private static final int MAX_PIXELS = 2_400_000;
+	private static final double FADE_SECONDS = 0.6D;
 	private static final ExecutorService WORK = Executors.newSingleThreadExecutor(task -> {
 		Thread thread = new Thread(task, "Navira Karte");
 		thread.setDaemon(true);
@@ -36,64 +36,70 @@ public final class WorldMap {
 	public record Place(String id, long version, Path folder) {
 	}
 
-	/** Eine fertige Karte samt ihrer Lage auf dem Bildschirm. */
-	private record Shown(MapModel model, Walker walker, int width, int height, long since) {
+	/** {@code width} und {@code height} in Bildpunkten. */
+	private record Job(Place place, int width, int height) {
 	}
 
-	private record Job(Place place, int width, int height, int scale) {
+	private record Shown(Place place, Scene scene, Walker walker, long since) {
 	}
 
 	/** Nur vom Hintergrund-Thread benutzt. */
-	private static final Map<Place, MapModel> MODELS = new LinkedHashMap<>(16, 0.75F, true) {
+	private static final Map<Place, Scene> SCENES = new LinkedHashMap<>(8, 0.75F, true) {
 		@Override
-		protected boolean removeEldestEntry(Map.Entry<Place, MapModel> eldest) {
-			return size() > 6;
+		protected boolean removeEldestEntry(Map.Entry<Place, Scene> eldest) {
+			return size() > 4;
 		}
 	};
 	private static final Map<Gfx.Image, Job> CARDS = new ConcurrentHashMap<>();
-	private static final Map<Gfx.Image, Place> READY = new HashMap<>();
+	private static final Map<Gfx.Image, Place> READY = new ConcurrentHashMap<>();
 	private static volatile Job wanted;
 	private static Shown shown;
-	private static int x;
-	private static int y;
 
 	private WorldMap() {
 	}
 
-	/** Zeichnet die Karte mittig in den Bereich und bestellt sie, falls sie noch fehlt. {@code false}: Es gibt noch keine. */
-	public static boolean paint(Gfx gfx, Place place, int left, int top, int width, int height) {
-		int scale = Math.max(1, (int) Math.round(Minecraft.getInstance().getWindow().getGuiScale()));
-		Job job = new Job(place, width, height, scale);
+	/** Bestellt das Hintergrundbild, falls es noch fehlt. */
+	public static void request(Place place) {
+		var window = Minecraft.getInstance().getWindow();
+		int width = Math.max(16, window.getWidth());
+		int height = Math.max(16, window.getHeight());
+		double shrink = Math.min(1D, Math.sqrt(MAX_PIXELS / ((double) width * height)));
+		Job job = new Job(place, (int) (width * shrink), (int) (height * shrink));
 
 		if (!job.equals(wanted)) {
 			wanted = job;
 			WORK.execute(() -> draw(job));
 		}
+	}
 
-		if (shown == null) {
+	/** Füllt den Bildschirm mit der Welt. {@code false}: Es gibt noch kein Bild. */
+	public static boolean paint(Gfx gfx, int width, int height) {
+		Shown now = shown;
+
+		if (now == null) {
 			return false;
 		}
 
-		// Neue Karten gleiten kurz nach oben an ihren Platz.
-		double time = Math.min(1D, (System.nanoTime() - shown.since) / 1.0E9D / RISE_SECONDS);
-		int rise = (int) Math.round(10D * Math.pow(1D - time, 3D));
-		x = left + (width - shown.width) / 2;
-		y = top + (height - shown.height) / 2 + rise;
-		gfx.image(Gfx.Image.SHADOW, x - shown.width / 16, y + shown.height * 9 / 16, shown.width * 9 / 8, shown.height * 5 / 8);
-		gfx.image(Gfx.Image.MAP, x, y, shown.width, shown.height);
+		gfx.image(Gfx.Image.MAP, 0, 0, width, height);
+		double dark = 1D - Math.min(1D, (System.nanoTime() - now.since) / 1.0E9D / FADE_SECONDS);
+
+		if (dark > 0D) {
+			gfx.fill(0, 0, width, height, (int) Math.round(255D * dark * dark) << 24 | 0x0B0E14);
+		}
+
 		return true;
 	}
 
-	/** Zeichnet das Vorschaubild einer Karte. {@code false}, solange es noch nicht fertig ist. */
+	/** Zeichnet das Vorschaubild einer Welt. {@code false}, solange es noch nicht fertig ist. */
 	public static boolean card(Gfx gfx, Gfx.Image image, Place place, int left, int top, int width, int height) {
 		int scale = Math.max(1, (int) Math.round(Minecraft.getInstance().getWindow().getGuiScale()));
-		Job job = new Job(place, width, height, scale);
+		Job job = new Job(place, width * scale, height * scale);
 
 		if (!job.equals(CARDS.get(image))) {
 			CARDS.put(image, job);
 			WORK.execute(() -> {
 				if (job.equals(CARDS.get(image))) {
-					publish(image, model(place).card(width * scale, height * scale, 5D * scale), () -> READY.put(image, place));
+					guard(() -> publish(image, round(scene(place).render(job.width, job.height, 4, () -> false), 5D * scale), () -> READY.put(image, place)));
 				}
 			});
 		}
@@ -106,23 +112,63 @@ public final class WorldMap {
 		return true;
 	}
 
-	private static void draw(Job job) {
-		if (!job.equals(wanted)) {
-			return;
+	/** Runde Ecken und unten ein dunkler Verlauf für den Namen. */
+	private static BufferedImage round(BufferedImage picture, double radius) {
+		int width = picture.getWidth();
+		int height = picture.getHeight();
+		BufferedImage card = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);
+
+		for (int y = 0; y < height; y++) {
+			double dark = 0.78D * Math.max(0D, Math.min(1D, (y / (double) height - 0.35D) / 0.55D));
+
+			for (int x = 0; x < width; x++) {
+				int pixel = picture.getRGB(x, y);
+				double cornerX = Math.max(0D, Math.max(radius - x - 0.5D, x + 0.5D - width + radius));
+				double cornerY = Math.max(0D, Math.max(radius - y - 0.5D, y + 0.5D - height + radius));
+				double edge = Math.max(0D, Math.min(1D, radius + 0.5D - Math.sqrt(cornerX * cornerX + cornerY * cornerY)));
+				int red = (int) ((pixel >> 16 & 255) * (1D - dark) + 9D * dark);
+				int green = (int) ((pixel >> 8 & 255) * (1D - dark) + 12D * dark);
+				int blue = (int) ((pixel & 255) * (1D - dark) + 19D * dark);
+				card.setRGB(x, y, (int) Math.round(255D * edge) << 24 | red << 16 | green << 8 | blue);
+			}
 		}
 
-		MapModel model = model(job.place);
-		double block = Math.min(job.width / model.width(), job.height / model.height());
-		int width = Math.max(1, (int) Math.round(model.width() * block));
-		int height = Math.max(1, (int) Math.round(model.height() * block));
-		int scale = Math.max(1, Math.min(job.scale, MAX_PIXELS / width));
-		BufferedImage image = model.render(width * scale, height * scale);
-		Walker walker = new Walker(model);
-		publish(Gfx.Image.MAP, image, () -> shown = new Shown(model, walker, width, height, System.nanoTime()));
+		return card;
 	}
 
-	private static MapModel model(Place place) {
-		MapModel known = MODELS.get(place);
+	private static void draw(Job job) {
+		guard(() -> {
+			if (!job.equals(wanted)) {
+				return;
+			}
+
+			Scene scene = scene(job.place);
+			Walker walker = new Walker(scene);
+			long[] since = { 0L };
+
+			// Erst ein grobes Bild, damit sofort etwas zu sehen ist, dann das feine.
+			for (int step = 0; step < 2; step++) {
+				boolean fine = step == 1;
+				BufferedImage image = scene.render(fine ? job.width : job.width / 3, fine ? job.height : job.height / 3, fine ? 4 : 1, () -> !job.equals(wanted));
+
+				if (image == null) {
+					return;
+				}
+
+				publish(Gfx.Image.MAP, image, () -> {
+					if (since[0] == 0L) {
+						// Bei gleicher Welt, etwa nach einer neuen Fenstergröße, läuft die Figur einfach weiter.
+						boolean same = shown != null && shown.scene == scene;
+						since[0] = same ? shown.since : System.nanoTime();
+						shown = new Shown(job.place, scene, same ? shown.walker : walker, since[0]);
+					}
+				});
+			}
+		});
+	}
+
+	private static Scene scene(Place place) {
+		Scene known = SCENES.get(place);
 
 		if (known != null) {
 			return known;
@@ -134,7 +180,7 @@ public final class WorldMap {
 			try {
 				terrain = WorldReader.read(place.folder, SIZE);
 			} catch (IOException | RuntimeException e) {
-				System.err.println("[Navira Menus] Karte von " + place.id + " nicht lesbar: " + e);
+				System.err.println("[Navira Menus] Welt " + place.id + " nicht lesbar: " + e);
 			}
 		}
 
@@ -142,52 +188,58 @@ public final class WorldMap {
 			terrain = Scenery.create(SIZE, place.id.hashCode());
 		}
 
-		MapModel model = new MapModel(terrain, new BlockModels(Compat::vanilla, terrain.biome));
-		MODELS.put(place, model);
-		return model;
+		Scene scene = new Scene(terrain, new BlockModels(Compat::vanilla));
+		SCENES.put(place, scene);
+		return scene;
 	}
 
-	/** Übergibt ein Bild an die Grafikkarte. Das geht nur im Hauptthread von Minecraft. */
-	private static void publish(Gfx.Image target, BufferedImage image, Runnable done) {
+	private interface Task {
+		void run() throws IOException;
+	}
+
+	/** Geht etwas schief, bleibt einfach der normale Hintergrund. Das Menü selbst darf daran nie scheitern. */
+	private static void guard(Task task) {
 		try {
-			ByteArrayOutputStream out = new ByteArrayOutputStream();
-			ImageIO.write(image, "png", out);
-			NativeImage pixels = NativeImage.read(out.toByteArray());
-			Minecraft.getInstance().execute(() -> {
-				Compat.register(target, pixels);
-				done.run();
-			});
-		} catch (IOException | RuntimeException e) {
-			System.err.println("[Navira Menus] Karte nicht gezeichnet: " + e);
+			task.run();
+		} catch (IOException | RuntimeException | OutOfMemoryError | LinkageError e) {
+			System.err.println("[Navira Menus] Hintergrund nicht gezeichnet: " + e);
 		}
 	}
 
-	// ---- Spielfigur auf der Karte ----
+	/** Übergibt ein Bild an die Grafikkarte. Das geht nur im Hauptthread von Minecraft. */
+	private static void publish(Gfx.Image target, BufferedImage image, Runnable done) throws IOException {
+		ByteArrayOutputStream out = new ByteArrayOutputStream();
+		ImageIO.write(image, "png", out);
+		// Als Datenstrom, weil ältere Versionen sonst nur sehr kleine Bilder annehmen.
+		NativeImage pixels = NativeImage.read(new ByteArrayInputStream(out.toByteArray()));
+		Minecraft.getInstance().execute(() -> {
+			Compat.register(target, pixels);
+			done.run();
+		});
+	}
 
-	/** {@code null}, wenn es keine Karte oder keinen Weg gibt. */
+	// ---- Spielfigur ----
+
+	/** Lage der Figur auf dem Bildschirm: Füße waagerecht und senkrecht, dazu die Größe eines Blocks. */
+	public record Spot(double x, double y, double ground, double block) {
+	}
+
+	/** {@code null}, wenn es noch kein Bild oder hier keinen Platz zum Laufen gibt. */
 	public static Walker walker() {
 		return shown != null && shown.walker.possible() ? shown.walker : null;
 	}
 
-	/** Größe eines Blocks auf dem Bildschirm. */
-	public static double block() {
-		return shown.width / shown.model.width();
-	}
-
-	/** Stelle der Füße auf dem Bildschirm. */
-	public static double feetX() {
-		return x + shown.width * shown.model.imageX(shown.walker.x(), shown.walker.z());
-	}
-
-	public static double feetY() {
-		return y + shown.height * shown.model.imageY(shown.walker.x(), shown.walker.y(), shown.walker.z());
-	}
-
-	public static double groundY() {
-		return y + shown.height * shown.model.imageY(shown.walker.x(), shown.walker.ground(), shown.walker.z());
-	}
-
-	public static float pitch() {
-		return (float) MapModel.pitch();
+	public static Spot spot(int width, int height) {
+		Scene scene = shown.scene;
+		Walker walker = shown.walker;
+		double[] point = new double[3];
+		scene.project(walker.x(), walker.ground(), walker.z(), point);
+		double ground = point[1];
+		scene.project(walker.x(), walker.y(), walker.z(), point);
+		// Das Bild füllt jede Form. Bei anderen Seitenverhältnissen fällt an zwei Rändern etwas weg.
+		double wide = Math.min(1D, width / (double) height / (16D / 9D));
+		double high = Math.min(1D, 16D / 9D * height / width);
+		return new Spot(((point[0] - 0.5D) / wide + 0.5D) * width, ((point[1] - 0.5D) / high + 0.5D) * height, ((ground - 0.5D) / high + 0.5D) * height,
+				Scene.block(point[2]) / high * height);
 	}
 }

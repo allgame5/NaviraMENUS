@@ -61,6 +61,7 @@ public final class Compat {
 			before.close();
 		}
 	}
+
 	public static Holder<SoundEvent> sound(String name) {
 		return Holder.direct(SoundEvent.createVariableRangeEvent(id(name)));
 	}

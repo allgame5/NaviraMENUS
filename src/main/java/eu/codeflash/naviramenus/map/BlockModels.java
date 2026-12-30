@@ -21,7 +21,37 @@ import com.google.gson.JsonParser;
 /** Lädt Blockmodelle und Texturen so, wie das Spiel sie gerade hat, also auch aus Ressourcenpaketen. */
 final class BlockModels {
 	/** Ein Bild aus Farbwerten. Bei animierten Texturen das erste Bild. */
-	record Texture(int width, int height, int[] pixels) {
+	static final class Texture {
+		final int width;
+		final int height;
+		final int[] pixels;
+		/** Durchschnitt aller sichtbaren Bildpunkte, für weit entfernte Blöcke. */
+		final int average;
+		/** Anteil der sichtbaren Bildpunkte. */
+		final double cover;
+
+		Texture(int width, int height, int[] pixels) {
+			this.width = width;
+			this.height = height;
+			this.pixels = pixels;
+			long red = 0;
+			long green = 0;
+			long blue = 0;
+			int count = 0;
+
+			for (int pixel : pixels) {
+				if (pixel >>> 24 > 127) {
+					red += pixel >> 16 & 255;
+					green += pixel >> 8 & 255;
+					blue += pixel & 255;
+					count++;
+				}
+			}
+
+			this.average = count == 0 ? 0 : (int) (red / count) << 16 | (int) (green / count) << 8 | (int) (blue / count);
+			this.cover = count / (double) Math.max(1, pixels.length);
+		}
+
 		int at(double u, double v) {
 			int x = Math.max(0, Math.min(this.width - 1, (int) (u * this.width)));
 			int y = Math.max(0, Math.min(this.height - 1, (int) (v * this.height)));
@@ -50,6 +80,8 @@ final class BlockModels {
 		boolean full;
 		boolean glows;
 		boolean water;
+		/** Hält eine Figur auf, auch wenn man nicht darauf stehen kann, etwa Zäune. */
+		boolean blocks;
 		/** Höhe, auf der man stehen kann, oder -1. */
 		double top = -1D;
 		String name = "";
@@ -64,12 +96,10 @@ final class BlockModels {
 	private final Function<String, InputStream> assets;
 	private final Map<String, JsonObject> json = new HashMap<>();
 	private final Map<String, Texture> textures = new HashMap<>();
-	private final Colors colors;
 
 	/** {@code assets} öffnet eine Datei unter assets/minecraft oder gibt {@code null} zurück. */
-	BlockModels(Function<String, InputStream> assets, String biome) {
+	BlockModels(Function<String, InputStream> assets) {
 		this.assets = assets;
-		this.colors = Colors.of(biome);
 	}
 
 	Shape shape(Terrain.Block block) {
@@ -103,6 +133,8 @@ final class BlockModels {
 			if (!quad.fluid && quad.ny > 0.99D && quad.ax * quad.ax + quad.az * quad.az > 0.7D && quad.bx * quad.bx + quad.bz * quad.bz > 0.7D) {
 				shape.top = Math.max(shape.top, quad.oy);
 			}
+
+			shape.blocks |= !quad.fluid && axis(quad) >= 0 && quad.oy + Math.max(0D, quad.by) > 0.3D;
 
 			if (quad.side >= 0 && opaque(quad.texture) && Math.abs(quad.ax + quad.ay + quad.az) > 0.99D && Math.abs(quad.bx + quad.by + quad.bz) > 0.99D) {
 				covered[quad.side] = true;
@@ -274,7 +306,7 @@ final class BlockModels {
 
 			double[] uv = face.has("uv") ? vector(face.getAsJsonArray("uv")) : defaultUv(side, from, to);
 			map(quad, uv, (int) number(face, "rotation", 0D));
-			quad.tint = face.has("tintindex") ? this.colors.tint(block) : 0xFFFFFF;
+			quad.tint = face.has("tintindex") ? Colors.tint(block) : 0xFFFFFF;
 			quad.shade = !element.has("shade") || element.get("shade").getAsBoolean();
 
 			if (own != null) {
@@ -484,7 +516,7 @@ final class BlockModels {
 		boolean water = name.equals("water");
 		shape.water |= water;
 		shape.glows |= !water;
-		box(shape, 0, 0, 0, 16, 16, 16, name + "_still", water ? this.colors.water() : 0xFFFFFF, true);
+		box(shape, 0, 0, 0, 16, 16, 16, name + "_still", water ? Colors.WATER : 0xFFFFFF, true);
 
 		for (Quad quad : shape.quads) {
 			if (quad.fluid && quad.ny > 0.5D) {

@@ -20,7 +20,21 @@ record Colors(int grass, int leaves, int water) {
 		return new Colors(0x91BD59, 0x77AB2F, 0x3F76E4);
 	}
 
-	int tint(Terrain.Block block) {
+	/** Statt einer Farbe: Sie hängt vom Biom ab. */
+	static final int GRASS = -1;
+	static final int LEAVES = -2;
+	static final int WATER = -3;
+
+	int resolve(int tint) {
+		return switch (tint) {
+			case GRASS -> this.grass;
+			case LEAVES -> this.leaves;
+			case WATER -> this.water;
+			default -> tint;
+		};
+	}
+
+	static int tint(Terrain.Block block) {
 		String name = block.name();
 
 		if (name.equals("spruce_leaves")) {
@@ -32,18 +46,18 @@ record Colors(int grass, int leaves, int water) {
 		}
 
 		if (name.contains("leaves") || name.equals("vine")) {
-			return this.leaves;
+			return LEAVES;
 		}
 
 		if (name.contains("water")) {
-			return this.water;
+			return WATER;
 		}
 
 		return switch (name) {
 			case "lily_pad" -> 0x208030;
 			case "redstone_wire" -> 0xC01808;
 			case "melon_stem", "pumpkin_stem", "attached_melon_stem", "attached_pumpkin_stem" -> 0xC0A030;
-			default -> this.grass;
+			default -> GRASS;
 		};
 	}
 }

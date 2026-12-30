@@ -1,8 +1,9 @@
 package eu.codeflash.naviramenus;
 
+import eu.codeflash.naviramenus.map.WorldMap;
 import net.minecraft.client.gui.screens.TitleScreen;
 
-/** Zeichnet den Hintergrund: das unscharfe, abgedunkelte Bild des Navira Launchers mit leichtem Schneefall. */
+/** Zeichnet den Hintergrund: die gewählte Welt oder, solange es davon kein Bild gibt, das unscharfe Bild des Navira Launchers. */
 public final class SceneRenderer {
 	private static final int FLAKES = 34;
 
@@ -16,9 +17,13 @@ public final class SceneRenderer {
 		float seconds = Math.floorMod(millis, 3_600_000L) / 1000F;
 		SceneView view = SceneView.cover(width, height);
 
-		gfx.image(Gfx.Image.BACKGROUND, view.left(), view.top(), view.width(), view.height());
+		boolean world = Settings.MAP.on() && WorldMap.paint(gfx, width, height);
 
-		if (Settings.PARTICLES.on()) {
+		if (!world) {
+			gfx.image(Gfx.Image.BACKGROUND, view.left(), view.top(), view.width(), view.height());
+		}
+
+		if (!world && Settings.PARTICLES.on()) {
 			paintSnow(gfx, width, height, seconds);
 		}
 

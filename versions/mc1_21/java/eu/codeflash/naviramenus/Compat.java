@@ -50,6 +50,7 @@ public final class Compat {
 	public static void register(Gfx.Image image, com.mojang.blaze3d.platform.NativeImage pixels) {
 		Minecraft.getInstance().getTextureManager().register(IDS[image.ordinal()], new net.minecraft.client.renderer.texture.DynamicTexture(pixels));
 	}
+
 	public static SoundEvent sound(String name) {
 		return SoundEvent.createVariableRangeEvent(id(name));
 	}
