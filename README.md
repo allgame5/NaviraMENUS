@@ -9,11 +9,14 @@ Fabric-Mod, die das Hauptmenü und alle weiteren Menüs von Minecraft in den Sti
 
 ## Was sich ändert
 
-- **fünf Designs mit eigenem Bild, eigener Farbe und eigenen Teilchen:** Winter, Herbst, Bambus, Koralle und Tiefe Stadt, dazu **Vanilla**, das alle Menüs wieder wie im normalen Minecraft aussehen lässt (Optionen → Oberfläche)
+- **fünf Designs mit eigenem Bild, eigener Farbe und eigenen Teilchen:** Winter, Herbst, Bambus, Koralle und Tiefe Stadt, dazu **Vanilla**, das alle Menüs wieder wie im normalen Minecraft aussehen lässt (Optionen → Navira-Design)
 - **deine Spielfigur** steht groß im Menü, atmet, schaut zur Maus und zeigt Gesten; ein Klick löst die nächste aus
 - **Animationen:** Beim Öffnen gleitet alles herein. Beim Betreten einer Welt rennt die Figur los, ein eigener Ladebildschirm zeigt den Fortschritt, danach blendet die Welt mit ihrem Namen ein
 - eigene Startseite: Leiste mit allen Bereichen, Titel mit Startknopf, darunter die zuletzt gespielten Welten und der erste Server als Bildkarten
-- Pausemenü und Optionen in einem gemeinsamen Raster, Welt erstellen mit Bildkarten und Umschaltern
+- Pausemenü im eigenen Raster
+- **schneller Wechsel:** im Pausemenü oder mit der Taste **J** direkt zu einem anderen Server oder in eine andere Welt
+- Optionen, Welt erstellen und alle weiteren Menüs behalten die gewohnte Anordnung von Minecraft
+- Bilder in 4K, Flächen und Symbole auch bei großer GUI scharf
 - leicht abgerundete Knöpfe, Regler, Schalter, Textfelder, Tabs und Scrollbalken in allen Menüs
 - glatte Schrift Rubik; Zeichen, die sie nicht hat, bleiben in der Minecraft-Schrift
 - Klänge für Knöpfe

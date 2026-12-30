@@ -146,23 +146,6 @@ public final class Ui {
 		return (gfx, widget, highlighted) -> segment(gfx, widget, text == null ? label(widget.getMessage()) : text, highlighted, highlighted);
 	}
 
-	/** Teil des großen Umschalters: Symbol oben, Name darunter. */
-	public static void tile(Gfx gfx, AbstractWidget widget, Icon icon, Component text, boolean selected, boolean highlighted) {
-		int x = widget.getX();
-		int y = widget.getY();
-		int width = widget.getWidth();
-		int height = widget.getHeight();
-
-		if (selected || highlighted) {
-			gfx.sprite(selected ? "pill" : "field", x, y, width, height);
-		}
-
-		int content = 10 + 3 + 5;
-		icon.paint(gfx, x + (width - 10) / 2, y + (height - content) / 2, 10);
-		center(gfx, text, Type.SMALL, x + width / 2F, y + (height + content) / 2F - 2F, width - 6,
-				!widget.active ? OFF : selected || highlighted ? INK : MUTED);
-	}
-
 	/** Kleiner Knopf nur mit Symbol, Teil der Leiste oben rechts. */
 	public static PaintedButton.Painter small(Icon icon, boolean danger) {
 		return (gfx, widget, highlighted) -> {

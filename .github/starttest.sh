@@ -49,7 +49,7 @@ for _ in $(seq 1 170); do
 done
 
 import -window root "$bild"
-# Danach typische Untermenüs öffnen: Optionen, Musik-Regler und „Neue Welt“ mit Tabs.
+# Danach typische Untermenüs öffnen: Optionen, Musik-Regler, Design und „Neue Welt“ mit Tabs.
 foto() { import -window root "vorschau-$mc-$1.png"; }
 klick() { xdotool mousemove "$1" "$2" sleep 1 click 1 sleep 5; }
 # Koordinaten: GUI-Größe 4, also Fenster 480 x 270 mal 4.
@@ -59,17 +59,16 @@ xdotool mousemove 1880 250 sleep 2 && foto figur2
 klick 1520 430
 for i in 3 4 5 6; do sleep 0.3; foto "figur$i"; done
 klick 1240 100 && foto optionen
-klick 484 276 && foto grafik
-klick 722 276 && foto musik
-klick 1296 140 && foto vollstaendig
+klick 1276 300 && foto musik
 xdotool key Escape sleep 3
-klick 1672 276 && foto oberflaeche
-xdotool key Escape sleep 4
+klick 1424 48
+foto oberflaeche
+xdotool key Escape sleep 3 key Escape sleep 4
 klick 300 712 && foto welt
 
 # Welt mit erlaubten Befehlen anlegen und die Oberflächen im Spiel fotografieren.
 befehl() { xdotool key t sleep 1.5 type --delay 25 "$1"; xdotool sleep 0.5 key Return sleep 1.5; }
-klick 644 876
+klick 960 588
 foto cheats
 klick 646 1016
 sleep 75
@@ -101,12 +100,16 @@ xdotool key e sleep 4
 foto kreativ
 xdotool key Escape sleep 2 key Escape sleep 3
 foto pause
+# Die erste Karte im Raster öffnet den schnellen Wechsel, hier noch ohne Server.
+klick 328 644
+foto wechsel-leer
+xdotool key Escape sleep 3
 # Designs in der Reihenfolge der Karten; das letzte ist Vanilla und lädt die Texturen neu.
-klick 352 844
-klick 1672 276
-klick 532 448 && foto design-autumn
-klick 1672 448
+klick 1424 48
+klick 532 320 && foto design-autumn
+klick 1672 320
 sleep 25
+xdotool key Escape sleep 3
 foto design-vanilla-pause
 xdotool key Escape sleep 3 key e sleep 4
 foto design-vanilla-inventar
@@ -114,12 +117,12 @@ xdotool key Escape sleep 3 key Escape sleep 3
 # Optionen von Minecraft: der Knopf links oben führt zurück.
 klick 750 631
 foto design-vanilla-optionen
-klick 270 70
+klick 1424 48
 sleep 25
 foto design-zurueck
 # Zurück zur Startseite und die Welt über den Schnellstart wieder öffnen.
 xdotool key Escape sleep 3 key Escape sleep 3
-klick 1032 584
+klick 1032 512
 sleep 25
 foto schnellstart
 # Bildfolge: Knopf drücken und so schnell wie möglich fotografieren, danach alles auf einem Bogen.
@@ -132,22 +135,25 @@ folge() {
 cp -r "run/saves/New World" run/saves/Canyon
 python3 .github/serverliste.py run/servers.dat
 klick 1336 100
-klick 1672 276
-klick 816 448
-xdotool key Escape sleep 11
+klick 1424 48
+klick 816 320
+xdotool key Escape sleep 3 key Escape sleep 11
 foto design-bamboo
 klick 1336 100
-klick 1104 448
-xdotool key Escape sleep 11
+klick 1424 48
+klick 1104 320
+xdotool key Escape sleep 3 key Escape sleep 11
 foto design-coral
 klick 1336 100
-klick 1388 448
-xdotool key Escape sleep 11
+klick 1424 48
+klick 1388 320
+xdotool key Escape sleep 3 key Escape sleep 11
 foto design-city
 klick 1336 100
-klick 248 448
+klick 1424 48
+klick 248 320
 foto designs
-xdotool key Escape sleep 11
+xdotool key Escape sleep 3 key Escape sleep 11
 foto karten
 klick 590 890
 foto karte2
@@ -170,16 +176,24 @@ folge ankunft 32
 sleep 5
 foto weiter
 # Verlassen: Speichern und das Hereingleiten der Startseite.
-xdotool key Escape sleep 4 mousemove 1032 584 sleep 1 click 1
+xdotool key Escape sleep 4 mousemove 1032 512 sleep 1 click 1
 folge verlassen 24
+# Schneller Wechsel mitten im Spiel: Taste J, dann auf die Karte des Servers.
+sleep 8
+xdotool mousemove 300 644 sleep 1 click 1 sleep 25 key j sleep 3
+foto wechsel
+klick 388 308
+sleep 6
+foto gewechselt
+grep -q "Connecting to 10.255.255.1" client.log || ende "Der schnelle Wechsel hat nicht zum Server verbunden."
 
 # Kleine Vorschaubilder auch ins Protokoll, als Base64-JPEG.
 for datei in "$bild" "vorschau-$mc-optionen.png" "vorschau-$mc-musik.png" "vorschau-$mc-welt.png"; do
   [ -f "$datei" ] || continue
   echo "VORSCHAU $(convert "$datei" -quality 82 jpg:- | base64 -w 0)"
 done
-for datei in cheats start hud inventar kreativ pause grafik vollstaendig oberflaeche schnellstart karten karte2 karte3 verbinden verbindet zurueck beitritt ankunft weiter verlassen figur1 figur2 figur3 figur4 figur5 figur6; do
-  echo "SPIELBILD $datei $(convert "vorschau-$mc-$datei.png" -quality 80 jpg:- | base64 -w 0)"
+for datei in cheats start hud inventar kreativ pause wechsel-leer wechsel gewechselt oberflaeche schnellstart karten karte2 karte3 verbinden verbindet zurueck beitritt ankunft weiter verlassen figur1 figur2 figur3 figur4 figur5 figur6; do
+  echo "SPIELBILD ${datei//-/_} $(convert "vorschau-$mc-$datei.png" -quality 80 jpg:- | base64 -w 0)"
 done
 for datei in vorschau-"$mc"-design*.png; do
   name="${datei#vorschau-$mc-}"

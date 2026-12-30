@@ -10,10 +10,7 @@ import java.util.Map;
 
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.gui.components.AbstractWidget;
-import net.minecraft.client.gui.screens.ConnectScreen;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.gui.screens.TitleScreen;
-import net.minecraft.client.multiplayer.resolver.ServerAddress;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.level.storage.LevelSummary;
 
@@ -24,7 +21,6 @@ import net.minecraft.world.level.storage.LevelSummary;
 public final class TitleLayout extends MenuLayout {
 	private static final int BAR = 26;
 	private static final int CARD_HEIGHT = 46;
-	private static final String[] PICTURES = { "autumn", "bridge", "coral", "dropper", "camp", "bamboo" };
 
 	private static final String VERSION = FabricLoader.getInstance().getModContainer("minecraft")
 			.map(minecraft -> minecraft.getMetadata().getVersion().getFriendlyString()).orElse("");
@@ -89,26 +85,13 @@ public final class TitleLayout extends MenuLayout {
 			return;
 		}
 
-		if (entry.world() != null) {
-			Join.start(entry.name(), Component.translatable("menu.singleplayer"),
-					() -> this.client.createWorldOpenFlows().openWorld(entry.world().getLevelId(), () -> Compat.open(current -> new TitleScreen())));
-		} else {
-			Join.start(entry.name(), Component.translatable("menu.multiplayer"),
-					() -> ConnectScreen.startConnecting(this.screen, this.client, ServerAddress.parseString(entry.server().ip), entry.server(), false, null));
-		}
+		Join.start(entry.name(), Component.translatable(entry.world() != null ? "menu.singleplayer" : "menu.multiplayer"), () -> entry.open(this.client, this.screen));
 	}
 
 	private void paintCard(Gfx gfx, AbstractWidget widget, int index, boolean highlighted) {
 		if (index < this.entries.size()) {
 			Recent.Entry entry = this.entries.get(index);
-			int x = widget.getX();
-			int y = widget.getY();
-			gfx.sprite("art_" + picture(index), x, y, widget.getWidth(), widget.getHeight());
-			Ui.picture(gfx, widget, Ui.Type.NORMAL, entry.name(), entry == current(), highlighted);
-
-			if (entry.server() != null) {
-				Icon.SERVER.paint(gfx, x + widget.getWidth() - 16, y + 6, 10);
-			}
+			Cards.paint(gfx, widget, Cards.picture(this.entries, index), entry, entry == current(), highlighted);
 		}
 	}
 
@@ -284,23 +267,6 @@ public final class TitleLayout extends MenuLayout {
 		LevelSummary world = entry.world();
 		return List.of(Component.translatable("menu.singleplayer"),
 				world.isHardcore() ? Component.translatable("gameMode.hardcore") : world.getGameMode().getShortDisplayName());
-	}
-
-	/** Jede Welt behält möglichst ihr Bild. Nebeneinander kommt keines doppelt vor. */
-	private String picture(int index) {
-		List<String> used = new ArrayList<>();
-
-		for (int i = 0; i <= index; i++) {
-			int number = Math.floorMod(this.entries.get(i).id().hashCode(), PICTURES.length);
-
-			while (used.contains(PICTURES[number])) {
-				number = (number + 1) % PICTURES.length;
-			}
-
-			used.add(PICTURES[number]);
-		}
-
-		return used.get(index);
 	}
 
 	private Component greeting() {

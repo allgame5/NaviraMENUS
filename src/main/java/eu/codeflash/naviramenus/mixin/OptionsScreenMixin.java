@@ -6,19 +6,18 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-import eu.codeflash.naviramenus.MenuLayout;
-import eu.codeflash.naviramenus.MenuView;
-import eu.codeflash.naviramenus.OptionsLayout;
+import eu.codeflash.naviramenus.LayoutScreen;
 import eu.codeflash.naviramenus.Theme;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.options.OptionsScreen;
 import net.minecraft.network.chat.Component;
 
+/** Die Optionen behalten die Anordnung von Minecraft. Dazu kommt nur der Weg zum Design. */
 @Mixin(OptionsScreen.class)
-abstract class OptionsScreenMixin extends Screen implements MenuView {
+abstract class OptionsScreenMixin extends Screen {
 	@Unique
-	private OptionsLayout naviramenus$layout;
+	private Button naviramenus$design;
 
 	private OptionsScreenMixin(Component title) {
 		super(title);
@@ -26,27 +25,27 @@ abstract class OptionsScreenMixin extends Screen implements MenuView {
 
 	@Inject(method = "init", at = @At("TAIL"))
 	private void naviramenus$create(CallbackInfo ci) {
-		this.naviramenus$layout = OptionsLayout.create(this);
-
-		if (Theme.vanilla()) {
-			// Der einzige Zusatz im Vanilla-Design: der Weg zurück.
-			addRenderableWidget(Button.builder(Component.translatable("naviramenus.theme.restore"), button -> Theme.restore()).bounds(8, 8, 120, 20).build());
-		}
-
-		if (this.naviramenus$layout != null) {
-			this.naviramenus$layout.widgets().forEach(this::addRenderableWidget);
-		}
+		this.naviramenus$design = addRenderableWidget(Button.builder(Component.translatable("naviramenus.design"), button -> {
+			if (Theme.vanilla()) {
+				Theme.restore();
+			} else {
+				LayoutScreen.design();
+			}
+		}).bounds(0, 0, 84, 16).build());
+		naviramenus$place();
 	}
 
-	@Inject(method = "removed", at = @At("TAIL"))
-	private void naviramenus$close(CallbackInfo ci) {
-		if (this.naviramenus$layout != null) {
-			this.naviramenus$layout.close();
-		}
+	@Inject(method = "repositionElements", at = @At("TAIL"))
+	private void naviramenus$resize(CallbackInfo ci) {
+		naviramenus$place();
 	}
 
-	@Override
-	public MenuLayout naviramenus$layout() {
-		return this.naviramenus$layout;
+	/** Bündig mit den Knöpfen von Minecraft, in der Zeile des Titels. */
+	@Unique
+	private void naviramenus$place() {
+		if (this.naviramenus$design != null) {
+			this.naviramenus$design.setX(Math.min(this.width / 2 + 155, this.width - 6) - 84);
+			this.naviramenus$design.setY(4);
+		}
 	}
 }

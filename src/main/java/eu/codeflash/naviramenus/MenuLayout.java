@@ -66,6 +66,10 @@ public abstract class MenuLayout {
 		return this.own;
 	}
 
+	/** Beim Schließen eigener Seiten. */
+	void close() {
+	}
+
 	/** Läuft vor jedem Bild, damit auch Knöpfe ihren Platz finden, die andere Mods erst später einfügen. */
 	public abstract void frame(Gfx gfx);
 

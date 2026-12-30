@@ -25,10 +25,12 @@ public final class PauseLayout extends MenuLayout {
 
 	private final Map<AbstractWidget, Part> parts = new IdentityHashMap<>();
 	private final AbstractWidget player;
+	private final AbstractWidget change;
 
 	private PauseLayout(Screen screen) {
 		super(screen);
 		this.player = figure();
+		this.change = add(Ui.button(Component.translatable("naviramenus.switch"), button -> LayoutScreen.change(), Ui.row(Icon.SERVER)));
 	}
 
 	/** {@code null}: Mit F3 + Esc pausiert das Spiel ohne Menü, oder das Fenster ist zu klein. */
@@ -40,7 +42,7 @@ public final class PauseLayout extends MenuLayout {
 	public void frame(Gfx gfx) {
 		AbstractWidget back = null;
 		AbstractWidget quit = null;
-		List<AbstractWidget> buttons = new ArrayList<>();
+		List<AbstractWidget> buttons = new ArrayList<>(List.of(this.change));
 		List<AbstractWidget> icons = new ArrayList<>();
 
 		for (AbstractWidget widget : foreign()) {
