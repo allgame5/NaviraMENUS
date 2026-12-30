@@ -133,5 +133,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           tag="v$(sed -n 's/^mod_version=//p' gradle.properties)"
-          gh release view "$tag" >/dev/null 2>&1 || gh release create "$tag" --target "$GITHUB_SHA" --title "Navira Menus $tag" --notes "Eine Datei für Minecraft 1.21 bis 26.4.1. Braucht Fabric, die Fabric API und NaviraCORE: https://github.com/allgame5/NaviraCORE/releases/latest"
+          gh release view "$tag" >/dev/null 2>&1 || gh release create "$tag" --target "$GITHUB_SHA" --title "Navira Menus $tag" --notes-file .github/release-notes.md
           gh release upload "$tag" fertig/NaviraMenus.jar --clobber

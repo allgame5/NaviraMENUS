@@ -103,6 +103,12 @@ public final class Ui {
 				icon, type, text == null ? label(widget.getMessage()) : text, widget.active ? INK : OFF);
 	}
 
+	/** Gewöhnlicher Knopf auf einer dunklen Fläche, im Ton der Regler und Schalter daneben. */
+	static PaintedButton.Painter plain() {
+		return (gfx, widget, highlighted) -> filled(gfx, widget, !widget.active ? "soft_off" : highlighted ? "field_hover" : "field",
+				null, Type.NORMAL, widget.getMessage(), widget.active ? INK : OFF);
+	}
+
 	private static void filled(Gfx gfx, AbstractWidget widget, String sprite, Icon icon, Type type, Component text, int argb) {
 		int x = widget.getX();
 		int y = widget.getY();
@@ -144,23 +150,6 @@ public final class Ui {
 	/** Eintrag der Leiste oben. */
 	public static PaintedButton.Painter tab(Component text) {
 		return (gfx, widget, highlighted) -> segment(gfx, widget, text == null ? label(widget.getMessage()) : text, highlighted, highlighted);
-	}
-
-	/** Teil des großen Umschalters: Symbol oben, Name darunter. */
-	public static void tile(Gfx gfx, AbstractWidget widget, Icon icon, Component text, boolean selected, boolean highlighted) {
-		int x = widget.getX();
-		int y = widget.getY();
-		int width = widget.getWidth();
-		int height = widget.getHeight();
-
-		if (selected || highlighted) {
-			gfx.sprite(selected ? "pill" : "field", x, y, width, height);
-		}
-
-		int content = 10 + 3 + 5;
-		icon.paint(gfx, x + (width - 10) / 2, y + (height - content) / 2, 10);
-		center(gfx, text, Type.SMALL, x + width / 2F, y + (height + content) / 2F - 2F, width - 6,
-				!widget.active ? OFF : selected || highlighted ? INK : MUTED);
 	}
 
 	/** Kleiner Knopf nur mit Symbol, Teil der Leiste oben rechts. */

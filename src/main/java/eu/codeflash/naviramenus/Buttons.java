@@ -1,11 +1,27 @@
 package eu.codeflash.naviramenus;
 
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.network.chat.Component;
+
 /** Entscheidet für jeden Knopf, ob die Mod ihn zeichnet. */
 public final class Buttons {
 	private static final float GLOW_SECONDS = 0.14F;
 	private static final java.util.Map<Object, float[]> GLOW = new java.util.WeakHashMap<>();
 
+	/** Schlichte Knöpfe von Minecraft und anderen Mods. Direkt gezeichnet sind sie schärfer als aus dem Sammelbild. */
+	private static final PaintedButton.Painter PLAIN = Ui.plain();
+	private static Class<?> plain;
+
 	private Buttons() {
+	}
+
+	/** Klasse gewöhnlicher Knöpfe. Knöpfe mit eigenem Bild haben eine andere, ihr Name wechselt je Version. */
+	private static Class<?> plain() {
+		if (plain == null) {
+			plain = Button.builder(Component.empty(), button -> { }).build().getClass();
+		}
+
+		return plain;
 	}
 
 	public static boolean paint(Object button, Gfx gfx) {
@@ -16,7 +32,11 @@ public final class Buttons {
 		PaintedButton.Painter painter = ((PaintedButton) button).naviramenus$painter();
 
 		if (painter == null) {
-			return OptionRow.paintCycle(button, gfx);
+			if (button.getClass() != plain()) {
+				return OptionRow.paintCycle(button, gfx);
+			}
+
+			painter = PLAIN;
 		}
 
 		net.minecraft.client.gui.components.AbstractWidget widget = (net.minecraft.client.gui.components.AbstractWidget) button;

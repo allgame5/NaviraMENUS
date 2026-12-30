@@ -33,7 +33,6 @@ final class Sprites {
 		add("ring", 88, 50, 6, 6, 6, 6);
 		add("ring_hover", 88, 50, 6, 6, 6, 6);
 		add("ring_on", 88, 50, 7, 7, 7, 7);
-		add("segment", 96, 20, 6, 6, 6, 6);
 		add("soft", 96, 20, 5, 5, 5, 5);
 		add("soft_hover", 96, 20, 5, 5, 5, 5);
 		add("soft_off", 96, 20, 5, 5, 5, 5);

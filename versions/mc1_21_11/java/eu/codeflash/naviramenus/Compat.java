@@ -3,11 +3,14 @@ package eu.codeflash.naviramenus;
 import java.util.HashMap;
 import java.util.Map;
 
+import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
+import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.PlayerSkinWidget;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.FontDescription;
@@ -46,6 +49,15 @@ public final class Compat {
 
 	public static Style font(Style style, String name) {
 		return style.withFont(new FontDescription.Resource(id(name)));
+	}
+
+	/** Verlässt Welt oder Server wie der Knopf im Pausemenü. */
+	static void leave(Minecraft client) {
+		client.disconnectFromWorld(ClientLevel.DEFAULT_QUIT_MESSAGE);
+	}
+
+	static KeyMapping key(String name, int code) {
+		return KeyBindingHelper.registerKeyBinding(new KeyMapping(name, code, KeyMapping.Category.register(id("main"))));
 	}
 
 	/** Vanillas eigene, mit der Maus drehbare Skin-Vorschau. */
