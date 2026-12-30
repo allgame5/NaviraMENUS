@@ -144,6 +144,7 @@ public abstract class MenuLayout {
 	/** Stellt die Figur mittig in den freien Platz neben der Spalte. */
 	protected final void placeFigure(AbstractWidget figure) {
 		if (figure != null) {
+			AnimatedPlayer.tint(-1);
 			figure.setX((margin() + column() + this.screen.width - margin() - figure.getWidth()) / 2);
 			figure.setY(this.screen.height - FOOT - figure.getHeight());
 		}

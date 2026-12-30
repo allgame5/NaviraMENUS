@@ -1,9 +1,9 @@
 package eu.codeflash.naviramenus;
 
-import eu.codeflash.naviramenus.map.WorldMap;
+import eu.codeflash.naviramenus.stage.Theater;
 import net.minecraft.client.gui.screens.TitleScreen;
 
-/** Zeichnet den Hintergrund: die gewählte Welt oder, solange es davon kein Bild gibt, das unscharfe Bild des Navira Launchers. */
+/** Zeichnet den Hintergrund: eine 3D-Welt mit Tag und Nacht oder, solange sie lädt, das unscharfe Bild des Navira Launchers. */
 public final class SceneRenderer {
 	private static final int FLAKES = 34;
 
@@ -17,7 +17,7 @@ public final class SceneRenderer {
 		float seconds = Math.floorMod(millis, 3_600_000L) / 1000F;
 		SceneView view = SceneView.cover(width, height);
 
-		boolean world = Settings.MAP.on() && WorldMap.paint(gfx, width, height);
+		boolean world = Settings.MAP.on() && Theater.paint(gfx, width, height);
 
 		if (!world) {
 			gfx.image(Gfx.Image.BACKGROUND, view.left(), view.top(), view.width(), view.height());
@@ -26,6 +26,8 @@ public final class SceneRenderer {
 		if (!world && Settings.PARTICLES.on()) {
 			paintSnow(gfx, width, height, seconds);
 		}
+
+		AnimatedPlayer.tint(-1);
 
 		if (screen instanceof TitleScreen && screen instanceof MenuView menu && menu.naviramenus$layout() != null) {
 			menu.naviramenus$layout().frame(gfx);

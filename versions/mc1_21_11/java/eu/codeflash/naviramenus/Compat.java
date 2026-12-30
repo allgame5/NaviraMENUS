@@ -37,16 +37,6 @@ public final class Compat {
 		return Identifier.fromNamespaceAndPath("naviramenus", path);
 	}
 
-	/** Datei unter assets/minecraft, auch aus Ressourcenpaketen, oder {@code null}. */
-	public static java.io.InputStream vanilla(String path) {
-		try {
-			var resource = Minecraft.getInstance().getResourceManager().getResource(Identifier.fromNamespaceAndPath("minecraft", path));
-			return resource.isPresent() ? resource.get().open() : null;
-		} catch (java.io.IOException | RuntimeException e) {
-			return null;
-		}
-	}
-
 	/** Macht ein im Spiel entstandenes Bild unter dem Namen von {@code image} verfügbar. Nur im Hauptthread. */
 	public static void register(Gfx.Image image, com.mojang.blaze3d.platform.NativeImage pixels) {
 		Minecraft.getInstance().getTextureManager().register(IDS[image.ordinal()], new net.minecraft.client.renderer.texture.DynamicTexture(() -> image.path, pixels));
@@ -85,6 +75,11 @@ public final class Compat {
 			@Override
 			public void image(Image image, int x, int y, float u, float v, int width, int height, int textureWidth, int textureHeight) {
 				graphics.blit(RenderPipelines.GUI_TEXTURED, ids[image.ordinal()], x, y, u, v, width, height, textureWidth, textureHeight);
+			}
+
+			@Override
+			public void image(Image image, int x, int y, int width, int height, int argb) {
+				graphics.blit(RenderPipelines.GUI_TEXTURED, ids[image.ordinal()], x, y, 0F, 0F, width, height, width, height, argb);
 			}
 
 			@Override

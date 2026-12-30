@@ -36,16 +36,6 @@ public final class Compat {
 		return ResourceLocation.fromNamespaceAndPath("naviramenus", path);
 	}
 
-	/** Datei unter assets/minecraft, auch aus Ressourcenpaketen, oder {@code null}. */
-	public static java.io.InputStream vanilla(String path) {
-		try {
-			var resource = Minecraft.getInstance().getResourceManager().getResource(ResourceLocation.fromNamespaceAndPath("minecraft", path));
-			return resource.isPresent() ? resource.get().open() : null;
-		} catch (java.io.IOException | RuntimeException e) {
-			return null;
-		}
-	}
-
 	/** Macht ein im Spiel entstandenes Bild unter dem Namen von {@code image} verfügbar. Nur im Hauptthread. */
 	public static void register(Gfx.Image image, com.mojang.blaze3d.platform.NativeImage pixels) {
 		Minecraft.getInstance().getTextureManager().register(IDS[image.ordinal()], new net.minecraft.client.renderer.texture.DynamicTexture(pixels));
@@ -85,6 +75,15 @@ public final class Compat {
 			public void image(Image image, int x, int y, float u, float v, int width, int height, int textureWidth, int textureHeight) {
 				RenderSystem.enableBlend();
 				graphics.blit(ids[image.ordinal()], x, y, u, v, width, height, textureWidth, textureHeight);
+				RenderSystem.disableBlend();
+			}
+
+			@Override
+			public void image(Image image, int x, int y, int width, int height, int argb) {
+				RenderSystem.enableBlend();
+				graphics.setColor((argb >> 16 & 255) / 255F, (argb >> 8 & 255) / 255F, (argb & 255) / 255F, (argb >>> 24) / 255F);
+				graphics.blit(ids[image.ordinal()], x, y, 0F, 0F, width, height, width, height);
+				graphics.setColor(1F, 1F, 1F, 1F);
 				RenderSystem.disableBlend();
 			}
 

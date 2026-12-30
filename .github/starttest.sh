@@ -125,13 +125,8 @@ klick 1664 140
 sleep 25
 xdotool key Escape sleep 3 key e sleep 4
 foto vanilla
-# Zurück auf den Boden, dann zur Startseite: Die Welt soll den Hintergrund bilden.
-xdotool key Escape sleep 3
-befehl "/tp @s 60 200 60"
-sleep 6
-befehl "/execute in minecraft:overworld positioned 60 0 60 positioned over world_surface run tp @s ~ ~ ~"
-sleep 4
-xdotool key Escape sleep 3
+# Zurück zur Startseite und die Welt über den Schnellstart wieder öffnen.
+xdotool key Escape sleep 3 key Escape sleep 3
 klick 1032 584
 sleep 25
 foto schnellstart
@@ -149,6 +144,8 @@ foto karte2
 klick 256 880
 sleep 4
 foto karte3
+# Ein Tag dauert fünf Minuten: vier Bilder daraus.
+for i in 1 2 3 4; do sleep 55; foto "tag$i"; done
 klick 300 644
 sleep 40
 foto weiter
@@ -158,7 +155,7 @@ for datei in "$bild" "vorschau-$mc-optionen.png" "vorschau-$mc-musik.png" "vorsc
   [ -f "$datei" ] || continue
   echo "VORSCHAU $(convert "$datei" -quality 82 jpg:- | base64 -w 0)"
 done
-for datei in cheats start hud inventar rezeptbuch kreativ pause einstellungen vanilla grafik vollstaendig oberflaeche schnellstart karten karte2 karte3 lauf1 lauf2 lauf3 lauf4 lauf5 lauf6 lauf7 lauf8 weiter figur1 figur2 figur3 figur4 figur5 figur6; do
+for datei in cheats start hud inventar rezeptbuch kreativ pause einstellungen vanilla grafik vollstaendig oberflaeche schnellstart karten karte2 karte3 tag1 tag2 tag3 tag4 lauf1 lauf2 lauf3 lauf4 lauf5 lauf6 lauf7 lauf8 weiter figur1 figur2 figur3 figur4 figur5 figur6; do
   echo "SPIELBILD $datei $(convert "vorschau-$mc-$datei.png" -quality 80 jpg:- | base64 -w 0)"
 done
 for datei in vorschau-"$mc"-block-*.png; do

@@ -38,16 +38,6 @@ public final class Compat {
 		return Identifier.fromNamespaceAndPath("naviramenus", path);
 	}
 
-	/** Datei unter assets/minecraft, auch aus Ressourcenpaketen, oder {@code null}. */
-	public static java.io.InputStream vanilla(String path) {
-		try {
-			var resource = Minecraft.getInstance().getResourceManager().getResource(Identifier.fromNamespaceAndPath("minecraft", path));
-			return resource.isPresent() ? resource.get().open() : null;
-		} catch (java.io.IOException | RuntimeException e) {
-			return null;
-		}
-	}
-
 	private static final java.util.Map<Gfx.Image, net.minecraft.client.renderer.texture.TextureResources> TEXTURES = new java.util.EnumMap<>(Gfx.Image.class);
 
 	/** Macht ein im Spiel entstandenes Bild unter dem Namen von {@code image} verfügbar. Nur im Hauptthread. */
@@ -95,6 +85,11 @@ public final class Compat {
 			@Override
 			public void image(Image image, int x, int y, float u, float v, int width, int height, int textureWidth, int textureHeight) {
 				graphics.blit(GuiPipeline.TEXTURED, ids[image.ordinal()], x, y, u, v, width, height, textureWidth, textureHeight);
+			}
+
+			@Override
+			public void image(Image image, int x, int y, int width, int height, int argb) {
+				graphics.blit(GuiPipeline.TEXTURED, ids[image.ordinal()], x, y, 0F, 0F, width, height, width, height, argb);
 			}
 
 			@Override

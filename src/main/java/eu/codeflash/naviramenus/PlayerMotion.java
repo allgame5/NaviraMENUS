@@ -4,7 +4,7 @@ import java.util.IdentityHashMap;
 import java.util.Map;
 import java.util.function.Supplier;
 
-import eu.codeflash.naviramenus.map.Walker;
+import eu.codeflash.naviramenus.stage.Walker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.model.geom.ModelPart;

@@ -9,17 +9,16 @@ Fabric-Mod, die das Hauptmenü und alle weiteren Menüs von Minecraft in den Sti
 
 ## Was sich ändert
 
-- Hintergrund „Lagerfeuer im Schnee“ mit bewegten Flammen, Funken und Schnee, auch hinter Optionen, Weltauswahl und Mehrspieler
-- eigene Startseite: Navira-Logo, blauer Hauptknopf, leicht abgerundete Glas-Knöpfe, kleine Knöpfe (auch von anderen Mods) in einer Reihe, rechts dein drehbarer Skin
-- leicht abgerundete Glas-Knöpfe, Regler mit blauer Füllung und schmalem Griff, passende Textfelder, Tabs, Häkchen und Scrollbalken in allen Menüs
+- **3D-Welt mit Tag und Nacht als Hintergrund:** vier Minecraft-Kulissen (Insel, Dschungel, Mesa, Spawn) mit Sonne, Mond, Sternen, ziehenden Wolken und wandernden Schatten; ein Tag dauert fünf Minuten
+- **deine Spielfigur läuft darin herum**, mit deinem Skin, auf festen Wegen, mit Sprüngen und Gesten; ein Klick auf sie löst die nächste Geste aus
+- eigene Startseite: Leiste mit allen Bereichen, Titel mit Startknopf, darunter die zuletzt gespielten Welten und der erste Server als Bildkarten
+- Pausemenü und Optionen in einem gemeinsamen Raster, Welt erstellen mit Bildkarten und Umschaltern
+- leicht abgerundete Knöpfe, Regler, Schalter, Textfelder, Tabs und Scrollbalken in allen Menüs
 - glatte Schrift Rubik im ganzen Spiel; Zeichen, die sie nicht hat, bleiben in der Minecraft-Schrift
 - im Spiel: neue Hotbar, plastische 3D-Herzen, -Keulen, -Rüstung und -Luftblasen, XP-Leiste, Bossleisten und Fadenkreuz
 - Inventar, Kreativmenü, Rezeptbuch, Truhen, Werkbank, Öfen und alle anderen Vanilla-Fenster als dunkles Glas (Fenster anderer Mods bleiben, wie sie sind)
-
 - Klänge für Knöpfe und Meldungen
-- Startseite mit Kopfleiste und Schnellstart für die letzte Welt oder den ersten Server
-- Optionen mit Seitenleiste, neues Pausemenü, Welt erstellen mit Umschaltern
-- Optionen → Oberfläche: Schnee, Figur, Klänge, Hotbar, Fenster und Schrift einzeln abschaltbar
+- Optionen → Oberfläche: 3D-Welt, Figur, Bewegung, Klänge, Hotbar, Fenster und Schrift einzeln abschaltbar
 
 Items und Blöcke bleiben unverändert.
 
@@ -30,12 +29,12 @@ Jeder Push startet **Actions → Mod bauen**: alle Versionen bauen und in eine J
 - `src/main` – gemeinsamer Code, Texturen, Schrift und Übersetzungen
 - `versions/<ära>` – nur das, was in dieser Minecraft-Version anders heißt
 - `targets.json` – Liste der gebauten Versionen
+- `werkzeug/kulissen` – berechnet aus Mineways-Modellen die Hintergründe und Laufwege (`backen.sh <Ordner>`); die Modelle selbst liegen nicht im Repo
 - `.github/zusammenbauen.py` – packt alle Versionen in eine Datei
 
 ## Gut zu wissen
 
 - Die kleinen Realms-Hinweissymbole und der gelbe Splash-Text im Hauptmenü sind ausgeblendet.
-- In sehr kleinen Fenstern bleibt das Menü mittig und ohne Figur.
 - Schrift: Rubik, SIL Open Font License (`font-license.txt`)
 - Symbole: überwiegend [Lucide](https://lucide.dev), ISC und MIT (`lucide-license.txt`)
 - Klänge: [Kenney](https://kenney.nl/assets/interface-sounds), CC0 (`kenney-license.txt`)

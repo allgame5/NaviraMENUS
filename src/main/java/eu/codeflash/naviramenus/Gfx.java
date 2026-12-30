@@ -18,15 +18,17 @@ public interface Gfx {
 		image(image, x, y, 0F, 0F, width, height, width, height);
 	}
 
+	/** Ganzes Bild, mit einer Farbe samt Deckkraft multipliziert. */
+	void image(Image image, int x, int y, int width, int height, int argb);
+
 	/** Schreibt alles auf den Bildschirm, bevor Minecraft den Hintergrund weichzeichnet. */
 	default void finish() {
 	}
 
 	enum Image {
-		BACKGROUND, MARK, SHADOW, ICONS,
-		/** Entstehen erst im Spiel, siehe WorldMap. */
-		MAP, CARD_1, CARD_2, CARD_3,
-		FRONT_0, FRONT_1, FRONT_2, FRONT_3, FRONT_4, FRONT_5, FRONT_6, FRONT_7, FRONT_8, FRONT_9;
+		BACKGROUND, MARK, SHADOW, ICONS, SUN, MOON, GLOW,
+		/** Entstehen erst im Spiel, siehe Theater. */
+		LAND_1, LAND_2, CARD_1, CARD_2, CARD_3;
 
 		public final String path = "textures/gui/" + name().toLowerCase(java.util.Locale.ROOT) + ".png";
 	}
