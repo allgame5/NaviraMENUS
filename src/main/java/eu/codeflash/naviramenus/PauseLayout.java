@@ -80,6 +80,8 @@ public final class PauseLayout extends MenuLayout {
 			info = Component.literal("XYZ  " + this.client.player.getBlockX() + " / " + this.client.player.getBlockY() + " / " + this.client.player.getBlockZ());
 		}
 
+		// Bei ungerader Zahl bekommt der schnelle Wechsel eine ganze Zeile, so bleibt unten keine Lücke.
+		boolean wide = buttons.size() % 2 == 1;
 		int rows = (buttons.size() + 1) / 2;
 		int top = BAR_TOP + BAR_HEIGHT;
 		int bottom = this.screen.height - margin();
@@ -96,7 +98,15 @@ public final class PauseLayout extends MenuLayout {
 			place(quit, edge() + column() - LEAVE, y, LEAVE, MAIN_BUTTON);
 		}
 
-		grid(buttons, 2, edge(), y + MAIN_BUTTON + gap, column(), ROW, gap);
+		int below = y + MAIN_BUTTON + gap;
+
+		if (wide) {
+			place(this.change, edge(), below, column(), ROW);
+			buttons.remove(this.change);
+			below += ROW + gap;
+		}
+
+		grid(buttons, 2, edge(), below, column(), ROW, gap);
 	}
 
 	private boolean local() {

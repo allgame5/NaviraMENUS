@@ -31,6 +31,7 @@ public abstract class MenuLayout {
 	protected static final int MAIN_BUTTON = 26;
 	private static final int DIM = 0xA8070A10;
 	private static final int PLAIN = 0xA00D121B;
+	private static final int VEIL = 0x660D121B;
 	private static final int DIM_PAUSE = 0x59070A10;
 	private static final int DIM_WORLD = 0xB8070A10;
 
@@ -39,7 +40,7 @@ public abstract class MenuLayout {
 	private final List<AbstractWidget> own = new ArrayList<>();
 	private static Screen shown;
 	/** Seit wann dieser Bildschirm zu sehen ist. Beim Vergrößern des Fensters oder Zurückkehren steht alles sofort. */
-	protected final long opened;
+	protected long opened;
 	/** Wie weit die Leisten oben und die linke Spalte noch von ihrem Platz entfernt sind, 1 bis 0. */
 	protected float raised;
 	protected float aside;
@@ -88,7 +89,8 @@ public abstract class MenuLayout {
 		if (screen instanceof MenuView view && view.naviramenus$layout() != null) {
 			view.naviramenus$layout().frame(gfx);
 		} else if (screen.getClass().getName().startsWith("net.minecraft.")) {
-			gfx.sprite("panel", 6, 4, width - 12, height - 8);
+			// Volle Fläche statt Rahmen, denn die Knöpfe von Minecraft reichen bis kurz vor den Rand.
+			gfx.fill(0, 0, width, height, VEIL);
 		} else {
 			// Bildschirme anderer Mods nutzen oft die ganze Fläche, ein Rahmen würde sie zerschneiden.
 			gfx.fill(0, 0, width, height, PLAIN);
@@ -233,7 +235,10 @@ public abstract class MenuLayout {
 
 	/** Zeichen und Schriftzug oben links. */
 	protected final void brand(Gfx gfx, boolean name) {
-		gfx.image(Gfx.Image.MARK, margin(), barTop() + (BAR_HEIGHT - 16) / 2, 16, 16);
+		// Nach dem Start fliegt das Logo erst noch hierher.
+		if (!Start.flying()) {
+			gfx.image(Gfx.Image.MARK, margin(), barTop() + (BAR_HEIGHT - 16) / 2, 16, 16);
+		}
 
 		if (name) {
 			Ui.left(gfx, Component.literal("Navira"), Ui.Type.HEAD, margin() + 22, barTop() + BAR_HEIGHT / 2F, 60, Ui.INK);

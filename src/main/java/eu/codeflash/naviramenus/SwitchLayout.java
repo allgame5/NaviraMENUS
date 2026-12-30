@@ -13,7 +13,7 @@ import net.minecraft.world.level.storage.LevelResource;
 
 /** Schneller Wechsel: alle Server der Liste und die zuletzt gespielten Welten als Karten. Ein Klick genügt. */
 final class SwitchLayout extends MenuLayout {
-	private static final int CARD = 46;
+	private static final int CARD = 54;
 
 	private final List<Recent.Entry> entries;
 	private final List<AbstractWidget> cards = new ArrayList<>();
@@ -43,7 +43,7 @@ final class SwitchLayout extends MenuLayout {
 		this.back = add(Ui.button(CommonComponents.GUI_BACK, button -> screen.onClose(), Ui.primary(null, Ui.Type.NORMAL, null)));
 		this.more = add(Ui.button(Component.translatable("naviramenus.switch.more"), button -> this.page++, Ui.soft(Icon.MORE, Ui.Type.NORMAL, null)));
 		// Im Vanilla-Design zeichnet Minecraft die Knöpfe, der Platz kommt trotzdem von hier.
-		arrange(Panel.of(screen));
+		arrange(panel());
 	}
 
 	private boolean here(Recent.Entry entry) {
@@ -68,18 +68,32 @@ final class SwitchLayout extends MenuLayout {
 
 	@Override
 	public void frame(Gfx gfx) {
-		Panel panel = Panel.of(this.screen);
+		Panel panel = panel();
 		panel.paint(gfx, Component.translatable("naviramenus.switch"));
 		arrange(panel);
 
 		if (this.entries.isEmpty()) {
-			Ui.center(gfx, Component.translatable("naviramenus.switch.empty"), Ui.Type.NORMAL, this.screen.width / 2F, this.screen.height / 2F, panel.inner(), Ui.MUTED);
+			Ui.center(gfx, Component.translatable("naviramenus.switch.empty"), Ui.Type.NORMAL, this.screen.width / 2F, (panel.top() + panel.bottom()) / 2F, panel.inner(), Ui.MUTED);
 		}
 	}
 
+	private int columns() {
+		return this.screen.width >= 440 ? 3 : 2;
+	}
+
+	/** So viele Zeilen, wie die Karten brauchen, höchstens so viele, wie auf den Bildschirm passen. */
+	private int rows() {
+		int most = Math.max(1, (Panel.room(this.screen) + GAP) / (CARD + GAP));
+		return Math.max(1, Math.min(most, (this.entries.size() + columns() - 1) / columns()));
+	}
+
+	private Panel panel() {
+		return Panel.of(this.screen, rows() * (CARD + GAP) - GAP);
+	}
+
 	private void arrange(Panel panel) {
-		int columns = panel.inner() >= 380 ? 3 : 2;
-		int rows = Math.max(1, (panel.bottom() - panel.top() + GAP) / (CARD + GAP));
+		int columns = columns();
+		int rows = rows();
 		int size = columns * rows;
 		int pages = Math.max(1, (this.cards.size() + size - 1) / size);
 		int from = this.page % pages * size;

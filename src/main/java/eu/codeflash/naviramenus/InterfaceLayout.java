@@ -40,11 +40,18 @@ final class InterfaceLayout extends MenuLayout {
 
 	@Override
 	public void frame(Gfx gfx) {
-		Panel panel = Panel.of(this.screen);
+		int rows = (this.toggles.size() + 1) / 2;
+		// Auf niedrigen Bildschirmen rücken die Schalter enger zusammen.
+		int gap = Math.max(1, Math.min(6, (Panel.room(this.screen) - THEMES - Panel.SPACE - rows * ROW) / Math.max(1, rows - 1)));
+		Panel panel = Panel.of(this.screen, THEMES + Panel.SPACE + rows * (ROW + gap) - gap);
 		panel.paint(gfx, Component.translatable("naviramenus.design"));
 		place(this.done, panel.right() - 68, panel.y() + Panel.PAD, 68, Panel.HEAD);
 		grid(this.themes, this.themes.size(), panel.left(), panel.top(), panel.inner(), THEMES, 0);
-		grid(this.toggles, 2, panel.left(), panel.top() + THEMES + 10, panel.inner(), ROW, 5);
+		grid(this.toggles, 2, panel.left(), panel.top() + THEMES + Panel.SPACE, panel.inner(), ROW, gap);
+
+		if (this.toggles.size() % 2 == 1) {
+			this.toggles.get(this.toggles.size() - 1).setWidth(panel.inner());
+		}
 	}
 
 	/** Beim Verlassen: Schalter speichern und geänderte Teile der Oberfläche neu laden. */

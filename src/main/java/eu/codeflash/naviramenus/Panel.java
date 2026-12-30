@@ -7,11 +7,19 @@ import net.minecraft.network.chat.Component;
 record Panel(int x, int y, int width, int height) {
 	static final int PAD = 14;
 	static final int HEAD = 18;
+	/** Abstand zwischen Titel, Karten und Schaltern. */
+	static final int SPACE = 12;
 
-	static Panel of(Screen screen) {
+	/** Nur so hoch, wie der Inhalt es braucht. */
+	static Panel of(Screen screen, int content) {
 		int width = Math.min(560, screen.width - 32);
-		int height = Math.min(300, screen.height - 24);
+		int height = 2 * PAD + HEAD + SPACE + Math.min(content, room(screen));
 		return new Panel((screen.width - width) / 2, (screen.height - height) / 2, width, height);
+	}
+
+	/** Größte Höhe, die der Inhalt auf diesem Bildschirm haben kann. */
+	static int room(Screen screen) {
+		return screen.height - 24 - 2 * PAD - HEAD - SPACE;
 	}
 
 	int left() {
@@ -28,7 +36,7 @@ record Panel(int x, int y, int width, int height) {
 
 	/** Oberkante des Inhalts unter dem Titel. */
 	int top() {
-		return this.y + PAD + HEAD + 10;
+		return this.y + PAD + HEAD + SPACE;
 	}
 
 	int bottom() {

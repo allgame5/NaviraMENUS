@@ -19,7 +19,18 @@ starten() {
   ./gradlew fertigTest -Pmc="$mc" -Pjar="$jar" "$@" > client.log 2>&1 &
   client=$!
 }
+# Fotografiert nebenbei den Start: bis zur Startseite ständig, danach noch 30 Bilder. Die letzten 48 bleiben.
+aufnahme() {
+  mkdir -p folge-ladestart
+  rest=30
+  while [ "$rest" -gt 0 ]; do
+    import -window root -resize 640x "folge-ladestart/$(date +%s%N).jpg" 2> /dev/null
+    grep -q "gui.png-atlas" client.log && rest=$((rest - 1))
+    ls folge-ladestart/*.jpg 2> /dev/null | head -n -48 | xargs -r rm -f
+  done
+}
 starten
+aufnahme &
 versuche=1
 
 ende() {
@@ -50,6 +61,7 @@ for _ in $(seq 1 170); do
 done
 
 import -window root "$bild"
+montage folge-ladestart/*.jpg -tile 6x -geometry +4+4 "vorschau-$mc-ladestart.png"
 # Danach typische Untermenüs öffnen: Optionen, Musik-Regler, Design und „Neue Welt“ mit Tabs.
 foto() { import -window root "vorschau-$mc-$1.png"; }
 klick() { xdotool mousemove "$1" "$2" sleep 1 click 1 sleep 5; }
@@ -106,10 +118,10 @@ klick 328 644
 foto wechsel-leer
 xdotool key Escape sleep 3
 # Designs in der Reihenfolge der Karten; das letzte ist Vanilla und lädt die Texturen neu.
-klick 852 767
+klick 320 900
 klick 1424 64
-klick 532 320 && foto design-autumn
-klick 1672 320
+klick 532 384 && foto design-autumn
+klick 1672 384
 sleep 25
 xdotool key Escape sleep 3
 foto design-vanilla-pause
@@ -138,22 +150,22 @@ cp -r "run/saves/New World" run/saves/Canyon
 python3 .github/serverliste.py run/servers.dat
 klick 1336 100
 klick 1424 64
-klick 816 320
+klick 816 384
 xdotool key Escape sleep 3 key Escape sleep 11
 foto design-bamboo
 klick 1336 100
 klick 1424 64
-klick 1104 320
+klick 1104 384
 xdotool key Escape sleep 3 key Escape sleep 11
 foto design-coral
 klick 1336 100
 klick 1424 64
-klick 1388 320
+klick 1388 384
 xdotool key Escape sleep 3 key Escape sleep 11
 foto design-city
 klick 1336 100
 klick 1424 64
-klick 248 320
+klick 248 384
 foto designs
 xdotool key Escape sleep 3 key Escape sleep 11
 foto karten
@@ -184,7 +196,7 @@ folge verlassen 24
 sleep 8
 xdotool mousemove 300 644 sleep 1 click 1 sleep 25 key j sleep 3
 foto wechsel
-klick 388 308
+klick 388 596
 sleep 6
 foto gewechselt
 grep -q "Connecting to 10.255.255.1" client.log || ende "Der schnelle Wechsel hat nicht zum Server verbunden."
@@ -194,8 +206,8 @@ for datei in "$bild" "vorschau-$mc-optionen.png" "vorschau-$mc-musik.png" "vorsc
   [ -f "$datei" ] || continue
   echo "VORSCHAU $(convert "$datei" -quality 82 jpg:- | base64 -w 0)"
 done
-for datei in cheats start hud inventar kreativ pause wechsel-leer wechsel gewechselt oberflaeche schnellstart karten karte2 karte3 verbinden verbindet zurueck beitritt ankunft weiter verlassen figur1 figur2 figur3 figur4 figur5 figur6; do
-  echo "SPIELBILD ${datei//-/_} $(convert "vorschau-$mc-$datei.png" -quality 80 jpg:- | base64 -w 0)"
+for datei in ladestart cheats start hud inventar kreativ pause wechsel-leer wechsel gewechselt oberflaeche schnellstart karten karte2 karte3 verbinden verbindet zurueck beitritt ankunft weiter verlassen figur1 figur2 figur3 figur4 figur5 figur6; do
+  echo "SPIELBILD ${datei//-/_} $(convert "vorschau-$mc-$datei.png" -resize "2600x>" -quality 80 jpg:- | base64 -w 0)"
 done
 for datei in vorschau-"$mc"-design*.png; do
   name="${datei#vorschau-$mc-}"

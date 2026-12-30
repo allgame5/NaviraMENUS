@@ -100,6 +100,7 @@ public final class TitleLayout extends MenuLayout {
 		this.entries = Recent.entries();
 
 		Join.advance();
+		this.opened = Start.later(this.opened);
 		// Beim Öffnen gleitet alles nacheinander herein, beim Betreten einer Welt wieder hinaus.
 		float left = Ease.in(Join.left());
 		this.raised = Math.max(Ease.away(this.opened, 0.05F, 0.55F), left);
@@ -166,6 +167,10 @@ public final class TitleLayout extends MenuLayout {
 
 		content(gfx, empty ? worlds : null, top);
 		Ui.left(gfx, Component.literal(FOOTER), Ui.Type.SMALL, margin(), this.screen.height - 6F, 200, Ui.MUTED & 0xFFFFFF | Math.round(0x99 * (1F - this.raised)) << 24);
+
+		if (Start.flying()) {
+			Start.land(gfx, this.screen.width, this.screen.height, margin() + 8F, BAR_TOP + BAR_HEIGHT / 2F, 16F);
+		}
 	}
 
 	/** Leiste mit den Bereichen, möglichst in der Bildmitte. {@code true}: Sie brauchte eine eigene Zeile. */
