@@ -46,10 +46,31 @@ public final class Compat {
 		}
 	}
 
-	public static void register(Gfx.Image image, net.minecraft.client.renderer.texture.AbstractTexture texture) {
-		Minecraft.getInstance().getTextureManager().register(IDS[image.ordinal()], texture);
+	/** Macht ein im Spiel entstandenes Bild unter dem Namen von {@code image} verfügbar. Nur im Hauptthread. */
+	public static void register(Gfx.Image image, com.mojang.blaze3d.platform.NativeImage pixels) {
+		Minecraft.getInstance().getTextureManager().register(IDS[image.ordinal()], texture(pixels));
 	}
 
+	/** Ab 1.21.5 möchte der Konstruktor zusätzlich einen Namen. */
+	private static net.minecraft.client.renderer.texture.DynamicTexture texture(com.mojang.blaze3d.platform.NativeImage pixels) {
+		try {
+			for (var constructor : net.minecraft.client.renderer.texture.DynamicTexture.class.getConstructors()) {
+				Class<?>[] types = constructor.getParameterTypes();
+
+				if (types.length == 1 && types[0] == com.mojang.blaze3d.platform.NativeImage.class) {
+					return (net.minecraft.client.renderer.texture.DynamicTexture) constructor.newInstance(pixels);
+				}
+
+				if (types.length == 2 && types[0] == java.util.function.Supplier.class && types[1] == com.mojang.blaze3d.platform.NativeImage.class) {
+					return (net.minecraft.client.renderer.texture.DynamicTexture) constructor.newInstance((java.util.function.Supplier<String>) () -> "Navira", pixels);
+				}
+			}
+		} catch (ReflectiveOperationException e) {
+			throw new IllegalStateException(e);
+		}
+
+		throw new IllegalStateException("DynamicTexture ist unbekannt");
+	}
 	public static SoundEvent sound(String name) {
 		return SoundEvent.createVariableRangeEvent(id(name));
 	}

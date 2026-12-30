@@ -48,10 +48,19 @@ public final class Compat {
 		}
 	}
 
-	public static void register(Gfx.Image image, net.minecraft.client.renderer.texture.AbstractTexture texture) {
-		Minecraft.getInstance().getTextureManager().register(IDS[image.ordinal()], texture);
-	}
+	private static final java.util.Map<Gfx.Image, net.minecraft.client.renderer.texture.TextureResources> TEXTURES = new java.util.EnumMap<>(Gfx.Image.class);
 
+	/** Macht ein im Spiel entstandenes Bild unter dem Namen von {@code image} verfügbar. Nur im Hauptthread. */
+	public static void register(Gfx.Image image, com.mojang.blaze3d.platform.NativeImage pixels) {
+		var texture = net.minecraft.client.renderer.texture.TextureResources.from2dImage(() -> image.path, pixels);
+		pixels.close();
+		Minecraft.getInstance().getTextureManager().registerProvider(IDS[image.ordinal()], new net.minecraft.client.renderer.texture.ExternalTextureProvider(texture));
+		var before = TEXTURES.put(image, texture);
+
+		if (before != null) {
+			before.close();
+		}
+	}
 	public static Holder<SoundEvent> sound(String name) {
 		return Holder.direct(SoundEvent.createVariableRangeEvent(id(name)));
 	}

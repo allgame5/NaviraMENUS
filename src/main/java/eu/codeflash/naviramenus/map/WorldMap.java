@@ -3,7 +3,6 @@ package eu.codeflash.naviramenus.map;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
-import java.lang.reflect.Constructor;
 import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -11,7 +10,6 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
-import java.util.function.Supplier;
 
 import javax.imageio.ImageIO;
 
@@ -20,7 +18,6 @@ import com.mojang.blaze3d.platform.NativeImage;
 import eu.codeflash.naviramenus.Compat;
 import eu.codeflash.naviramenus.Gfx;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.texture.DynamicTexture;
 
 /** Die 3D-Karten der Startseite. Gelesen und gezeichnet wird im Hintergrund, damit das Menü nie stockt. */
 public final class WorldMap {
@@ -157,33 +154,12 @@ public final class WorldMap {
 			ImageIO.write(image, "png", out);
 			NativeImage pixels = NativeImage.read(out.toByteArray());
 			Minecraft.getInstance().execute(() -> {
-				Compat.register(target, texture(pixels));
+				Compat.register(target, pixels);
 				done.run();
 			});
 		} catch (IOException | RuntimeException e) {
 			System.err.println("[Navira Menus] Karte nicht gezeichnet: " + e);
 		}
-	}
-
-	/** Ab 1.21.5 möchte der Konstruktor zusätzlich einen Namen. */
-	private static DynamicTexture texture(NativeImage pixels) {
-		try {
-			for (Constructor<?> constructor : DynamicTexture.class.getConstructors()) {
-				Class<?>[] types = constructor.getParameterTypes();
-
-				if (types.length == 1 && types[0] == NativeImage.class) {
-					return (DynamicTexture) constructor.newInstance(pixels);
-				}
-
-				if (types.length == 2 && types[0] == Supplier.class && types[1] == NativeImage.class) {
-					return (DynamicTexture) constructor.newInstance((Supplier<String>) () -> "Navira Karte", pixels);
-				}
-			}
-		} catch (ReflectiveOperationException e) {
-			throw new IllegalStateException(e);
-		}
-
-		throw new IllegalStateException("DynamicTexture ist unbekannt");
 	}
 
 	// ---- Spielfigur auf der Karte ----
