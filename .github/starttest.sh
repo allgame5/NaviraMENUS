@@ -112,7 +112,7 @@ xdotool key Escape sleep 3 key e sleep 4
 foto design-vanilla-inventar
 xdotool key Escape sleep 3 key Escape sleep 3
 # Optionen von Minecraft: der Knopf links oben führt zurück.
-klick 750 480
+klick 750 631
 foto design-vanilla-optionen
 klick 270 70
 sleep 25

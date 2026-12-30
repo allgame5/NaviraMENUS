@@ -9,18 +9,17 @@ Fabric-Mod, die das Hauptmenü und alle weiteren Menüs von Minecraft in den Sti
 
 ## Was sich ändert
 
-- **3D-Welt mit Tag und Nacht als Hintergrund:** vier Minecraft-Kulissen (Insel, Dschungel, Mesa, Spawn) mit Sonne, Mond, Sternen, ziehenden Wolken und wandernden Schatten; ein Tag dauert fünf Minuten
-- **deine Spielfigur läuft darin herum**, mit deinem Skin, auf festen Wegen, mit Sprüngen und Gesten; ein Klick auf sie löst die nächste Geste aus
+- **fünf Designs mit eigenem Bild, eigener Farbe und eigenen Teilchen:** Winter, Herbst, Bambus, Koralle und Tiefe Stadt, dazu **Vanilla**, das alle Menüs wieder wie im normalen Minecraft aussehen lässt (Optionen → Oberfläche)
+- **deine Spielfigur** steht groß im Menü, atmet, schaut zur Maus und zeigt Gesten; ein Klick löst die nächste aus
+- **Animationen:** Beim Öffnen gleitet alles herein. Beim Betreten einer Welt rennt die Figur los, ein eigener Ladebildschirm zeigt den Fortschritt, danach blendet die Welt mit ihrem Namen ein
 - eigene Startseite: Leiste mit allen Bereichen, Titel mit Startknopf, darunter die zuletzt gespielten Welten und der erste Server als Bildkarten
 - Pausemenü und Optionen in einem gemeinsamen Raster, Welt erstellen mit Bildkarten und Umschaltern
 - leicht abgerundete Knöpfe, Regler, Schalter, Textfelder, Tabs und Scrollbalken in allen Menüs
-- glatte Schrift Rubik im ganzen Spiel; Zeichen, die sie nicht hat, bleiben in der Minecraft-Schrift
-- im Spiel: neue Hotbar, plastische 3D-Herzen, -Keulen, -Rüstung und -Luftblasen, XP-Leiste, Bossleisten und Fadenkreuz
-- Inventar, Kreativmenü, Rezeptbuch, Truhen, Werkbank, Öfen und alle anderen Vanilla-Fenster als dunkles Glas (Fenster anderer Mods bleiben, wie sie sind)
-- Klänge für Knöpfe und Meldungen
-- Optionen → Oberfläche: 3D-Welt, Figur, Bewegung, Klänge, Hotbar, Fenster und Schrift einzeln abschaltbar
+- glatte Schrift Rubik; Zeichen, die sie nicht hat, bleiben in der Minecraft-Schrift
+- Klänge für Knöpfe
+- Teilchen, Figur, Animationen, Klänge und Schrift sind einzeln abschaltbar
 
-Items und Blöcke bleiben unverändert.
+Hotbar, Herzen, Inventar und alle anderen Fenster im Spiel bleiben wie im Original. Items und Blöcke bleiben unverändert.
 
 ## Automatischer Build
 
@@ -29,7 +28,6 @@ Jeder Push startet **Actions → Mod bauen**: alle Versionen bauen und in eine J
 - `src/main` – gemeinsamer Code, Texturen, Schrift und Übersetzungen
 - `versions/<ära>` – nur das, was in dieser Minecraft-Version anders heißt
 - `targets.json` – Liste der gebauten Versionen
-- `werkzeug/kulissen` – berechnet aus Mineways-Modellen die Hintergründe und Laufwege (`backen.sh <Ordner>`); die Modelle selbst liegen nicht im Repo
 - `.github/zusammenbauen.py` – packt alle Versionen in eine Datei
 
 ## Gut zu wissen
