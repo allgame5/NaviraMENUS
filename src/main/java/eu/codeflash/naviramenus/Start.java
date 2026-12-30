@@ -13,6 +13,7 @@ public final class Start {
 	private static final int SIZE = 84;
 	private static final int LOADER = 140;
 	private static final float FLIGHT_SECONDS = 0.8F;
+	private static final long LANDED_NANOS = 450_000_000L;
 	private static final int LEFT = 0xFF5B93FF;
 	private static final int BEAM = 0xFFD5E3FF;
 	private static final int RIGHT = 0xFF2F6FED;
@@ -91,9 +92,10 @@ public final class Start {
 		return height / 2F - 11F;
 	}
 
-	/** Ab wann sich die Startseite aufbauen soll: frühestens, wenn der Ladebildschirm weg ist. */
+	/** Ab wann sich die Startseite aufbauen soll: erst wenn das Logo die Mitte verlassen hat, sonst flöge es über den Titel. */
 	static long later(long opened) {
-		return last - opened > 0L ? last : opened;
+		long landed = last + LANDED_NANOS;
+		return landed - opened > 0L ? landed : opened;
 	}
 
 	/** Ob das Logo noch unterwegs zu seinem Platz ist. */
