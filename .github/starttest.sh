@@ -10,7 +10,8 @@ mkdir -p run
 # Ohne Grafikkarte läuft OpenGL auf dem Testrechner zuverlässiger als Vulkan (ab 26.x wählbar).
 printf 'version:999999\npreferredGraphicsBackend:"opengl"\nonboardAccessibility:false\nskipMultiplayerWarning:true\nnarrator:0\nrenderDistance:2\nsimulationDistance:5\nentityDistanceScaling:0.5\nmaxFps:30\ntutorialStep:none\npauseOnLostFocus:false\njoinedFirstServer:true\n' > run/options.txt
 
-Xvfb :99 -screen 0 1920x1080x24 &
+# Xvfb warnt sonst bei jedem Start vor unbekannten Sondertasten.
+Xvfb :99 -screen 0 1920x1080x24 2> /dev/null &
 export DISPLAY=:99 LIBGL_ALWAYS_SOFTWARE=1 SDL_AUDIODRIVER=dummy ALSOFT_DRIVERS=null
 sleep 2
 
