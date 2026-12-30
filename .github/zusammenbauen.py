@@ -9,7 +9,6 @@ Aufruf: zusammenbauen.py <Ordner mit Versions-Jars> <Ausgabedatei>
 """
 import json
 import sys
-import urllib.request
 import zipfile
 from pathlib import Path
 
@@ -26,12 +25,6 @@ missing = [mc for mc, jar in jars.items() if not jar.is_file()]
 if missing:
     sys.exit(f"Es fehlen Jars für: {', '.join(missing)}")
 
-# Bringen mehrere Mods NaviraCORE mit, lädt Fabric nur die neueste.
-with urllib.request.urlopen(
-    f"https://github.com/allgame5/NaviraCORE/releases/download/v{core_version}/NaviraCORE.jar"
-) as response:
-    core = response.read()
-
 metadata = {
     "schemaVersion": 1,
     "id": "naviramenus",
@@ -47,7 +40,7 @@ metadata = {
     "icon": "assets/naviramenus/icon.png",
     "environment": "client",
     "depends": {"fabricloader": ">=0.16.10", "minecraft": ">=1.21 <=26.4.1", "java": ">=21", "fabric-api": "*", "naviracore": f">={core_version}"},
-    "jars": [{"file": f"META-INF/jars/{name}"} for name in [*(jar.name for jar in jars.values()), "NaviraCORE.jar"]],
+    "jars": [{"file": f"META-INF/jars/{jar.name}"} for jar in jars.values()],
 }
 
 output.parent.mkdir(parents=True, exist_ok=True)
@@ -60,5 +53,4 @@ with zipfile.ZipFile(output, "w", zipfile.ZIP_DEFLATED) as out:
                 out.write(file, file.relative_to(resources))
     for jar in jars.values():
         out.write(jar, f"META-INF/jars/{jar.name}", zipfile.ZIP_STORED)
-    out.writestr("META-INF/jars/NaviraCORE.jar", core, zipfile.ZIP_STORED)
 print(f"{output} mit {len(jars)} Versionen, {output.stat().st_size / 1e6:.1f} MB")

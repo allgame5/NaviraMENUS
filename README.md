@@ -1,7 +1,7 @@
 # Navira Menus
 
 Fabric-Mod, die das Hauptmenü und alle weiteren Menüs von Minecraft in den Stil des [Navira Launchers](https://navira.codeflash.eu/) bringt.
-**Eine einzige Datei** für Minecraft **1.21 bis 26.4.1**. Nötig sind Fabric und die [Fabric API](https://modrinth.com/mod/fabric-api).
+**Eine einzige Datei** für Minecraft **1.21 bis 26.4.1**. Nötig sind Fabric, die [Fabric API](https://modrinth.com/mod/fabric-api) und [NaviraCORE](https://github.com/allgame5/NaviraCORE/releases/latest). In den Instanzen des Navira Launchers ist alles dabei.
 
 ## Herunterladen
 
