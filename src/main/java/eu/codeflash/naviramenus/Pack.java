@@ -5,9 +5,9 @@ import java.util.Locale;
 import net.minecraft.client.Minecraft;
 import net.minecraft.server.packs.repository.PackRepository;
 
-/** Teile der Oberfläche, die nur aus Texturen bestehen und als eingebaute Ressourcenpakete einzeln abschaltbar sind. */
+/** Teile der Oberfläche, die nur aus Texturen bestehen: Knöpfe und Felder übriger Menüs sowie die Schrift. */
 public enum Pack {
-	HUD, WINDOWS, FONT;
+	MENUS, FONT;
 
 	private static final long CHECK_MILLIS = 500;
 
@@ -30,10 +30,31 @@ public enum Pack {
 		return this.active;
 	}
 
-	public boolean selected() {
+	private boolean selected() {
 		Minecraft client = Minecraft.getInstance();
 		PackRepository repository = client == null ? null : client.getResourcePackRepository();
 		// Ganz am Anfang des Starts gibt es die Liste noch nicht.
 		return repository == null || repository.getSelectedIds().contains(this.id);
+	}
+
+	private boolean wanted() {
+		return !Theme.vanilla() && (this != FONT || Settings.FONT.on());
+	}
+
+	/** Gleicht die Pakete mit Design und Einstellungen ab. Nur bei einer Änderung lädt Minecraft neu. */
+	static void apply() {
+		Minecraft client = Minecraft.getInstance();
+		PackRepository repository = client.getResourcePackRepository();
+		boolean changed = false;
+
+		for (Pack pack : values()) {
+			if (pack.wanted() != pack.selected()) {
+				changed |= pack.wanted() ? repository.addPack(pack.id) : repository.removePack(pack.id);
+			}
+		}
+
+		if (changed) {
+			client.options.updateResourcePacks(repository);
+		}
 	}
 }

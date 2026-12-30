@@ -26,6 +26,8 @@ abstract class PlayerSkinWidgetMixin implements AnimatedPlayer {
 	@Final
 	private Model.Simple slimModel;
 	@Shadow
+	private float rotationX;
+	@Shadow
 	private float rotationY;
 	@Unique
 	private PlayerMotion naviramenus$motion;
@@ -33,6 +35,7 @@ abstract class PlayerSkinWidgetMixin implements AnimatedPlayer {
 	@Override
 	public void naviramenus$setMotion(PlayerMotion motion) {
 		this.naviramenus$motion = motion;
+		this.rotationX = motion.tilt();
 		this.rotationY = motion.startYaw();
 	}
 
@@ -42,6 +45,11 @@ abstract class PlayerSkinWidgetMixin implements AnimatedPlayer {
 
 		if (motion == null) {
 			return;
+		}
+
+		if (motion.steers()) {
+			this.rotationX = motion.tilt();
+			this.rotationY = motion.yaw();
 		}
 
 		motion.frame((AbstractWidget) (Object) this, this.rotationY);

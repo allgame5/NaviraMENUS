@@ -7,6 +7,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import com.mojang.realmsclient.gui.screens.RealmsNotificationsScreen;
 
+import eu.codeflash.naviramenus.Theme;
+
 /**
  * Die Hinweissymbole kennen nur die Position des ursprünglichen Realms-Knopfs. Nur das Zeichnen entfällt:
  * Der Bildschirm selbst muss weiterlaufen, weil die Startseite ihn bei jeder Rückkehr anspricht.
@@ -15,6 +17,8 @@ import com.mojang.realmsclient.gui.screens.RealmsNotificationsScreen;
 abstract class RealmsNotificationsScreenMixin {
 	@Inject(method = "render", at = @At("HEAD"), cancellable = true)
 	private void naviramenus$hideIcons(CallbackInfo ci) {
-		ci.cancel();
+		if (!Theme.vanilla()) {
+			ci.cancel();
+		}
 	}
 }

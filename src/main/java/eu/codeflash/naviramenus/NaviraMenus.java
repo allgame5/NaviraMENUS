@@ -1,13 +1,15 @@
 package eu.codeflash.naviramenus;
 
 import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.resource.ResourceManagerHelper;
 import net.fabricmc.fabric.api.resource.ResourcePackActivationType;
 import net.fabricmc.loader.api.FabricLoader;
 import net.fabricmc.loader.api.ModContainer;
 import net.minecraft.network.chat.Component;
 
-/** Meldet die abschaltbaren Teile (HUD, Fenster, Schrift) als eingebaute Ressourcenpakete an. */
+/** Meldet die abschaltbaren Teile (Knöpfe, Schrift) als eingebaute Ressourcenpakete an. */
 public final class NaviraMenus implements ClientModInitializer {
 	@Override
 	@SuppressWarnings("deprecation")
@@ -20,5 +22,8 @@ public final class NaviraMenus implements ClientModInitializer {
 			ResourceManagerHelper.registerBuiltinResourcePack(Compat.id(pack.path), container,
 					Component.translatable(pack.title), ResourcePackActivationType.DEFAULT_ENABLED);
 		}
+
+		ClientLifecycleEvents.CLIENT_STARTED.register(client -> Pack.apply());
+		ClientTickEvents.END_CLIENT_TICK.register(Theme::tick);
 	}
 }

@@ -8,15 +8,5 @@
     "sounds": [
       "naviramenus:hover"
     ]
-  },
-  "toast_in": {
-    "sounds": [
-      "naviramenus:toast_in"
-    ]
-  },
-  "toast_out": {
-    "sounds": [
-      "naviramenus:toast_out"
-    ]
   }
 }

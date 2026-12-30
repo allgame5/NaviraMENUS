@@ -11,15 +11,16 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.multiplayer.ServerData;
 import net.minecraft.network.chat.Component;
 
-/** Das Pausemenü: Die Welt bleibt zu sehen, unten steht dasselbe Regal wie auf der Startseite. */
+/** Das Pausemenü: Die Welt bleibt zu sehen, links stehen Titel und Knöpfe in einer Spalte, rechts die Spielfigur. */
 public final class PauseLayout extends MenuLayout {
 	private static final int BAR = 26;
-	private static final int MARGIN = 10;
-	private static final int MIN_WIDTH = 380;
-	private static final int MIN_HEIGHT = 200;
+	private static final int ROW = 24;
+	private static final int LEAVE = 84;
+	private static final int MIN_WIDTH = 300;
+	private static final int MIN_HEIGHT = 220;
 
 	private enum Part {
-		BACK, QUIT, CARD, ICON, HIDDEN, NONE
+		BACK, QUIT, BUTTON, ICON, HIDDEN, NONE
 	}
 
 	private final Map<AbstractWidget, Part> parts = new IdentityHashMap<>();
@@ -27,77 +28,73 @@ public final class PauseLayout extends MenuLayout {
 
 	private PauseLayout(Screen screen) {
 		super(screen);
-		this.player = figure(Math.max(90, Math.min(240, shelf() - 26)), 16F);
+		this.player = figure();
 	}
 
 	/** {@code null}: Mit F3 + Esc pausiert das Spiel ohne Menü, oder das Fenster ist zu klein. */
 	public static PauseLayout create(Screen screen) {
-		return screen.children().size() > 2 && screen.width >= MIN_WIDTH && screen.height >= MIN_HEIGHT ? new PauseLayout(screen) : null;
-	}
-
-	private int shelf() {
-		return this.screen.height - MARGIN - SHELF_HEIGHT;
+		return !Theme.vanilla() && screen.children().size() > 2 && screen.width >= MIN_WIDTH && screen.height >= MIN_HEIGHT ? new PauseLayout(screen) : null;
 	}
 
 	@Override
 	public void frame(Gfx gfx) {
 		AbstractWidget back = null;
 		AbstractWidget quit = null;
-		List<AbstractWidget> cards = new ArrayList<>();
+		List<AbstractWidget> buttons = new ArrayList<>();
 		List<AbstractWidget> icons = new ArrayList<>();
 
 		for (AbstractWidget widget : foreign()) {
 			switch (this.parts.computeIfAbsent(widget, this::identify)) {
 				case BACK -> back = widget;
 				case QUIT -> quit = widget;
-				case CARD -> cards.add(widget);
+				case BUTTON -> buttons.add(widget);
 				case ICON -> icons.add(widget);
 				case HIDDEN -> hide(widget);
 				default -> { }
 			}
 		}
 
-		if (quit != null) {
-			cards.add(quit);
+		this.raised = Ease.away(this.opened, 0F, 0.4F);
+		this.aside = Ease.away(this.opened, 0F, 0.45F);
+		iconsFromRight(gfx, icons, this.screen.width - margin());
+		brand(gfx, true);
+		placeFigure(this.player, Ease.away(this.opened, 0F, 0.5F));
+
+		List<Component> tags = new ArrayList<>();
+		tags.add(Component.translatable(local() ? "menu.singleplayer" : "menu.multiplayer"));
+
+		if (this.client.gameMode != null) {
+			tags.add(this.client.gameMode.getPlayerMode().getShortDisplayName());
 		}
 
-		iconsFromRight(icons, this.screen.width - MARGIN, 6);
-		header(gfx);
-
-		if (this.player != null) {
-			this.player.setX(Math.round(this.screen.width * 0.78F) - this.player.getWidth() / 2);
-			this.player.setY(shelf() + 3 - this.player.getHeight());
+		if (this.client.level != null) {
+			tags.add(this.client.level.getDifficulty().getDisplayName());
 		}
 
-		int y = shelf();
-		int width = this.screen.width - 2 * MARGIN;
-		int hero = Math.max(122, Math.min(200, Math.round(width * 0.3F)));
-		int x = MARGIN + 8;
-		gfx.sprite("card_hero", MARGIN, y, hero, SHELF_HEIGHT);
-		Ui.caption(gfx, Component.translatable(local() ? "menu.singleplayer" : "menu.multiplayer"), x, y + 11, hero - 16);
-		Ui.left(gfx, place(), Ui.Type.HEAD, x, y + 24, hero - 16, Ui.WHITE);
-		Ui.left(gfx, rules(), Ui.Type.SMALL, x, y + 35.5F, hero - 16, Ui.MUTED);
-
-		if (back != null) {
-			place(back, x, y + SHELF_HEIGHT - 30, hero - 16, 23);
-		}
-
-		cards(cards, MARGIN + hero + SHELF_GAP, y, width - hero - SHELF_GAP, SHELF_HEIGHT);
-	}
-
-	private void header(Gfx gfx) {
-		gfx.image(Gfx.Image.MARK, MARGIN + 1, 11, 26, 26);
-		Ui.left(gfx, Component.translatable("naviramenus.break"), Ui.Type.SMALL, MARGIN + 35, 15, 150, Ui.INK);
-		Ui.left(gfx, Component.literal(this.client.getUser().getName()), Ui.Type.TITLE, MARGIN + 35, 29, this.screen.width / 2, Ui.WHITE);
-		List<Component> chips = new ArrayList<>();
+		Component info = Component.translatable("naviramenus.break", this.client.getUser().getName());
 
 		// Server und Spielregeln können die Koordinaten verbergen, dann bleiben sie auch hier weg.
 		if (this.client.player != null && !this.client.showOnlyReducedInfo()) {
-			chips.add(Component.literal("XYZ  " + this.client.player.getBlockX() + " / " + this.client.player.getBlockY() + " / " + this.client.player.getBlockZ()));
+			info = Component.literal("XYZ  " + this.client.player.getBlockX() + " / " + this.client.player.getBlockY() + " / " + this.client.player.getBlockZ());
 		}
 
-		chips.add(Component.literal(this.client.getFps() + " FPS"));
-		chips(gfx, MARGIN, 44, chips);
+		int rows = (buttons.size() + 1) / 2;
+		int top = BAR_TOP + BAR_HEIGHT;
+		int bottom = this.screen.height - margin();
+		int gap = Math.max(3, Math.min(GAP, (bottom - top - HERO_HEIGHT - rows * ROW) / Math.max(1, rows + 1)));
+		int height = HERO_HEIGHT + rows * (ROW + gap);
+		int y = hero(gfx, Math.max(top + 4, (top + bottom - height) / 2), tags, place(), info, column());
+		int leave = quit == null ? 0 : LEAVE + GAP;
+
+		if (back != null) {
+			place(back, edge(), y, column() - leave, MAIN_BUTTON);
+		}
+
+		if (quit != null) {
+			place(quit, edge() + column() - LEAVE, y, LEAVE, MAIN_BUTTON);
+		}
+
+		grid(buttons, 2, edge(), y + MAIN_BUTTON + gap, column(), ROW, gap);
 	}
 
 	private boolean local() {
@@ -110,11 +107,6 @@ public final class PauseLayout extends MenuLayout {
 				: server != null ? Component.literal(server.name) : Component.translatable("menu.multiplayer");
 	}
 
-	private Component rules() {
-		String mode = this.client.gameMode == null ? "" : this.client.gameMode.getPlayerMode().getShortDisplayName().getString();
-		return Component.literal(this.client.level == null ? mode : mode + " · " + this.client.level.getDifficulty().getDisplayName().getString());
-	}
-
 	private Part identify(AbstractWidget widget) {
 		String key = key(widget);
 
@@ -123,7 +115,7 @@ public final class PauseLayout extends MenuLayout {
 				Ui.paintWith(widget, Ui.primary(null, Ui.Type.HEAD, null));
 				return Part.BACK;
 			case "menu.returnToMenu", "menu.disconnect":
-				Ui.paintWith(widget, Ui.card(Icon.EXIT, Component.translatable("naviramenus.leave"), true));
+				Ui.paintWith(widget, Ui.danger(Icon.EXIT, Component.translatable("naviramenus.leave")));
 				return Part.QUIT;
 			case "menu.game", "menu.paused":
 				return Part.HIDDEN;
@@ -140,8 +132,8 @@ public final class PauseLayout extends MenuLayout {
 		}
 
 		if (widget.getY() < BAR && widget.getWidth() <= 110) {
-			Ui.paintWith(widget, Ui.card(Icon.USERS, null, false));
-			return Part.CARD;
+			Ui.paintWith(widget, Ui.row(Icon.USERS));
+			return Part.BUTTON;
 		}
 
 		Icon icon = switch (key) {
@@ -165,7 +157,7 @@ public final class PauseLayout extends MenuLayout {
 			return Part.ICON;
 		}
 
-		Ui.paintWith(widget, Ui.card(icon, null, false));
-		return Part.CARD;
+		Ui.paintWith(widget, Ui.row(icon));
+		return Part.BUTTON;
 	}
 }

@@ -9,6 +9,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import eu.codeflash.naviramenus.MenuLayout;
 import eu.codeflash.naviramenus.MenuView;
+import eu.codeflash.naviramenus.Theme;
 import eu.codeflash.naviramenus.TitleLayout;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.TitleScreen;
@@ -25,8 +26,11 @@ abstract class TitleScreenMixin extends Screen implements MenuView {
 
 	@Inject(method = "init", at = @At("TAIL"))
 	private void naviramenus$create(CallbackInfo ci) {
-		this.naviramenus$layout = new TitleLayout(this);
-		this.naviramenus$layout.widgets().forEach(this::addRenderableWidget);
+		this.naviramenus$layout = Theme.vanilla() ? null : new TitleLayout(this);
+
+		if (this.naviramenus$layout != null) {
+			this.naviramenus$layout.widgets().forEach(this::addRenderableWidget);
+		}
 	}
 
 	@Override
@@ -38,11 +42,17 @@ abstract class TitleScreenMixin extends Screen implements MenuView {
 	// richten sich nach der Bildschirmbreite und landen so außerhalb des Bildes.
 	@ModifyArg(method = "extractRenderState", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/components/LogoRenderer;extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;IF)V"), index = 1, require = 0)
 	private int naviramenus$hideLogo(int screenWidth) {
-		return -10000;
+		return this.naviramenus$layout == null ? screenWidth : -10000;
 	}
 
 	@ModifyArg(method = "extractRenderState", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/components/SplashRenderer;extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;ILnet/minecraft/client/gui/Font;F)V"), index = 1, require = 0)
 	private int naviramenus$hideSplash(int screenWidth) {
-		return -10000;
+		return this.naviramenus$layout == null ? screenWidth : -10000;
+	}
+
+	// Die Versionszeile zeichnet die Mod selbst, kleiner und auf einer Linie mit dem übrigen Rand.
+	@ModifyArg(method = "extractRenderState", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;text(Lnet/minecraft/client/gui/Font;Ljava/lang/String;III)V"), index = 2, require = 0)
+	private int naviramenus$hideVersion(int x) {
+		return this.naviramenus$layout == null ? x : -10000;
 	}
 }
