@@ -23,7 +23,9 @@ public interface Gfx {
 	}
 
 	enum Image {
-		BACKGROUND, FIRE, MARK, SHADOW, ICONS;
+		BACKGROUND, MARK, SHADOW, ICONS,
+		/** Entstehen erst im Spiel, siehe WorldMap. */
+		MAP, CARD_1, CARD_2, CARD_3;
 
 		public final String path = "textures/gui/" + name().toLowerCase(java.util.Locale.ROOT) + ".png";
 	}

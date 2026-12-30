@@ -115,13 +115,12 @@ public final class Ui {
 		left(gfx, text, type, start + iconSpace, y + height / 2F, textWidth, argb);
 	}
 
-	/** Bildkarte wie die Profile im Launcher. Die gewählte bekommt den blauen Rahmen. */
-	public static void picture(Gfx gfx, AbstractWidget widget, String sprite, Type type, Component name, boolean selected, boolean highlighted) {
+	/** Rahmen und Name einer Bildkarte, wie bei den Profilen im Launcher. Die gewählte bekommt den blauen Rahmen. */
+	public static void picture(Gfx gfx, AbstractWidget widget, Type type, Component name, boolean selected, boolean highlighted) {
 		int x = widget.getX();
 		int y = widget.getY();
 		int width = widget.getWidth();
 		int height = widget.getHeight();
-		gfx.sprite(sprite, x, y, width, height);
 		gfx.sprite(selected ? "ring_on" : highlighted ? "ring_hover" : "ring", x, y, width, height);
 		left(gfx, name, type, x + 8, y + height - 11, width - 16, selected || highlighted ? WHITE : 0xCCEEF2FA);
 	}
@@ -159,10 +158,13 @@ public final class Ui {
 				!widget.active ? OFF : selected || highlighted ? INK : MUTED);
 	}
 
-	/** Runder Zusatzknopf nur mit Symbol. */
+	/** Kleiner Knopf nur mit Symbol, Teil der Leiste oben rechts. */
 	public static PaintedButton.Painter small(Icon icon, boolean danger) {
 		return (gfx, widget, highlighted) -> {
-			gfx.sprite(!highlighted ? "chip" : danger ? "danger_hover" : "soft_hover", widget.getX(), widget.getY(), widget.getWidth(), widget.getHeight());
+			if (highlighted) {
+				gfx.sprite(danger ? "danger_hover" : "pill", widget.getX() + 1, widget.getY() + 1, widget.getWidth() - 2, widget.getHeight() - 2);
+			}
+
 			icon.paint(gfx, widget.getX() + (widget.getWidth() - 10) / 2, widget.getY() + (widget.getHeight() - 10) / 2, 10);
 		};
 	}

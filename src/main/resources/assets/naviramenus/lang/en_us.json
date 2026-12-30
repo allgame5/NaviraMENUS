@@ -32,5 +32,7 @@
   "naviramenus.leave": "Leave",
   "naviramenus.options.quick": "More",
   "naviramenus.setting.motion": "Animate player",
-  "naviramenus.join": "Join"
+  "naviramenus.join": "Join",
+  "naviramenus.last_played": "Last played: %s",
+  "naviramenus.setting.map": "3D map of your world"
 }

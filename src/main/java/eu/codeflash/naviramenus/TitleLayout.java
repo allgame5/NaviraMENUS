@@ -8,6 +8,8 @@ import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 
+import eu.codeflash.naviramenus.map.Walker;
+import eu.codeflash.naviramenus.map.WorldMap;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.screens.ConnectScreen;
@@ -18,14 +20,21 @@ import net.minecraft.world.level.storage.LevelSummary;
 
 /**
  * Die Startseite, das Gegenstück zur Startseite des Launchers: oben die Leiste mit den Bereichen, links die gewählte Welt
- * mit Startknopf und darunter die zuletzt gespielten Welten als Bildkarten, rechts die Spielfigur.
+ * mit Startknopf, darunter die zuletzt gespielten, rechts ihre 3D-Karte, auf der die Spielfigur herumläuft.
  */
 public final class TitleLayout extends MenuLayout {
 	private static final int BAR = 26;
-	private static final int CARD_HEIGHT = 50;
+	private static final int CARD_HEIGHT = 46;
+	/** Breite des Titels links von der Karte. */
+	private static final int TEXT = 184;
+	/** Die Figur ist etwas größer als in echt, sonst wäre sie kaum zu erkennen. */
+	private static final double FIGURE = 1.45D;
+	private static final Gfx.Image[] PICTURES = { Gfx.Image.CARD_1, Gfx.Image.CARD_2, Gfx.Image.CARD_3 };
 
 	private static final String VERSION = FabricLoader.getInstance().getModContainer("minecraft")
 			.map(minecraft -> minecraft.getMetadata().getVersion().getFriendlyString()).orElse("");
+
+	private static final String FOOTER = "Minecraft " + VERSION + " · Fabric · " + FabricLoader.getInstance().getAllMods().size() + " Mods";
 
 	private enum Part {
 		SINGLEPLAYER, MULTIPLAYER, QUIT, TAB, ICON, NONE
@@ -34,6 +43,8 @@ public final class TitleLayout extends MenuLayout {
 	private final Map<AbstractWidget, Part> parts = new IdentityHashMap<>();
 	private final AbstractWidget play;
 	private final AbstractWidget player;
+	/** Ob rechts die 3D-Karte steht. Sonst steht dort die große Figur. */
+	private final boolean map;
 	private final List<AbstractWidget> cards = new ArrayList<>();
 	private List<Recent.Entry> entries = List.of();
 	/** Kennung der gewählten Karte. {@code null}: die erste. */
@@ -51,7 +62,8 @@ public final class TitleLayout extends MenuLayout {
 			this.cards.add(add(Ui.button(Component.empty(), button -> choose(index), (gfx, widget, highlighted) -> paintCard(gfx, widget, index, highlighted))));
 		}
 
-		this.player = figure();
+		this.map = Settings.MAP.on() && screen.width >= 420 && screen.height >= 220;
+		this.player = this.map ? walkingFigure() : figure();
 	}
 
 	private Recent.Entry current() {
@@ -87,10 +99,17 @@ public final class TitleLayout extends MenuLayout {
 	private void paintCard(Gfx gfx, AbstractWidget widget, int index, boolean highlighted) {
 		if (index < this.entries.size()) {
 			Recent.Entry entry = this.entries.get(index);
-			Ui.picture(gfx, widget, "art_" + entry.picture(), Ui.Type.NORMAL, entry.name(), entry == current(), highlighted);
+			int x = widget.getX();
+			int y = widget.getY();
+
+			if (!WorldMap.card(gfx, PICTURES[index], place(entry), x, y, widget.getWidth(), widget.getHeight())) {
+				gfx.sprite("card", x, y, widget.getWidth(), widget.getHeight());
+			}
+
+			Ui.picture(gfx, widget, Ui.Type.NORMAL, entry.name(), entry == current(), highlighted);
 
 			if (entry.server() != null) {
-				Icon.SERVER.paint(gfx, widget.getX() + widget.getWidth() - 17, widget.getY() + 7, 10);
+				Icon.SERVER.paint(gfx, x + widget.getWidth() - 16, y + 6, 10);
 			}
 		}
 	}
@@ -116,6 +135,7 @@ public final class TitleLayout extends MenuLayout {
 			if (key(widget).equals("title.credits")) {
 				// Der Hinweis von Mojang bleibt, nur auf einer Linie mit dem übrigen Rand.
 				widget.setX(this.screen.width - margin() - widget.getWidth());
+				widget.setAlpha(0.5F);
 			}
 		}
 
@@ -139,14 +159,22 @@ public final class TitleLayout extends MenuLayout {
 		int right = this.screen.width - margin();
 
 		if (quit != null) {
-			place(quit, right - 20, BAR_TOP + 1, 20, 20);
-			right -= 24;
+			place(quit, right, BAR_TOP + 1, 20, 20);
+			icons.add(quit);
 		}
 
 		icons.sort((a, b) -> Integer.compare(a.getX(), b.getX()));
-		boolean below = bar(gfx, tabs, iconsFromRight(icons, right));
-		placeFigure(this.player);
-		content(gfx, empty ? worlds : null, below ? BAR_TOP + 2 * BAR_HEIGHT + GAP : BAR_TOP + BAR_HEIGHT);
+		boolean below = bar(gfx, tabs, iconsFromRight(gfx, icons, right));
+		int top = below ? BAR_TOP + 2 * BAR_HEIGHT + GAP : BAR_TOP + BAR_HEIGHT;
+
+		if (this.map) {
+			map(gfx, top);
+		} else {
+			placeFigure(this.player);
+		}
+
+		content(gfx, empty ? worlds : null, top);
+		Ui.left(gfx, Component.literal(FOOTER), Ui.Type.SMALL, margin(), this.screen.height - 6F, 200, Ui.MUTED & 0xFFFFFF | 0x99000000);
 	}
 
 	/** Leiste mit den Bereichen, möglichst in der Bildmitte. {@code true}: Sie brauchte eine eigene Zeile. */
@@ -209,8 +237,7 @@ public final class TitleLayout extends MenuLayout {
 			grid(this.cards.subList(0, this.entries.size()), Recent.MAX, margin(), cardsTop, column(), CARD_HEIGHT, 0);
 		}
 
-		List<Component> tags = List.of(Component.literal("Fabric"), Component.literal("Minecraft " + VERSION));
-		int buttons = hero(gfx, hero, tags, entry == null ? Component.translatable("naviramenus.no_world") : entry.name(), info(entry));
+		int buttons = hero(gfx, hero, tags(entry), entry == null ? Component.translatable("naviramenus.no_world") : entry.name(), info(entry), this.map ? TEXT : column());
 		this.play.active = entry != null;
 
 		if (entry == null) {
@@ -234,9 +261,68 @@ public final class TitleLayout extends MenuLayout {
 			return Component.literal(entry.server().ip);
 		}
 
+		return Component.translatable("naviramenus.last_played", DateFormat.getDateInstance(DateFormat.MEDIUM).format(new Date(entry.world().getLastPlayed())));
+	}
+
+	private static List<Component> tags(Recent.Entry entry) {
+		if (entry == null) {
+			return List.of(Component.literal("Fabric"), Component.literal("Minecraft " + VERSION));
+		}
+
+		if (entry.world() == null) {
+			return List.of(Component.translatable("menu.multiplayer"));
+		}
+
 		LevelSummary world = entry.world();
-		Component mode = world.isHardcore() ? Component.translatable("gameMode.hardcore") : world.getGameMode().getShortDisplayName();
-		return Component.literal(mode.getString() + " · " + DateFormat.getDateInstance(DateFormat.MEDIUM).format(new Date(world.getLastPlayed())));
+		return List.of(Component.translatable("menu.singleplayer"),
+				world.isHardcore() ? Component.translatable("gameMode.hardcore") : world.getGameMode().getShortDisplayName());
+	}
+
+	private WorldMap.Place place(Recent.Entry entry) {
+		if (entry == null || entry.world() == null) {
+			return new WorldMap.Place(entry == null ? "" : entry.id(), 0L, null);
+		}
+
+		return new WorldMap.Place(entry.id(), entry.world().getLastPlayed(), this.client.getLevelSource().getBaseDir().resolve(entry.id()));
+	}
+
+	private AbstractWidget walkingFigure() {
+		if (!Settings.PLAYER.on()) {
+			return null;
+		}
+
+		AbstractWidget figure = add(Compat.playerWidget(this.client, 20, 40));
+		((AnimatedPlayer) figure).naviramenus$setMotion(new PlayerMotion(WorldMap::walker));
+		return figure;
+	}
+
+	/** Die Karte rechts neben dem Titel und die Figur darauf. */
+	private void map(Gfx gfx, int top) {
+		int left = margin() + TEXT;
+		int width = this.screen.width - margin() + 6 - left;
+		int height = this.screen.height - FOOT + 4 - top - 4;
+		boolean ready = WorldMap.paint(gfx, place(current()), left, top + 4, width, height);
+
+		if (this.player == null) {
+			return;
+		}
+
+		Walker walker = ready ? WorldMap.walker() : null;
+
+		if (walker == null) {
+			hide(this.player);
+			return;
+		}
+
+		if (Settings.MOTION.on()) {
+			walker.move();
+		}
+
+		double block = WorldMap.block() * FIGURE;
+		int size = Math.max(12, (int) Math.round(block * 2.125D));
+		int shadow = Math.max(4, (int) Math.round(block * 1.1D));
+		gfx.image(Gfx.Image.SHADOW, (int) Math.round(WorldMap.feetX() - shadow / 2D), (int) Math.round(WorldMap.groundY() - shadow / 4D), shadow, shadow / 2);
+		place(this.player, (int) Math.round(WorldMap.feetX() - size / 2D), (int) Math.round(WorldMap.feetY() - size + block * 0.12D), size, size);
 	}
 
 	private Component greeting() {

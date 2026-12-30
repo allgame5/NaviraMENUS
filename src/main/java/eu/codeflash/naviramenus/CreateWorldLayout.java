@@ -48,7 +48,8 @@ public final class CreateWorldLayout extends MenuLayout {
 	private void mode(SelectedGameMode mode, String picture) {
 		this.modes.add(add(Ui.button(mode.displayName, button -> this.state.setGameMode(mode), (gfx, widget, highlighted) -> {
 			boolean selected = this.state.getGameMode() == mode;
-			Ui.picture(gfx, widget, "mode_" + picture, Ui.Type.HEAD, widget.getMessage(), selected, highlighted);
+			gfx.sprite("mode_" + picture, widget.getX(), widget.getY(), widget.getWidth(), widget.getHeight());
+			Ui.picture(gfx, widget, Ui.Type.HEAD, widget.getMessage(), selected, highlighted);
 		})));
 	}
 

@@ -118,8 +118,8 @@ foto pause
 # Navira-Einstellungen: Hotbar und Fenster abschalten, übernehmen, danach das Bild ohne beides.
 klick 352 844
 klick 1672 276
-klick 1388 624
 klick 532 728
+klick 1388 728
 foto einstellungen
 klick 1664 140
 sleep 25
@@ -135,10 +135,14 @@ cp -r "run/saves/New World" run/saves/Canyon
 python3 .github/serverliste.py run/servers.dat
 klick 1336 100
 xdotool key Escape sleep 5
+sleep 6
 foto karten
-klick 850 880
+klick 780 890
+sleep 3
 foto karte2
 klick 256 880
+sleep 4
+foto karte3
 klick 300 644
 sleep 40
 foto weiter
@@ -148,7 +152,7 @@ for datei in "$bild" "vorschau-$mc-optionen.png" "vorschau-$mc-musik.png" "vorsc
   [ -f "$datei" ] || continue
   echo "VORSCHAU $(convert "$datei" -quality 82 jpg:- | base64 -w 0)"
 done
-for datei in cheats start hud inventar rezeptbuch kreativ pause einstellungen vanilla grafik vollstaendig oberflaeche schnellstart karten karte2 weiter figur1 figur2 figur3 figur4 figur5 figur6; do
+for datei in cheats start hud inventar rezeptbuch kreativ pause einstellungen vanilla grafik vollstaendig oberflaeche schnellstart karten karte2 karte3 weiter figur1 figur2 figur3 figur4 figur5 figur6; do
   echo "SPIELBILD $datei $(convert "vorschau-$mc-$datei.png" -quality 80 jpg:- | base64 -w 0)"
 done
 for datei in vorschau-"$mc"-block-*.png; do

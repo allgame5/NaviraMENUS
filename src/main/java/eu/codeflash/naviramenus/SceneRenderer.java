@@ -2,18 +2,9 @@ package eu.codeflash.naviramenus;
 
 import net.minecraft.client.gui.screens.TitleScreen;
 
-/** Zeichnet den Hintergrund des Navira Launchers: Lagerfeuer im Schnee, mit Flammen, Funken und Schnee. */
+/** Zeichnet den Hintergrund: das unscharfe, abgedunkelte Bild des Navira Launchers mit leichtem Schneefall. */
 public final class SceneRenderer {
-	// Ausschnitt des Bildes (1920 x 1080), den die acht Flammenbilder in fire.png (4 x 2) abdecken.
-	private static final float FIRE_LEFT = 1040F / 1920F;
-	private static final float FIRE_TOP = 570F / 1080F;
-	private static final float FIRE_RIGHT = 1320F / 1920F;
-	private static final float FIRE_BOTTOM = 840F / 1080F;
-	private static final int FIRE_FRAMES = 8;
-	private static final long FIRE_FRAME_MILLIS = 120;
-
 	private static final int FLAKES = 34;
-	private static final int SPARKS = 6;
 
 	private SceneRenderer() {
 	}
@@ -26,10 +17,8 @@ public final class SceneRenderer {
 		SceneView view = SceneView.cover(width, height);
 
 		gfx.image(Gfx.Image.BACKGROUND, view.left(), view.top(), view.width(), view.height());
-		paintFire(gfx, view, (int) Math.floorMod(millis / FIRE_FRAME_MILLIS, (long) FIRE_FRAMES));
 
 		if (Settings.PARTICLES.on()) {
-			paintSparks(gfx, view, seconds);
 			paintSnow(gfx, width, height, seconds);
 		}
 
@@ -40,24 +29,6 @@ public final class SceneRenderer {
 		gfx.finish();
 	}
 
-	private static void paintFire(Gfx gfx, SceneView view, int frame) {
-		int x = view.x(FIRE_LEFT);
-		int y = view.y(FIRE_TOP);
-		int width = view.x(FIRE_RIGHT) - x;
-		int height = view.y(FIRE_BOTTOM) - y;
-		gfx.image(Gfx.Image.FIRE, x, y, width * (frame % 4), height * (frame / 4), width, height, width * 4, height * 2);
-	}
-
-	private static void paintSparks(Gfx gfx, SceneView view, float seconds) {
-		for (int i = 0; i < SPARKS; i++) {
-			float progress = fraction(seconds * (0.16F + 0.12F * random(i, 3)) + random(i, 4));
-			float sway = 0.014F * (float) Math.sin(seconds * 1.6F + i * 1.7F) * progress;
-			int x = view.x(0.605F + (random(i, 5) - 0.5F) * 0.03F + sway);
-			int y = view.y(0.645F - progress * 0.32F);
-			gfx.fill(x, y, x + 1, y + 1, argb((1F - progress) * 0.85F, 0xFFB45A));
-		}
-	}
-
 	private static void paintSnow(Gfx gfx, int width, int height, float seconds) {
 		for (int i = 0; i < FLAKES; i++) {
 			float depth = random(i, 6);
@@ -65,7 +36,7 @@ public final class SceneRenderer {
 			float sway = 0.012F * (float) Math.sin(seconds * (0.4F + random(i, 8)) + i);
 			int x = (int) (fraction(random(i, 9) + sway) * width);
 			int y = (int) (fall * (height + 4)) - 2;
-			gfx.fill(x, y, x + 1, y + 1, argb(0.10F + 0.32F * depth, 0xEEF2FA));
+			gfx.fill(x, y, x + 1, y + 1, argb(0.06F + 0.24F * depth, 0xEEF2FA));
 		}
 	}
 

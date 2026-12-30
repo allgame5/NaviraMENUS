@@ -54,7 +54,7 @@ public final class PauseLayout extends MenuLayout {
 			}
 		}
 
-		iconsFromRight(icons, this.screen.width - margin());
+		iconsFromRight(gfx, icons, this.screen.width - margin());
 		brand(gfx, true);
 		placeFigure(this.player);
 
@@ -81,7 +81,7 @@ public final class PauseLayout extends MenuLayout {
 		int bottom = this.screen.height - margin();
 		int gap = Math.max(3, Math.min(GAP, (bottom - top - HERO_HEIGHT - rows * ROW) / Math.max(1, rows + 1)));
 		int height = HERO_HEIGHT + rows * (ROW + gap);
-		int y = hero(gfx, Math.max(top + 4, (top + bottom - height) / 2), tags, place(), info);
+		int y = hero(gfx, Math.max(top + 4, (top + bottom - height) / 2), tags, place(), info, column());
 		int leave = quit == null ? 0 : LEAVE + GAP;
 
 		if (back != null) {

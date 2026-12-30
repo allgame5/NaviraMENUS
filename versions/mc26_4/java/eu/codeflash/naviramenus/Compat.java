@@ -38,6 +38,20 @@ public final class Compat {
 		return Identifier.fromNamespaceAndPath("naviramenus", path);
 	}
 
+	/** Datei unter assets/minecraft, auch aus Ressourcenpaketen, oder {@code null}. */
+	public static java.io.InputStream vanilla(String path) {
+		try {
+			var resource = Minecraft.getInstance().getResourceManager().getResource(Identifier.fromNamespaceAndPath("minecraft", path));
+			return resource.isPresent() ? resource.get().open() : null;
+		} catch (java.io.IOException | RuntimeException e) {
+			return null;
+		}
+	}
+
+	public static void register(Gfx.Image image, net.minecraft.client.renderer.texture.AbstractTexture texture) {
+		Minecraft.getInstance().getTextureManager().register(IDS[image.ordinal()], texture);
+	}
+
 	public static Holder<SoundEvent> sound(String name) {
 		return Holder.direct(SoundEvent.createVariableRangeEvent(id(name)));
 	}

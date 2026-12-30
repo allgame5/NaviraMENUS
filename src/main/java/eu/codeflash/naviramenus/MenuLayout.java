@@ -22,7 +22,7 @@ public abstract class MenuLayout {
 	private static final int AWAY = -5000;
 	/** Raster: Abstand zwischen Elementen, Breite der linken Spalte und Höhe der Leiste oben. */
 	protected static final int GAP = 8;
-	protected static final int COLUMN = 280;
+	protected static final int COLUMN = 256;
 	protected static final int BAR_TOP = 14;
 	protected static final int BAR_HEIGHT = 22;
 	protected static final int FOOT = 24;
@@ -162,15 +162,15 @@ public abstract class MenuLayout {
 	 * Der große Titel links, wie auf der Startseite des Launchers: Schilder, Name und eine Zeile dazu.
 	 * Gibt zurück, wo die Knöpfe darunter stehen sollen.
 	 */
-	protected final int hero(Gfx gfx, int y, List<Component> tags, Component title, Component info) {
+	protected final int hero(Gfx gfx, int y, List<Component> tags, Component title, Component info, int space) {
 		int x = margin();
 
 		for (int i = 0; i < tags.size(); i++) {
 			x += Ui.chip(gfx, i == 0 ? "tag" : "chip", tags.get(i), x, y, 13, i == 0 ? Ui.WHITE : Ui.INK) + 4;
 		}
 
-		Ui.left(gfx, title, Ui.Type.HERO, margin() - 1, y + 30, column(), Ui.WHITE);
-		Ui.left(gfx, info, Ui.Type.NORMAL, margin(), y + 51, column(), 0xCCEEF2FA);
+		Ui.left(gfx, title, Ui.Type.HERO, margin() - 1, y + 30, space, Ui.WHITE);
+		Ui.left(gfx, info, Ui.Type.NORMAL, margin(), y + 51, space, 0xCCEEF2FA);
 		return y + HERO_HEIGHT - MAIN_BUTTON;
 	}
 
@@ -183,18 +183,28 @@ public abstract class MenuLayout {
 		}
 	}
 
-	/** Kleine Knöpfe rechtsbündig nebeneinander. Gibt die linke Kante zurück. */
-	protected static int iconsFromRight(List<AbstractWidget> icons, int right) {
-		int x = right;
-
-		for (int i = icons.size() - 1; i >= 0; i--) {
-			AbstractWidget icon = icons.get(i);
-			x -= icon.getWidth();
-			icon.setX(x);
-			icon.setY(BAR_TOP + (BAR_HEIGHT - icon.getHeight()) / 2);
-			x -= 4;
+	/** Kleine Knöpfe rechtsbündig in einer gemeinsamen Leiste. Gibt deren linke Kante zurück. */
+	protected static int iconsFromRight(Gfx gfx, List<AbstractWidget> icons, int right) {
+		if (icons.isEmpty()) {
+			return right;
 		}
 
-		return x;
+		int width = 4;
+
+		for (AbstractWidget icon : icons) {
+			width += icon.getWidth();
+		}
+
+		int left = right - width;
+		int x = left + 2;
+		gfx.sprite("bar", left, BAR_TOP, width, BAR_HEIGHT);
+
+		for (AbstractWidget icon : icons) {
+			icon.setX(x);
+			icon.setY(BAR_TOP + (BAR_HEIGHT - icon.getHeight()) / 2);
+			x += icon.getWidth();
+		}
+
+		return left;
 	}
 }

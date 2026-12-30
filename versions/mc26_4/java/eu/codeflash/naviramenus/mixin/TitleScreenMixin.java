@@ -46,9 +46,9 @@ abstract class TitleScreenMixin extends Screen implements MenuView {
 		return -10000;
 	}
 
-	// Die Versionszeile unten links steht auf einer Linie mit dem übrigen Rand.
+	// Die Versionszeile zeichnet die Mod selbst, kleiner und auf einer Linie mit dem übrigen Rand.
 	@ModifyArg(method = "extractRenderState", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;text(Lnet/minecraft/client/gui/Font;Ljava/lang/String;III)V"), index = 2, require = 0)
-	private int naviramenus$alignVersion(int x) {
-		return this.naviramenus$layout == null ? x : this.naviramenus$layout.margin();
+	private int naviramenus$hideVersion(int x) {
+		return this.naviramenus$layout == null ? x : -10000;
 	}
 }

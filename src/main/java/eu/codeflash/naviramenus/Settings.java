@@ -12,7 +12,7 @@ import net.fabricmc.loader.api.FabricLoader;
 
 /** Schalter, die sofort wirken. Gespeichert in config/naviramenus.properties; anfangs ist alles an. */
 public enum Settings {
-	PARTICLES, PLAYER, MOTION, SOUNDS, HOVER;
+	PARTICLES, PLAYER, MAP, MOTION, SOUNDS, HOVER;
 
 	public final String key = name().toLowerCase(Locale.ROOT);
 	public final String title = "naviramenus.setting." + this.key;

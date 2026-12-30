@@ -8,12 +8,4 @@ public record SceneView(int left, int top, int width, int height) {
 		int height = (int) Math.ceil(9F * scale);
 		return new SceneView((screenWidth - width) / 2, (screenHeight - height) / 2, width, height);
 	}
-
-	public int x(float relative) {
-		return this.left + Math.round(relative * this.width);
-	}
-
-	public int y(float relative) {
-		return this.top + Math.round(relative * this.height);
-	}
 }

@@ -14,12 +14,11 @@ import net.minecraft.world.level.storage.LevelSummary;
 final class Recent {
 	static final int MAX = 3;
 
-	private static final String[] PICTURES = { "autumn", "bridge", "coral", "dropper", "camp", "bamboo" };
 	private static volatile List<LevelSummary> worlds = List.of();
 	private static ServerData server;
 
 	/** Eine Welt oder ein Server. Das jeweils andere ist {@code null}. */
-	record Entry(LevelSummary world, ServerData server, String picture) {
+	record Entry(LevelSummary world, ServerData server) {
 		Component name() {
 			return Component.literal(this.world != null ? this.world.getLevelName() : this.server.name);
 		}
@@ -38,30 +37,15 @@ final class Recent {
 
 		for (LevelSummary world : worlds) {
 			if (entries.size() < (friend == null ? MAX : MAX - 1)) {
-				entries.add(new Entry(world, null, picture(world.getLevelId(), entries)));
+				entries.add(new Entry(world, null));
 			}
 		}
 
 		if (friend != null) {
-			entries.add(new Entry(null, friend, picture(friend.ip, entries)));
+			entries.add(new Entry(null, friend));
 		}
 
 		return entries;
-	}
-
-	/** Jede Welt behält möglichst ihr Bild, nebeneinander kommt keines doppelt vor. */
-	private static String picture(String id, List<Entry> before) {
-		int index = Math.floorMod(id.hashCode(), PICTURES.length);
-
-		while (true) {
-			String picture = PICTURES[index];
-
-			if (before.stream().noneMatch(entry -> entry.picture().equals(picture))) {
-				return picture;
-			}
-
-			index = (index + 1) % PICTURES.length;
-		}
 	}
 
 	/** Welten liest Minecraft im Hintergrund ein. Bis dahin gilt die Liste vom letzten Mal. */

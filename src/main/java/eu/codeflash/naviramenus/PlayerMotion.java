@@ -2,7 +2,10 @@ package eu.codeflash.naviramenus;
 
 import java.util.IdentityHashMap;
 import java.util.Map;
+import java.util.function.Supplier;
 
+import eu.codeflash.naviramenus.map.Walker;
+import eu.codeflash.naviramenus.map.WorldMap;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.model.geom.ModelPart;
@@ -27,6 +30,7 @@ public final class PlayerMotion {
 		}
 	}
 
+	private static final float TILT = -WorldMap.pitch();
 	private static final float FIRST_EMOTE = 0.7F;
 	private static final float PAUSE = 8F;
 	private static final float BLEND = 0.35F;
@@ -45,8 +49,31 @@ public final class PlayerMotion {
 	private float lookX;
 	private float lookY;
 
+	/** Figur, die auf der Karte herumläuft. {@code null}: Sie steht und schaut zur Maus. */
+	private final Supplier<Walker> walker;
+
 	public PlayerMotion(float startYaw) {
 		this.startYaw = startYaw;
+		this.walker = null;
+	}
+
+	public PlayerMotion(Supplier<Walker> walker) {
+		this.startYaw = 0F;
+		this.walker = walker;
+	}
+
+	/** Ob Drehung und Neigung vorgegeben sind, statt mit der Maus verändert zu werden. */
+	public boolean steers() {
+		return this.walker != null && this.walker.get() != null;
+	}
+
+	public float yaw() {
+		return this.walker.get().yaw();
+	}
+
+	/** Die Karte ist von schräg oben zu sehen, also auch die Figur darauf. */
+	public float tilt() {
+		return TILT;
 	}
 
 	public float startYaw() {
@@ -82,9 +109,13 @@ public final class PlayerMotion {
 			return;
 		}
 
-		look(widget, delta);
-		float body = (float) Math.toRadians(yaw);
-		add(Limb.HEAD, clamp(this.lookY * 0.32F, 0.35F), clamp(-this.lookX * 0.7F - body, MAX_HEAD_TURN), 0F);
+		if (this.walker == null) {
+			look(widget, delta);
+			float body = (float) Math.toRadians(yaw);
+			add(Limb.HEAD, clamp(this.lookY * 0.32F, 0.35F), clamp(-this.lookX * 0.7F - body, MAX_HEAD_TURN), 0F);
+		} else if (this.walker.get() != null) {
+			walk(this.walker.get(), now);
+		}
 
 		float breath = sin(now * 1.9F);
 		add(Limb.RIGHT_ARM, 0.05F * sin(now * 1.1F), 0F, 0.07F + 0.035F * breath);
@@ -109,6 +140,20 @@ public final class PlayerMotion {
 		float[] head = this.rotation[Limb.HEAD.ordinal()];
 		head[0] = clamp(head[0], 0.5F);
 		head[1] = clamp(head[1], MAX_HEAD_TURN);
+	}
+
+	private void walk(Walker walker, float now) {
+		float swing = 0.85F * walker.stride() * (float) Math.sin(walker.distance() * 3.4D);
+		add(Limb.RIGHT_LEG, swing, 0F, 0F);
+		add(Limb.LEFT_LEG, -swing, 0F, 0F);
+		add(Limb.RIGHT_ARM, -0.8F * swing, 0F, 0F);
+		add(Limb.LEFT_ARM, 0.8F * swing, 0F, 0F);
+		add(Limb.HEAD, 0F, 0.25F * sin(now * 0.7F), 0F);
+
+		if (!walker.resting()) {
+			// Beim Laufen keine Gesten, die nächste kommt kurz nach dem Stehenbleiben.
+			this.emoteStart = Math.max(this.emoteStart, now + 0.6F);
+		}
 	}
 
 	private void look(AbstractWidget widget, float delta) {
