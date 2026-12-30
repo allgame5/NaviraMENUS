@@ -18,6 +18,7 @@ Fabric-Mod, die das Hauptmenü und alle weiteren Menüs von Minecraft in den Sti
 - glatte Schrift Rubik; Zeichen, die sie nicht hat, bleiben in der Minecraft-Schrift
 - Klänge für Knöpfe
 - Teilchen, Figur, Animationen, Klänge und Schrift sind einzeln abschaltbar
+- Design und Schalter gelten über [NaviraCORE](https://github.com/allgame5/NaviraCORE) in jeder Instanz, das Design auch im Launcher und in NaviraSOCIALS
 
 Hotbar, Herzen, Inventar und alle anderen Fenster im Spiel bleiben wie im Original. Items und Blöcke bleiben unverändert.
 

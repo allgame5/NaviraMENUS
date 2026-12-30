@@ -1,6 +1,8 @@
 package eu.codeflash.naviramenus;
 
 import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.resource.ResourceManagerHelper;
 import net.fabricmc.fabric.api.resource.ResourcePackActivationType;
 import net.fabricmc.loader.api.FabricLoader;
@@ -20,5 +22,8 @@ public final class NaviraMenus implements ClientModInitializer {
 			ResourceManagerHelper.registerBuiltinResourcePack(Compat.id(pack.path), container,
 					Component.translatable(pack.title), ResourcePackActivationType.DEFAULT_ENABLED);
 		}
+
+		ClientLifecycleEvents.CLIENT_STARTED.register(client -> Pack.apply());
+		ClientTickEvents.END_CLIENT_TICK.register(Theme::tick);
 	}
 }

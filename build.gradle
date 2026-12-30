@@ -24,7 +24,18 @@ base { archivesName = 'naviramenus' }
 // Gemeinsamer Code in src/main, versionsabhängiger Code in versions/<era>
 sourceSets.main.java.srcDir "versions/${target.era}/java"
 
+repositories {
+	ivy {
+		url = 'https://github.com/allgame5'
+		patternLayout { artifact '[module]/releases/download/v[revision]/[module].jar' }
+		metadataSources { artifact() }
+		content { includeGroup 'navira' }
+	}
+}
+
 dependencies {
+	// Nutzt keine Klassen von Minecraft und passt deshalb unverändert zu jeder Version.
+	implementation "navira:NaviraCORE:${core_version}"
 	minecraft "com.mojang:minecraft:${mcVersion}"
 	if (obfuscated) {
 		mappings loom.officialMojangMappings()

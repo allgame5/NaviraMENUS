@@ -1,7 +1,11 @@
 package eu.codeflash.naviramenus;
 
 import java.util.Locale;
+import java.util.Map;
+import java.util.Properties;
 
+import eu.codeflash.naviracore.NaviraCore;
+import eu.codeflash.naviracore.SettingsFile;
 import net.minecraft.client.Minecraft;
 
 /** Farbe, Hintergrundbild und Stimmung der Menüs. Mit VANILLA hält sich die Mod überall heraus. */
@@ -18,6 +22,10 @@ public enum Theme {
 		SNOW, LEAVES, RISE
 	}
 
+	private static final SettingsFile DESIGN = NaviraCore.design();
+	private static final int CHECK_TICKS = 40;
+
+	private static int ticks;
 	private static Theme current = WINTER;
 	/** Das letzte eigene Design, damit man aus Vanilla dorthin zurückkommt. */
 	private static Theme colored = WINTER;
@@ -50,12 +58,37 @@ public enum Theme {
 		return current == VANILLA;
 	}
 
-	static void load(String name, String before) {
-		colored = find(before, WINTER);
-		current = find(name, colored);
+	/** Das Design teilen sich alle Navira-Mods und der Launcher, nur VANILLA gilt allein für die Menüs. */
+	static void load(Properties before) {
+		String name = "vanilla".equals(before.getProperty("theme")) ? before.getProperty("theme_before") : before.getProperty("theme");
+		colored = find(DESIGN.text("theme", ""), find(name, WINTER));
 
-		if (current != VANILLA) {
-			colored = current;
+		if (colored == VANILLA) {
+			colored = WINTER;
+		}
+
+		current = Settings.SHARED.flag("vanilla", "vanilla".equals(before.getProperty("theme"))) ? VANILLA : colored;
+	}
+
+	static void save() {
+		Settings.SHARED.put(Map.of("vanilla", vanilla()));
+
+		if (!colored.key.equals(DESIGN.text("theme", WINTER.key))) {
+			DESIGN.put(Map.of("theme", colored.key));
+		}
+	}
+
+	/** Fragt alle zwei Sekunden, ob der Launcher, eine andere Mod oder Instanz etwas geändert hat. Mitten im Spiel nie. */
+	static void tick(Minecraft client) {
+		if (++ticks < CHECK_TICKS || client.level != null) {
+			return;
+		}
+
+		ticks = 0;
+
+		if (DESIGN.refresh() | Settings.SHARED.refresh()) {
+			Settings.load();
+			Pack.apply();
 		}
 	}
 
@@ -78,7 +111,7 @@ public enum Theme {
 			colored = theme;
 		}
 
-		Settings.save();
+		save();
 
 		if (switched) {
 			Minecraft client = Minecraft.getInstance();
