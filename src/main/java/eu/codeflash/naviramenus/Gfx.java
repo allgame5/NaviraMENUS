@@ -26,6 +26,9 @@ public interface Gfx {
 	/** Verschiebt und vergrößert alles, was {@code content} zeichnet, auch um Bruchteile eines Pixels. */
 	void at(float x, float y, float scale, Runnable content);
 
+	/** Zeichnet nur, was in dieses Rechteck fällt. */
+	void clip(int x, int y, int width, int height, Runnable content);
+
 	/** Schreibt alles auf den Bildschirm, bevor Minecraft den Hintergrund weichzeichnet. */
 	default void finish() {
 	}

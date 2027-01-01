@@ -36,6 +36,8 @@ public final class TitleLayout extends MenuLayout {
 	private final AbstractWidget play;
 	private final AbstractWidget player;
 	private final AbstractWidget credits;
+	private final AbstractWidget news;
+	private final MediaCard media;
 	private final List<AbstractWidget> cards = new ArrayList<>();
 	private List<Recent.Entry> entries = List.of();
 	/** Kennung der gewählten Karte. {@code null}: die erste. */
@@ -59,12 +61,59 @@ public final class TitleLayout extends MenuLayout {
 			this.cards.add(Tone.on(add(Ui.button(Component.empty(), button -> choose(index), (gfx, widget, highlighted) -> paintCard(gfx, widget, index, highlighted))), Tone.SELECT));
 		}
 
+		this.news = Tone.on(add(Ui.button(Component.translatable("naviramenus.news"), button -> LayoutScreen.news(), (gfx, widget, highlighted) -> {
+			if (!News.items().isEmpty()) {
+				headline(gfx, widget, News.items().get(0), highlighted);
+			}
+		})), Tone.PAGE);
+		this.media = new MediaCard(this);
 		this.player = figure();
 	}
 
 	/** Farbe der Fußzeile, blendet mit der Leiste oben ein. */
 	private int faint(boolean highlighted) {
 		return (highlighted ? Ui.INK : Ui.MUTED) & 0xFFFFFF | Math.round((highlighted ? 0xFF : 0x99) * (1F - this.raised)) << 24;
+	}
+
+	/** Die neueste Meldung als schmale Karte. */
+	private static void headline(Gfx gfx, AbstractWidget widget, News.Item item, boolean highlighted) {
+		int x = widget.getX();
+		int y = widget.getY();
+		int width = widget.getWidth();
+		gfx.sprite("bar", x, y, width, widget.getHeight());
+
+		if (highlighted) {
+			gfx.sprite("pill", x + 2, y + 2, width - 4, widget.getHeight() - 4);
+		}
+
+		gfx.sprite("inset", x + 4, y + 4, 24, 24);
+		Icon.NEWS.paint(gfx, x + 11, y + 11, 10);
+		Ui.left(gfx, Component.literal(NewsLayout.date(item)), Ui.Type.SMALL, x + 33, y + 10, width - 40, Ui.MUTED);
+		Ui.wandering(gfx, Component.literal(item.title()), Ui.Type.NORMAL, x + 33, y + 21, width - 40, Ui.INK);
+	}
+
+	/** Über dem Titel: links die Musik, rechts die News. Fehlt eines, bekommt das andere mehr Platz. */
+	private void strip(Gfx gfx, int top, int bottom) {
+		boolean room = bottom - top >= MediaCard.HEIGHT + 2 * GAP;
+		boolean playing = this.media.visible() && room;
+		boolean news = !News.items().isEmpty() && room;
+		int y = Math.min(top + GAP + 2, bottom - GAP - MediaCard.HEIGHT);
+		int width = column();
+		int split = playing && news ? (width - GAP) * 11 / 20 : 0;
+
+		if (playing) {
+			this.media.paint(gfx, edge(), y, split == 0 ? Math.min(width, 190) : split);
+		} else {
+			this.media.hide();
+		}
+
+		this.news.active = news;
+
+		if (news) {
+			place(this.news, edge() + (split == 0 ? 0 : split + GAP), y, split == 0 ? Math.min(width, 150) : width - GAP - split, MediaCard.HEIGHT);
+		} else {
+			hide(this.news);
+		}
 	}
 
 	private Recent.Entry current() {
@@ -122,7 +171,7 @@ public final class TitleLayout extends MenuLayout {
 			boolean arriving = Settings.ANIMATIONS.on() && Ease.seconds(this.opened) < 0.75F;
 			// Sie kommt von rechts angerannt. Geht es ins Spiel, rennt sie nach rechts los.
 			this.motion.run(arriving || Join.leaving(), arriving ? -1 : 1);
-			placeFigure(this.player, Ease.away(this.opened, 0F, 1.2F) * 1.2F);
+			placeFigure(gfx, this.player, Ease.away(this.opened, 0F, 1.2F) * 1.2F);
 		}
 
 		AbstractWidget worlds = null;
@@ -244,6 +293,7 @@ public final class TitleLayout extends MenuLayout {
 			grid(this.cards.subList(0, this.entries.size()), Recent.MAX, margin(), cardsTop + Math.round(this.lowered * (this.screen.height - cardsTop + GAP)), column(), CARD_HEIGHT, 0);
 		}
 
+		strip(gfx, top, hero);
 		int buttons = hero(gfx, hero, tags(entry), entry == null ? Component.translatable("naviramenus.no_world") : entry.name(), info(entry), column());
 		this.play.active = entry != null;
 

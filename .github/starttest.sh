@@ -15,6 +15,12 @@ Xvfb :99 -screen 0 1920x1080x24 2> /dev/null &
 export DISPLAY=:99 LIBGL_ALWAYS_SOFTWARE=1 SDL_AUDIODRIVER=dummy ALSOFT_DRIVERS=null
 sleep 2
 
+# Ordner, den sich Launcher und Mods teilen, mit Outfits und einem Lied
+export NAVIRA_SHARED_DIR="$PWD/navira"
+python3 .github/testdaten.py "$NAVIRA_SHARED_DIR"
+convert -size 128x128 gradient:'#ff7a59'-'#5b2bd0' "$NAVIRA_SHARED_DIR/playing/cover.png"
+musik() { if [ "$1" = an ]; then cp "$NAVIRA_SHARED_DIR/playing/lied.json" "$NAVIRA_SHARED_DIR/playing/now.json"; else rm -f "$NAVIRA_SHARED_DIR/playing/now.json"; fi; sleep 1; }
+
 starten() {
   ./gradlew fertigTest -Pmc="$mc" -Pjar="$jar" "$@" > client.log 2>&1 &
   client=$!
@@ -33,7 +39,27 @@ starten
 aufnahme &
 versuche=1
 
+# Kleine Vorschaubilder auch ins Protokoll, als Base64-JPEG.
+bilder() {
+  for datei in "$bild" "vorschau-$mc-optionen.png" "vorschau-$mc-musik.png" "vorschau-$mc-welt.png"; do
+    [ -f "$datei" ] || continue
+    echo "VORSCHAU $(convert "$datei" -quality 82 jpg:- | base64 -w 0)"
+  done
+  for datei in schub ladestart cheats start hud inventar kreativ pause wechsel-leer wechsel gewechselt oberflaeche schnellstart karten karte2 karte3 verbinden verbindet zurueck beitritt ankunft weiter verlassen figur1 figur2 garderobe garderobe-wahl gesten geste musik-start news optionen-unten tasten taste-neu taste-info suche optionen-spiel pause-musik; do
+    [ -f "vorschau-$mc-$datei.png" ] || continue
+    echo "SPIELBILD ${datei//-/_} $(convert "vorschau-$mc-$datei.png" -resize "2600x>" -quality 80 jpg:- | base64 -w 0)"
+  done
+  for datei in vorschau-"$mc"-design*.png; do
+    [ -f "$datei" ] || continue
+    name="${datei#vorschau-$mc-}"
+    echo "SPIELBILD $(echo "${name%.png}" | tr - _) $(convert "$datei" -quality 80 jpg:- | base64 -w 0)"
+  done
+}
+# Merkt sich einen Fehler, macht aber weiter, damit alle Bilder entstehen.
+mangel() { echo "::error title=Minecraft $mc::$1"; echo "$1" >> maengel; }
+
 ende() {
+  bilder
   tail -n 60 client.log
   for bericht in run/crash-reports/*.txt; do
     [ -f "$bericht" ] && echo "ABSTURZBERICHT" && head -n 45 "$bericht"
@@ -69,14 +95,36 @@ klick() { xdotool mousemove "$1" "$2" sleep 1 click 1 sleep 5; }
 # Die Figur schaut zur Maus und reagiert auf einen Klick.
 xdotool mousemove 150 700 sleep 2 && foto figur1
 xdotool mousemove 1880 250 sleep 2 && foto figur2
-klick 1520 430
-for i in 3 4 5 6; do sleep 0.3; foto "figur$i"; done
-klick 1240 100 && foto optionen
-klick 1276 402 && foto musik
+# Ein Klick auf die Figur öffnet die Garderobe.
+klick 1520 430 && foto garderobe
+klick 260 480 && foto garderobe-wahl
+klick 1062 124 && foto gesten
+xdotool mousemove 300 330 sleep 1 click 1 sleep 0.6 && foto geste
+xdotool key Escape sleep 4
+musik an && foto musik-start
+# Die Steuerung schreibt ihren Befehl für den Launcher.
+klick 520 236
+grep -q toggle "$NAVIRA_SHARED_DIR/playing/command.json" || mangel "Der Player lässt sich nicht steuern."
+klick 860 220 && foto news
 xdotool key Escape sleep 3
-klick 1424 64
+musik aus
+# Optionen: Bereiche links, Suche, Tastenbelegung
+klick 1240 100 && foto optionen
+xdotool mousemove 1200 700 click --repeat 6 --delay 120 5 sleep 2 && foto optionen-unten
+klick 280 236 && foto musik
+klick 280 356 && foto tasten
+klick 1564 724
+xdotool key F9 sleep 2
+foto taste-neu
+xdotool mousemove 1200 200 sleep 2 && foto taste-info
+klick 1660 100
+xdotool type --delay 60 "vol"
+sleep 2
+foto suche
+klick 280 545
 foto oberflaeche
 xdotool key Escape sleep 3 key Escape sleep 4
+grep -rq "keyboard.f9" --include=options.txt . || mangel "Die neue Taste wurde nicht gespeichert."
 klick 300 712 && foto welt
 
 # Welt mit erlaubten Befehlen anlegen und die Oberflächen im Spiel fotografieren.
@@ -119,7 +167,8 @@ foto wechsel-leer
 xdotool key Escape sleep 3
 # Designs in der Reihenfolge der Karten; das letzte ist Vanilla und lädt die Texturen neu.
 klick 320 900
-klick 1424 64
+foto optionen-spiel
+klick 280 518
 klick 532 384 && foto design-autumn
 klick 1672 384
 sleep 25
@@ -149,22 +198,22 @@ folge() {
 cp -r "run/saves/New World" run/saves/Canyon
 python3 .github/serverliste.py run/servers.dat
 klick 1336 100
-klick 1424 64
+klick 280 545
 klick 816 384
 xdotool key Escape sleep 3 key Escape sleep 11
 foto design-bamboo
 klick 1336 100
-klick 1424 64
+klick 280 545
 klick 1104 384
 xdotool key Escape sleep 3 key Escape sleep 11
 foto design-coral
 klick 1336 100
-klick 1424 64
+klick 280 545
 klick 1388 384
 xdotool key Escape sleep 3 key Escape sleep 11
 foto design-city
 klick 1336 100
-klick 1424 64
+klick 280 545
 klick 248 384
 foto designs
 # FPS-Schub an und wieder aus: Die Einstellungen müssen sich ändern und danach genau wie vorher sein.
@@ -175,7 +224,7 @@ klick 1385 881 && werte > schub-an2
 klick 1385 881 && werte > schub-aus2
 echo "SCHUB an: $(tr '\n' ' ' < schub-an)"
 echo "SCHUB aus: $(tr '\n' ' ' < schub-aus)"
-if cmp -s schub-an schub-aus || ! cmp -s schub-an schub-an2 || ! cmp -s schub-aus schub-aus2; then echo '::error::FPS-Schub stellt die Einstellungen nicht richtig um'; exit 1; fi
+if cmp -s schub-an schub-aus || ! cmp -s schub-an schub-an2 || ! cmp -s schub-aus schub-aus2; then mangel 'FPS-Schub stellt die Einstellungen nicht richtig um'; fi
 xdotool key Escape sleep 3 key Escape sleep 11
 foto karten
 klick 590 890
@@ -201,27 +250,21 @@ foto weiter
 # Verlassen: Speichern und das Hereingleiten der Startseite.
 xdotool key Escape sleep 4 mousemove 1032 512 sleep 1 click 1
 folge verlassen 24
-# Schneller Wechsel mitten im Spiel: Taste J, dann auf die Karte des Servers.
+# Pausemenü mit Musik
 sleep 8
-xdotool mousemove 300 644 sleep 1 click 1 sleep 25 key j sleep 3
+xdotool mousemove 300 644 sleep 1 click 1 sleep 25 key Escape sleep 3
+musik an && foto pause-musik
+musik aus
+xdotool key Escape sleep 3
+# Schneller Wechsel mitten im Spiel: Taste J, dann auf die Karte des Servers.
+xdotool key j sleep 3
 foto wechsel
 klick 388 596
 sleep 6
 foto gewechselt
-grep -q "Connecting to 10.255.255.1" client.log || ende "Der schnelle Wechsel hat nicht zum Server verbunden."
+grep -q "Connecting to 10.255.255.1" client.log || mangel "Der schnelle Wechsel hat nicht zum Server verbunden."
 
-# Kleine Vorschaubilder auch ins Protokoll, als Base64-JPEG.
-for datei in "$bild" "vorschau-$mc-optionen.png" "vorschau-$mc-musik.png" "vorschau-$mc-welt.png"; do
-  [ -f "$datei" ] || continue
-  echo "VORSCHAU $(convert "$datei" -quality 82 jpg:- | base64 -w 0)"
-done
-for datei in ladestart cheats start hud inventar kreativ pause wechsel-leer wechsel gewechselt oberflaeche schnellstart karten karte2 karte3 verbinden verbindet zurueck beitritt ankunft weiter verlassen figur1 figur2 figur3 figur4 figur5 figur6; do
-  echo "SPIELBILD ${datei//-/_} $(convert "vorschau-$mc-$datei.png" -resize "2600x>" -quality 80 jpg:- | base64 -w 0)"
-done
-for datei in vorschau-"$mc"-design*.png; do
-  name="${datei#vorschau-$mc-}"
-  echo "SPIELBILD $(echo "${name%.png}" | tr - _) $(convert "$datei" -quality 80 jpg:- | base64 -w 0)"
-done
+bilder
 kill -0 "$client" 2>/dev/null || ende "Nach dem Start beendet."
 grep -Eq "MixinApplyError|InvalidInjectionException|Reported exception thrown|---- Minecraft Crash Report ----" client.log && ende "Abgestürzt."
 
@@ -251,3 +294,4 @@ if awk "BEGIN{exit !($hintergrund > 0.2 || $logo < 0.05)}"; then
   echo "::error title=Minecraft $mc::Das Navira-Hauptmenü ist nicht zu sehen."
   exit 1
 fi
+[ ! -s maengel ]

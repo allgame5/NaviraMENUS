@@ -26,11 +26,13 @@ public final class PauseLayout extends MenuLayout {
 	private final Map<AbstractWidget, Part> parts = new IdentityHashMap<>();
 	private final AbstractWidget player;
 	private final AbstractWidget change;
+	private final MediaCard media;
 
 	private PauseLayout(Screen screen) {
 		super(screen);
 		this.player = figure();
 		this.change = add(Ui.button(Component.translatable("naviramenus.switch"), button -> LayoutScreen.change(), Ui.row(Icon.SERVER)));
+		this.media = new MediaCard(this);
 	}
 
 	/** {@code null}: Mit F3 + Esc pausiert das Spiel ohne Menü, oder das Fenster ist zu klein. */
@@ -60,7 +62,7 @@ public final class PauseLayout extends MenuLayout {
 		this.aside = Ease.away(this.opened, 0F, 0.45F);
 		iconsFromRight(gfx, icons, this.screen.width - margin());
 		brand(gfx, true);
-		placeFigure(this.player, Ease.away(this.opened, 0F, 0.5F));
+		placeFigure(gfx, this.player, Ease.away(this.opened, 0F, 0.5F));
 
 		List<Component> tags = new ArrayList<>();
 		tags.add(Component.translatable(local() ? "menu.singleplayer" : "menu.multiplayer"));
@@ -84,9 +86,12 @@ public final class PauseLayout extends MenuLayout {
 		boolean wide = buttons.size() % 2 == 1;
 		int rows = (buttons.size() + 1) / 2;
 		int top = BAR_TOP + BAR_HEIGHT;
-		int bottom = this.screen.height - margin();
-		int gap = Math.max(3, Math.min(GAP, (bottom - top - HERO_HEIGHT - rows * ROW) / Math.max(1, rows + 1)));
-		int height = HERO_HEIGHT + rows * (ROW + gap);
+		boolean music = this.media.visible();
+		int bottom = this.screen.height - (music ? 12 : margin());
+		int content = HERO_HEIGHT + rows * ROW + (music ? MediaCard.FLAT : 0);
+		int gaps = rows + (music ? 1 : 0);
+		int gap = Math.max(3, Math.min(GAP, (bottom - top - content) / (gaps + 1)));
+		int height = content + gaps * gap;
 		int y = hero(gfx, Math.max(top + 4, (top + bottom - height) / 2), tags, place(), info, column());
 		int leave = quit == null ? 0 : LEAVE + GAP;
 
@@ -107,6 +112,12 @@ public final class PauseLayout extends MenuLayout {
 		}
 
 		grid(buttons, 2, edge(), below, column(), ROW, gap);
+
+		if (music) {
+			this.media.paintFlat(gfx, edge(), below + (buttons.size() + 1) / 2 * (ROW + gap), column());
+		} else {
+			this.media.hide();
+		}
 	}
 
 	private boolean local() {

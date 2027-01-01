@@ -65,6 +65,27 @@ public final class Ui {
 	}
 
 	/** Auf halbe GUI-Pixel runden, damit die Schrift scharf bleibt. */
+	/** Hinweis in einem leeren Eingabefeld. */
+	static Component hint(String key) {
+		return Component.translatable(key).withColor(0x7E8493);
+	}
+
+	/** Zu langer Text wandert langsam hin und her, mit einer Pause an beiden Enden. */
+	static void wandering(Gfx gfx, Component text, Type type, int x, float middle, int space, int argb) {
+		int over = width(text, type) - space;
+
+		if (over <= 0) {
+			left(gfx, text, type, x, middle, space, argb);
+			return;
+		}
+
+		double rest = 1.5D;
+		double way = over / 14D;
+		double at = System.nanoTime() / 1.0E9D % (2D * (rest + way));
+		double moved = at < rest ? 0D : at < rest + way ? at - rest : at < 2D * rest + way ? way : 2D * (rest + way) - at;
+		gfx.clip(x, Math.round(middle) - 8, space, 16, () -> left(gfx, text, type, x - (float) (moved * 14D), middle, Integer.MAX_VALUE, argb));
+	}
+
 	private static float snap(float value) {
 		return Math.round(value * 2F) / 2F;
 	}
