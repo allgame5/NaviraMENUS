@@ -48,6 +48,9 @@ export function readPacket(buffer, at = 0) {
 
 /** Der erste Gruß jedes Clients: { protocol, host, next, end }. next: 1 Abfrage, 2 Beitritt, 3 Weiterleitung. */
 export function readHandshake(buffer) {
+  const size = readVarInt(buffer, 0);
+  // Anderes als Minecraft, etwa Browser und Scanner, gleich am zweiten Feld erkennen.
+  if (size && buffer.length > size[1] && buffer[size[1]] !== 0) throw new Error('handshake');
   const first = readPacket(buffer);
   if (!first) return null;
   if (first.id !== 0) throw new Error('handshake');

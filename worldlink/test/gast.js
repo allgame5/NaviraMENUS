@@ -58,6 +58,7 @@ if (!name) process.exit(0);
 
 let phase = 'login';
 const game = connect((id, body) => {
+  if (phase !== 'play') log('paket', phase, id, body.length);
   if (phase === 'login') {
     if (id === 0) log('kick', body.subarray(readVarInt(body, 0)[1]).toString());
     else if (id === 1) log('verschlüsselt');

@@ -295,6 +295,7 @@ foto host-zu
 gast | tee gast3.log | cut -c1-300
 grep -q 'nicht online' gast3.log || mangel "Die Welt ist nach dem Schließen noch erreichbar."
 cat relay.log gast2.log | cut -c1-300
+[ ! -s maengel ] || grep -nE -A12 'Freund|WorldLink' client.log | cut -c1-400 | tail -60
 xdotool key Escape sleep 3
 xdotool key Escape sleep 3
 # Schneller Wechsel mitten im Spiel: Taste J, dann auf die Karte des Servers.

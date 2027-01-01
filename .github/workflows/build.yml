@@ -10,6 +10,9 @@ on:
         description: Auch außerhalb von main jede Version starten
         type: boolean
         default: false
+      nur:
+        description: Nur diese Version starten, etwa 26.3
+        default: ''
 
 permissions:
   contents: read
@@ -32,7 +35,9 @@ jobs:
         run: |
           alle=$(jq -c 'keys_unsorted' targets.json)
           echo "liste=$alle" >> "$GITHUB_OUTPUT"
-          if [ "$GITHUB_REF" = refs/heads/main ] || [ "${{ inputs.alle }}" = true ]; then
+          if [ -n "${{ inputs.nur }}" ]; then
+            echo 'test=["${{ inputs.nur }}"]' >> "$GITHUB_OUTPUT"
+          elif [ "$GITHUB_REF" = refs/heads/main ] || [ "${{ inputs.alle }}" = true ]; then
             echo "test=$alle" >> "$GITHUB_OUTPUT"
           else
             echo 'test=["1.21.1","26.2"]' >> "$GITHUB_OUTPUT"
