@@ -31,7 +31,9 @@ final class InterfaceLayout extends MenuLayout {
 		}
 
 		for (Settings setting : Settings.values()) {
-			toggle(setting.title, setting::on, setting::set);
+			if (!setting.detail()) {
+				toggle(setting.title, setting::on, setting::set);
+			}
 		}
 
 		toggle("naviramenus.boost", Boost::on, Boost::set).setTooltip(Tooltip.create(Component.translatable("naviramenus.boost.info")));

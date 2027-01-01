@@ -15,7 +15,9 @@ import net.fabricmc.loader.api.FabricLoader;
 
 /** Schalter, die sofort wirken; anfangs ist alles an. Über NaviraCORE gelten sie in jeder Instanz. */
 public enum Settings {
-	PARTICLES, PLAYER, ANIMATIONS, MOTION, SOUNDS, HOVER, FONT;
+	PARTICLES, PLAYER, ANIMATIONS, MOTION, SOUNDS, HOVER, FONT, MUSIC, NEWS,
+	/** Feinheiten zum Musik-Player. Sie stehen nur in den Optionen unter Musik und Geräusche. */
+	MUSIC_TITLE, MUSIC_PAUSE, MUSIC_COVER, MUSIC_PROGRESS;
 
 	public final String key = name().toLowerCase(Locale.ROOT);
 	public final String title = "naviramenus.setting." + this.key;
@@ -23,6 +25,10 @@ public enum Settings {
 	static final SettingsFile SHARED = NaviraCore.settings("naviramenus");
 
 	private boolean on = true;
+
+	boolean detail() {
+		return ordinal() > NEWS.ordinal();
+	}
 
 	public boolean on() {
 		return this.on;

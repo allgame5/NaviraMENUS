@@ -44,6 +44,7 @@ final class NewsLayout extends MenuLayout {
 		Ui.left(gfx, Component.translatable("naviramenus.news"), Ui.Type.TITLE, x + PAD, 10 + PAD + 9, width - 120, Ui.INK);
 		place(this.done, x + width - PAD - 68, 10 + PAD, 68, 18);
 		List<News.Item> items = News.items();
+		News.read();
 		List<AbstractWidget> shown = new ArrayList<>();
 
 		for (News.Item item : items) {

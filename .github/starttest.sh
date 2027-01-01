@@ -103,9 +103,12 @@ xdotool mousemove 300 330 sleep 1 click 1 sleep 0.6 && foto geste
 xdotool key Escape sleep 4
 musik an && foto musik-start
 # Die Steuerung schreibt ihren Befehl für den Launcher.
-klick 520 236
+klick 776 236
 grep -q toggle "$NAVIRA_SHARED_DIR/playing/command.json" || mangel "Der Player lässt sich nicht steuern."
-klick 860 220 && foto news
+klick 540 288
+grep -q seek "$NAVIRA_SHARED_DIR/playing/command.json" || mangel "Der Klick auf die Leiste springt nicht."
+case "$mc" in 26.*) klick 1472 100 ;; *) klick 1552 100 ;; esac
+foto news
 xdotool key Escape sleep 3
 musik aus
 # Optionen: Bereiche links, Suche, Tastenbelegung
@@ -218,10 +221,10 @@ klick 248 384
 foto designs
 # FPS-Schub an und wieder aus: Die Einstellungen müssen sich ändern und danach genau wie vorher sein.
 werte() { grep -E '^(enableVsync|maxFps|renderDistance|simulationDistance|biomeBlendRadius|entityShadows|entityDistanceScaling|renderClouds|cloudStatus|particles):' "$(find . -name options.txt -not -path '*/node_modules/*' -printf '%T@ %p\n' | sort -rn | head -1 | cut -d' ' -f2-)" | sort; }
-klick 1385 881 && foto schub && werte > schub-an
-klick 1385 881 && werte > schub-aus
-klick 1385 881 && werte > schub-an2
-klick 1385 881 && werte > schub-aus2
+klick 1385 935 && foto schub && werte > schub-an
+klick 1385 935 && werte > schub-aus
+klick 1385 935 && werte > schub-an2
+klick 1385 935 && werte > schub-aus2
 echo "SCHUB an: $(tr '\n' ' ' < schub-an)"
 echo "SCHUB aus: $(tr '\n' ' ' < schub-aus)"
 if cmp -s schub-an schub-aus || ! cmp -s schub-an schub-an2 || ! cmp -s schub-aus schub-aus2; then mangel 'FPS-Schub stellt die Einstellungen nicht richtig um'; fi

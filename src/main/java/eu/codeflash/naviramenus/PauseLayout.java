@@ -32,7 +32,7 @@ public final class PauseLayout extends MenuLayout {
 		super(screen);
 		this.player = figure();
 		this.change = add(Ui.button(Component.translatable("naviramenus.switch"), button -> LayoutScreen.change(), Ui.row(Icon.SERVER)));
-		this.media = new MediaCard(this);
+		this.media = new MediaCard(this, Settings.MUSIC_PAUSE);
 	}
 
 	/** {@code null}: Mit F3 + Esc pausiert das Spiel ohne Menü, oder das Fenster ist zu klein. */
