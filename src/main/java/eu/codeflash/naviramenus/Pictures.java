@@ -1,12 +1,8 @@
 package eu.codeflash.naviramenus;
 
 import java.io.IOException;
-import java.lang.reflect.Constructor;
-import java.util.function.Supplier;
 
 import com.mojang.blaze3d.platform.NativeImage;
-
-import net.minecraft.client.renderer.texture.DynamicTexture;
 
 /** Macht Bilder aus Dateien zu Texturen, etwa Skins und Cover. Nur im Zeichen-Thread aufrufen. */
 final class Pictures {
@@ -15,7 +11,7 @@ final class Pictures {
 
 	static boolean load(String path, byte[] png) {
 		try {
-			Compat.upload(path, texture(path, NativeImage.read(png)));
+			Textures.upload(path, NativeImage.read(png));
 			return true;
 		} catch (IOException | RuntimeException e) {
 			System.err.println("[Navira Menus] Bild nicht lesbar: " + e);
@@ -32,7 +28,7 @@ final class Pictures {
 				return false;
 			}
 
-			Compat.upload(path, texture(path, image.getHeight() == 32 ? modern(image) : image));
+			Textures.upload(path, image.getHeight() == 32 ? modern(image) : image);
 			return true;
 		} catch (IOException | RuntimeException e) {
 			System.err.println("[Navira Menus] Skin nicht lesbar: " + e);
@@ -53,26 +49,5 @@ final class Pictures {
 		}
 
 		return image;
-	}
-
-	/** Ab 1.21.5 will Minecraft zusätzlich einen Namen für die Fehlersuche. */
-	private static DynamicTexture texture(String name, NativeImage image) {
-		try {
-			for (Constructor<?> constructor : DynamicTexture.class.getConstructors()) {
-				Class<?>[] types = constructor.getParameterTypes();
-
-				if (types.length == 1 && types[0] == NativeImage.class) {
-					return (DynamicTexture) constructor.newInstance(image);
-				}
-
-				if (types.length == 2 && types[0] == Supplier.class && types[1] == NativeImage.class) {
-					return (DynamicTexture) constructor.newInstance((Supplier<String>) () -> name, image);
-				}
-			}
-		} catch (ReflectiveOperationException e) {
-			throw new IllegalStateException(e);
-		}
-
-		throw new IllegalStateException("DynamicTexture");
 	}
 }

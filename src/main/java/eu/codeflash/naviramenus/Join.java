@@ -227,7 +227,7 @@ public final class Join {
 		}
 
 		if (player == null) {
-			player = Compat.playerWidget(Minecraft.getInstance(), 20, 20);
+			player = Compat.playerWidget(Minecraft.getInstance(), 20, 20, () -> null);
 			motion = new PlayerMotion(16F);
 			((AnimatedPlayer) player).naviramenus$setMotion(motion);
 		}

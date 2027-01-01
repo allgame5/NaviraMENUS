@@ -6,7 +6,6 @@ import net.minecraft.Util;
 import net.minecraft.world.entity.player.PlayerSkin;
 import net.minecraft.world.entity.player.PlayerModelType;
 import net.minecraft.core.ClientAsset;
-import net.minecraft.client.renderer.texture.AbstractTexture;
 import net.minecraft.client.Options;
 import net.minecraft.client.OptionInstance;
 import java.util.function.Supplier;
@@ -82,11 +81,6 @@ public final class Compat {
 
 	private static PlayerSkin skin(Wardrobe.Look look) {
 		return PlayerSkin.insecure(new ClientAsset.ResourceTexture(id(look.texture()), id(look.texture())), null, null, look.slim() ? PlayerModelType.SLIM : PlayerModelType.WIDE);
-	}
-
-	/** Macht ein Bild unter dem Pfad für {@link Gfx#part} bereit. */
-	static void upload(String path, AbstractTexture texture) {
-		Minecraft.getInstance().getTextureManager().register(id(path), texture);
 	}
 
 	/** Einstellungen, die es nur in manchen Versionen gibt. */
