@@ -17,15 +17,16 @@ jobs:
           find ~/.gradle .gradle -name 'minecraft*.jar' -size +5M > jars
           for j in $(cat jars); do unzip -l $j | grep -q 'net/minecraft/client/gui/screens/PauseScreen.class' && J=$j; done
           set +e
-          P="javap -private -cp $J"
-          U=net.minecraft.client
-          $P $U.gui.components.PlayerSkinWidget; $P $U.OptionInstance | grep -vE 'lambda'; $P $U.Options | grep -E 'OptionInstance|keyMappings|save|load|setKey|setModelPart|isModelPart|broadcast'
-          $P $U.KeyMapping; $P $U.gui.screens.options.OptionsScreen; $P $U.gui.screens.options.VideoSettingsScreen; $P $U.gui.screens.options.OptionsSubScreen
-          for c in controls.ControlsScreen controls.KeyBindsScreen MouseSettingsScreen SoundOptionsScreen ChatOptionsScreen AccessibilityOptionsScreen SkinCustomizationScreen LanguageSelectScreen OnlineOptionsScreen; do $P "$U.gui.screens.options.$c" | grep -E "class|\($U|(options|ptions)\(" ; done
-          $P $U.gui.screens.packs.PackSelectionScreen | grep 'public'; $P $U.gui.screens.Screen | grep -E 'keyPressed|mouseScrolled|mouseClicked|charTyped|removed|tick|renderBlurredBackground|enableScissor|insertText'
-          $P com.mojang.blaze3d.platform.InputConstants | grep -vE 'int (KEY|MOUSE)_'; $P 'com.mojang.blaze3d.platform.InputConstants$Key'
-          $P $U.renderer.texture.DynamicTexture; $P $U.renderer.texture.TextureManager | grep public; $P com.mojang.blaze3d.platform.NativeImage | grep -E 'read|getWidth|getPixel|setPixel'
-          $P $U.resources.PlayerSkin || true; $P net.minecraft.world.entity.player.PlayerSkin || true; $P "$U.resources.PlayerSkin\$Model" || true; $P net.minecraft.world.entity.player.PlayerModelType || true; $P net.minecraft.core.ClientAsset 2>/dev/null|| true;  $P 'net.minecraft.core.ClientAsset$Texture' 2>/dev/null || true; $P 'net.minecraft.core.ClientAsset$ResourceTexture' 2>/dev/null || true; $P 'net.minecraft.core.ClientAsset$DownloadedTexture' 2>/dev/null || true
-          $P $U.User | grep public; $P $U.resources.SkinManager | grep public
-          $P $U.gui.components.AbstractWidget | grep -E 'public|protected'; $P $U.gui.components.EditBox | grep public; $P $U.Minecraft | grep -iE 'skin|getWindow|openResourcePack'; $P $U.gui.GuiGraphics 2>/dev/null | grep -i scissor || $P $U.gui.GuiGraphicsExtractor | grep -i scissor
-          $P $U.gui.screens.options.VideoSettingsScreen | grep options; $P net.minecraft.world.entity.player.PlayerModelPart | grep -E 'public'
+          P="javap -private -cp $J"; U=net.minecraft.client
+          $P $U.gui.GuiGraphics | grep -i scissor || true; $P $U.gui.GuiGraphicsExtractor | grep -i scissor || true
+          $P com.mojang.blaze3d.platform.NativeImage | grep -E 'copyRect|NativeImage\(|fillRect'
+          $P 'net.minecraft.core.ClientAsset$ResourceTexture' | grep public || true
+          $P $U.Minecraft | grep -iE 'resize|resourcePack|updateMaxMip|execute' ; $P $U.Options | grep -iE 'guiScale|resize'
+          javap -private -c -cp $J $U.gui.screens.options.VideoSettingsScreen | sed -n '/mouseClicked/,/^$/p' | grep invoke
+          javap -private -c -cp $J $U.Options | grep -iE 'resize'
+          javap -private -c -cp $J $U.gui.screens.options.OptionsScreen | sed -n '/void init/,/^$/p' | grep -E 'ldc|String|Method' | cut -c1-170
+          $P $U.gui.screens.Screen | grep -iE 'addWidget|addRenderable|boolean mouse|boolean key|rebuild|setInitialFocus|setFocused'
+          $P $U.gui.components.AbstractWidget | grep -E 'public'; $P $U.gui.components.EditBox | grep -E 'set|get'
+          $P $U.gui.components.events.ContainerEventHandler | grep -E 'mouse|key'; $P $U.input.KeyEvent 2>/dev/null| grep public || true;  $P $U.input.MouseButtonEvent 2>/dev/null | grep public || true
+          $P 'com.mojang.blaze3d.platform.InputConstants$Type' | grep public
+          $P $U.resources.language.I18n | grep public; $P $U.KeyMapping\$Category 2>/dev/null | grep public || true
