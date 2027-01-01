@@ -7,7 +7,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        mc: ["26.2","26.3","26.4.1"]
+        mc: ["26.3","26.4.1"]
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-java@v5
@@ -17,5 +17,6 @@ jobs:
           find ~/.gradle .gradle -name 'minecraft*.jar' -size +5M > jars
           for j in $(cat jars); do unzip -l $j | grep -q 'net/minecraft/client/gui/screens/PauseScreen.class' && J=$j; done
           set +e
-          for j in $(echo $J | tr ':' ' '); do unzip -Z1 $j 2>/dev/null | grep -E 'DynamicTexture|/AbstractTexture|NativeImage|net/minecraft/util/Util|TextureManager|ConfirmLink'; done | sort -u
-          for c in net.minecraft.util.Util net.minecraft.client.gui.screens.ConfirmLinkScreen net.minecraft.client.renderer.texture.TextureManager net.minecraft.client.renderer.texture.DynamicTexture 'net.minecraft.util.Util$OS' net.minecraft.client.Minecraft; do javap -private -cp $J "$c" | grep -iE 'uri|platform|link|open|register|DynamicTexture' | head -30; done
+          for c in net.minecraft.client.renderer.texture.TextureManager 'net.minecraft.client.renderer.texture.TextureManager$Entry' 'net.minecraft.client.resources.MapTextureManager$MapInstance' 'com.mojang.realmsclient.util.RealmsTextureManager' com.mojang.blaze3d.Blaze3D com.mojang.blaze3d.platform.NativeImage; do echo "# $c"; javap -private -cp $J "$c"; done
+          javap -private -c -cp $J 'net.minecraft.client.resources.MapTextureManager$MapInstance' | grep -E "invoke|new " | cut -c1-240 | head -50
+          javap -private -c -cp $J 'com.mojang.realmsclient.util.RealmsTextureManager' | grep -E "invoke|new " | cut -c1-240 | head -50
