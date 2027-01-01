@@ -9,7 +9,7 @@ import net.minecraft.network.chat.CommonComponents;
 
 /** Die Klänge der Oberfläche und welcher zu welchem Knopf gehört. */
 public enum Tone {
-	CLICK(0.25F), HOVER(0.1F), SELECT(0.25F), ON(0.25F), OFF(0.25F), BACK(0.25F), LAUNCH(0.3F), ARRIVE(0.3F), START(0.35F);
+	CLICK(0.25F), HOVER(0.1F), SELECT(0.25F), ON(0.25F), OFF(0.25F), BACK(0.25F), PAGE(0.14F), APPLY(0.3F), LAUNCH(0.3F), ARRIVE(0.3F), START(0.35F);
 
 	private static final long HOVER_NANOS = 45_000_000L;
 	private static final long LAUNCH_NANOS = 3_000_000_000L;

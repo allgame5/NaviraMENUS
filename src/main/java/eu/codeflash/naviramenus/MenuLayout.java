@@ -38,6 +38,7 @@ public abstract class MenuLayout {
 	protected final Screen screen;
 	protected final Minecraft client = Minecraft.getInstance();
 	private final List<AbstractWidget> own = new ArrayList<>();
+	private final List<AbstractWidget> inner = new ArrayList<>();
 	private static Screen shown;
 	/** Seit wann dieser Bildschirm zu sehen ist. Beim Vergrößern des Fensters oder Zurückkehren steht alles sofort. */
 	protected long opened;
@@ -65,6 +66,22 @@ public abstract class MenuLayout {
 	/** Eigene Elemente, die der Bildschirm noch aufnehmen muss. */
 	public final List<AbstractWidget> widgets() {
 		return this.own;
+	}
+
+	/** Elemente, die nur hier im Rollbereich gezeichnet werden. Der Bildschirm gibt ihnen Klicks und Tasten. */
+	public final List<AbstractWidget> inner() {
+		return this.inner;
+	}
+
+	protected final <T extends AbstractWidget> T addInner(T widget) {
+		this.inner.add(widget);
+		hide(widget);
+		return widget;
+	}
+
+	/** Mausrad. {@code true}: Die Seite hat sich bewegt. */
+	public boolean scroll(double x, double y, double amount) {
+		return false;
 	}
 
 	/** Beim Schließen eigener Seiten. */
@@ -108,7 +125,7 @@ public abstract class MenuLayout {
 		List<AbstractWidget> widgets = new ArrayList<>();
 
 		for (GuiEventListener child : this.screen.children()) {
-			if (child instanceof AbstractWidget widget && !this.own.contains(widget)) {
+			if (child instanceof AbstractWidget widget && !this.own.contains(widget) && !this.inner.contains(widget)) {
 				widgets.add(widget);
 			}
 		}
@@ -175,8 +192,9 @@ public abstract class MenuLayout {
 			return null;
 		}
 
-		AbstractWidget figure = add(Compat.playerWidget(this.client, 20, 20));
+		AbstractWidget figure = add(Compat.playerWidget(this.client, 20, 20, Wardrobe::worn));
 		this.motion = new PlayerMotion(16F);
+		this.motion.onClick(LayoutScreen::wardrobe);
 		((AnimatedPlayer) figure).naviramenus$setMotion(this.motion);
 		return figure;
 	}
@@ -187,10 +205,16 @@ public abstract class MenuLayout {
 	}
 
 	/** Stellt die Figur mittig in den freien Platz neben der Spalte. {@code away} schiebt sie nach rechts aus dem Bild. */
-	protected final void placeFigure(AbstractWidget figure, float away) {
+	protected final void placeFigure(Gfx gfx, AbstractWidget figure, float away) {
 		if (figure != null) {
 			float center = (margin() + column() + this.screen.width - margin()) / 2F;
 			placeFigure(figure, this.motion, center + away * (this.screen.width - center) * 1.4F, this.screen.height - FOOT, figureHeight(this.screen.height));
+
+			if (figure.isHovered() && away == 0F) {
+				Component hint = Component.translatable("naviramenus.wardrobe.open");
+				int wide = Ui.width(hint, Ui.Type.SMALL) + 10;
+				Ui.chip(gfx, "tag", hint, Math.round(center - wide / 2F), this.screen.height - FOOT + 4, 13, Ui.WHITE);
+			}
 		}
 	}
 

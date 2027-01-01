@@ -1,12 +1,15 @@
 {
   "click": {
     "sounds": [
-      "naviramenus:click"
+      "naviramenus:click1",
+      "naviramenus:click2",
+      "naviramenus:click3"
     ]
   },
   "hover": {
     "sounds": [
-      "naviramenus:hover"
+      "naviramenus:hover1",
+      "naviramenus:hover2"
     ]
   },
   "select": {
@@ -27,6 +30,16 @@
   "back": {
     "sounds": [
       "naviramenus:back"
+    ]
+  },
+  "page": {
+    "sounds": [
+      "naviramenus:page"
+    ]
+  },
+  "apply": {
+    "sounds": [
+      "naviramenus:apply"
     ]
   },
   "launch": {

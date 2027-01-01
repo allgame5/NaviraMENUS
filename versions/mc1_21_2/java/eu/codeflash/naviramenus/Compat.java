@@ -2,6 +2,13 @@ package eu.codeflash.naviramenus;
 
 import java.util.HashMap;
 import java.util.Map;
+import net.minecraft.Util;
+import net.minecraft.client.resources.PlayerSkin;
+import net.minecraft.client.renderer.texture.AbstractTexture;
+import net.minecraft.client.Options;
+import net.minecraft.client.OptionInstance;
+import java.util.function.Supplier;
+import java.util.List;
 
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.minecraft.client.KeyMapping;
@@ -20,6 +27,8 @@ import net.minecraft.sounds.SoundEvent;
 /** Alles, was in Minecraft 1.21.2 – 1.21.5 anders heißt als in anderen Versionen. */
 public final class Compat {
 	private static final Map<String, ResourceLocation> TEXTURES = new HashMap<>();
+
+	private static final Map<String, PlayerSkin> SKINS = new HashMap<>();
 
 	private Compat() {
 	}
@@ -60,10 +69,46 @@ public final class Compat {
 		return KeyBindingHelper.registerKeyBinding(new KeyMapping(name, code, "key.categories.naviramenus"));
 	}
 
-	/** Vanillas eigene, mit der Maus drehbare Skin-Vorschau. */
-	public static AbstractWidget playerWidget(Minecraft client, int width, int height) {
-		return new PlayerSkinWidget(width, height, client.getEntityModels(),
-				client.getSkinManager().lookupInsecure(client.getGameProfile()));
+	/** Vanillas eigene, mit der Maus drehbare Skin-Vorschau. {@code look} ergibt {@code null}, solange der Skin des Kontos gilt. */
+	public static AbstractWidget playerWidget(Minecraft client, int width, int height, Supplier<Wardrobe.Look> look) {
+		Supplier<PlayerSkin> own = client.getSkinManager().lookupInsecure(client.getGameProfile());
+		return new PlayerSkinWidget(width, height, client.getEntityModels(), () -> {
+			Wardrobe.Look wanted = look.get();
+			return wanted == null ? own.get() : SKINS.computeIfAbsent(wanted.texture() + wanted.slim(), key -> skin(wanted));
+		});
+	}
+
+	private static PlayerSkin skin(Wardrobe.Look look) {
+		return new PlayerSkin(id(look.texture()), null, null, null, look.slim() ? PlayerSkin.Model.SLIM : PlayerSkin.Model.WIDE, true);
+	}
+
+	/** Macht ein Bild unter dem Pfad für {@link Gfx#part} bereit. */
+	static void upload(String path, AbstractTexture texture) {
+		Minecraft.getInstance().getTextureManager().register(id(path), texture);
+	}
+
+	/** Einstellungen, die es nur in manchen Versionen gibt. */
+	static List<OptionInstance<?>> more(String section, Options options) {
+		return switch (section) {
+			case "quality" -> List.of(options.graphicsMode());
+			case "display" -> List.of(options.inactivityFpsLimit());
+			case "controls" -> List.of(options.rawMouseInput(), options.invertYMouse(), options.touchscreen());
+			case "access" -> List.of(options.highContrastBlockOutline(), options.rotateWithMinecart());
+			default -> List.of();
+		};
+	}
+
+	static Component category(KeyMapping mapping) {
+		return Component.translatable(mapping.getCategory());
+	}
+
+	/** Nach einer neuen GUI-Größe alles neu anordnen. */
+	static void resize(Minecraft client) {
+		client.resizeDisplay();
+	}
+
+	static void browse(String url) {
+		Util.getPlatform().openUri(url);
 	}
 
 	public static double mouseX(Minecraft client) {
@@ -99,6 +144,17 @@ public final class Compat {
 				graphics.pose().scale(scale, scale, 1F);
 				content.run();
 				graphics.pose().popPose();
+			}
+
+			@Override
+			public void clip(int x, int y, int width, int height, Runnable content) {
+				graphics.enableScissor(x, y, x + width, y + height);
+
+				try {
+					content.run();
+				} finally {
+					graphics.disableScissor();
+				}
 			}
 
 			@Override

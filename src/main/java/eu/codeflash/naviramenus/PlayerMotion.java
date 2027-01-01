@@ -17,7 +17,7 @@ public final class PlayerMotion {
 		HEAD, BODY, RIGHT_ARM, LEFT_ARM, RIGHT_LEG, LEFT_LEG
 	}
 
-	private enum Emote {
+	enum Emote {
 		WAVE(2.8F), STRETCH(3.2F), JUMP(1.3F), LOOK_AROUND(3.6F), SNEAK(1.6F), CHEER(2.6F), BOW(2.4F), DANCE(4F);
 
 		private final float seconds;
@@ -41,6 +41,7 @@ public final class PlayerMotion {
 	private final float[][] rotation = new float[Limb.values().length][3];
 	private final float[][] offset = new float[Limb.values().length][3];
 
+	private Runnable action;
 	private Emote emote = Emote.WAVE;
 	private float emoteStart = FIRST_EMOTE;
 	private float last;
@@ -115,8 +116,24 @@ public final class PlayerMotion {
 		return this.startYaw;
 	}
 
-	/** Nächste Bewegung, sofern gerade keine läuft. */
+	/** Was ein Klick auf die Figur tut. Ohne Angabe macht sie die nächste Bewegung. */
+	void onClick(Runnable action) {
+		this.action = action;
+	}
+
+	void perform(Emote emote) {
+		this.emote = emote;
+		this.emoteStart = seconds();
+	}
+
+	/** Klick auf die Figur: nächste Bewegung, sofern gerade keine läuft. */
 	public void next() {
+		if (this.action != null) {
+			Tone.PAGE.play();
+			this.action.run();
+			return;
+		}
+
 		float now = seconds();
 
 		if (now < this.emoteStart || now > this.emoteStart + this.emote.seconds) {
