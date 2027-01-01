@@ -19,7 +19,7 @@ final class WardrobeLayout extends MenuLayout {
 	private static final int PAD = 12;
 	private static final int STAGE = 146;
 	private static final int HEAD = 20;
-	private static final int CARD = 86;
+	private static final int CARD = 78;
 	private static final int ROW = 22;
 
 	private enum Tab {
@@ -59,7 +59,7 @@ final class WardrobeLayout extends MenuLayout {
 		}
 
 		this.player = new EditBox(this.client.font, 0, 0, 120, 16, Component.translatable("naviramenus.wardrobe.player"));
-		this.player.setHint(Component.translatable("naviramenus.wardrobe.player"));
+		this.player.setHint(Ui.hint("naviramenus.wardrobe.player"));
 		this.player.setMaxLength(16);
 		add(this.player);
 		this.find = add(Ui.button(Component.translatable("naviramenus.wardrobe.add"), button -> Wardrobe.add(this.player.getValue(), look -> {
@@ -229,7 +229,8 @@ final class WardrobeLayout extends MenuLayout {
 			case EMOTES -> this.emotes;
 		};
 		int columns = tab == Tab.EMOTES ? 2 : Math.max(2, width / 72);
-		int tall = tab == Tab.EMOTES ? ROW : CARD;
+		// So passen genau zwei Reihen ins Bild, wenn es nicht zu eng wird.
+		int tall = tab == Tab.EMOTES ? ROW : Math.max(CARD, Math.min(104, (height - GAP) / 2));
 		int rows = (shown.size() + columns - 1) / columns;
 		this.scroller.area(x, y, width, height, rows * (tall + GAP) - GAP);
 		inner().forEach(MenuLayout::hide);
@@ -272,7 +273,8 @@ final class WardrobeLayout extends MenuLayout {
 		int y = widget.getY();
 		int width = widget.getWidth();
 		gfx.sprite("card", x, y, width, widget.getHeight());
-		doll(gfx, look, x + width / 2F, y + 7F, highlighted ? 2F : 1.9F);
+		float scale = (widget.getHeight() - 24F) / 32F;
+		doll(gfx, look, x + width / 2F, y + 7F, highlighted ? scale * 1.04F : scale);
 
 		if (Wardrobe.isWorn(look)) {
 			gfx.sprite("tag", x + 5, y + 5, 13, 13);
@@ -323,7 +325,8 @@ final class WardrobeLayout extends MenuLayout {
 			gfx.sprite("card", x, y, widget.getWidth(), widget.getHeight());
 
 			if (cape != null && cape.texture() != null) {
-				gfx.part(cape.texture(), x + widget.getWidth() / 2 - 20, y + 6, 40, 64, 1F, 1F, 10, 16, 64, 32, Gfx.faded(0xFFFFFFFF));
+				int tall = widget.getHeight() - 24;
+				gfx.part(cape.texture(), x + (widget.getWidth() - tall * 10 / 16) / 2, y + 7, tall * 10 / 16, tall, 1F, 1F, 10, 16, 64, 32, Gfx.faded(0xFFFFFFFF));
 			}
 
 			gfx.sprite(selected ? "ring_on" : highlighted ? "ring_hover" : "ring", x, y, widget.getWidth(), widget.getHeight());

@@ -39,6 +39,7 @@ public final class OptionsLayout extends MenuLayout {
 	private static final int KEY_ROW = 20;
 	private static final int TITLE = 22;
 	private static final int CONTROL = 108;
+	private static final int LINE_HEIGHT = 9;
 	private static final int LINE = 0x14FFFFFF;
 
 	private enum Page {
@@ -64,6 +65,8 @@ public final class OptionsLayout extends MenuLayout {
 		private final KeyMapping mapping;
 		private final OptionInstance<?> option;
 		private AbstractWidget control;
+		private List<Component> lines = List.of();
+		private int wrapped;
 
 		private Row(Page page, String section, Component name, Component info, AbstractWidget control, KeyMapping mapping, OptionInstance<?> option) {
 			this.page = page;
@@ -76,7 +79,27 @@ public final class OptionsLayout extends MenuLayout {
 		}
 
 		private int height() {
-			return this.mapping == null ? ROW : KEY_ROW;
+			return this.mapping == null ? ROW + Math.max(0, this.lines.size() - 1) * LINE_HEIGHT : KEY_ROW;
+		}
+
+		/** Bricht die Erklärung um, statt lange Texte winzig zu machen. */
+		private void wrap(int space) {
+			if (this.info == null || this.wrapped == space) {
+				return;
+			}
+
+			this.wrapped = space;
+			this.lines = new ArrayList<>();
+
+			for (String part : this.info.getString().split("\n")) {
+				String rest = part.strip();
+
+				while (!rest.isEmpty()) {
+					int end = NewsLayout.fit(rest, space);
+					this.lines.add(Component.literal(rest.substring(0, end)));
+					rest = rest.substring(end).strip();
+				}
+			}
 		}
 	}
 
@@ -109,7 +132,7 @@ public final class OptionsLayout extends MenuLayout {
 		Tone.on(this.design, Tone.PAGE);
 
 		this.search = new EditBox(this.client.font, 0, 0, 110, 16, Component.translatable("naviramenus.options.search"));
-		this.search.setHint(Component.translatable("naviramenus.options.search"));
+		this.search.setHint(Ui.hint("naviramenus.options.search"));
 		this.search.setMaxLength(40);
 		this.search.setResponder(text -> this.scroller.top());
 		add(this.search);
@@ -411,6 +434,7 @@ public final class OptionsLayout extends MenuLayout {
 		Component before = null;
 
 		for (Row row : rows) {
+			row.wrap(width - CONTROL - 26);
 			Component heading = heading(row);
 			total += row.height() + (heading.equals(before) ? 0 : TITLE);
 			before = heading;
@@ -483,8 +507,14 @@ public final class OptionsLayout extends MenuLayout {
 		if (row.info == null) {
 			Ui.left(gfx, row.name, Ui.Type.NORMAL, x + 9, middle, space, Ui.INK);
 		} else {
-			Ui.left(gfx, row.name, Ui.Type.NORMAL, x + 9, middle - 5, space, Ui.INK);
-			Ui.left(gfx, row.info, Ui.Type.SMALL, x + 9, middle + 6, space, Ui.MUTED);
+			float line = y + 8;
+			Ui.left(gfx, row.name, Ui.Type.NORMAL, x + 9, line, space, Ui.INK);
+			line += 11;
+
+			for (Component each : row.lines) {
+				Ui.left(gfx, each, Ui.Type.SMALL, x + 9, line, space, Ui.MUTED);
+				line += LINE_HEIGHT;
+			}
 		}
 
 		int tall = row.mapping == null ? 16 : 14;

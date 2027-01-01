@@ -92,7 +92,7 @@ final class NewsLayout extends MenuLayout {
 	}
 
 	/** So viele Zeichen passen in eine Zeile, möglichst bis zum Ende eines Worts. */
-	private static int fit(String text, int space) {
+	static int fit(String text, int space) {
 		int end = 0;
 
 		for (int next = text.indexOf(' '); end < text.length(); next = text.indexOf(' ', end + 1)) {

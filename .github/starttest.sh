@@ -45,7 +45,7 @@ bilder() {
     [ -f "$datei" ] || continue
     echo "VORSCHAU $(convert "$datei" -quality 82 jpg:- | base64 -w 0)"
   done
-  for datei in ladestart cheats start hud inventar kreativ pause wechsel-leer wechsel gewechselt oberflaeche schnellstart karten karte2 karte3 verbinden verbindet zurueck beitritt ankunft weiter verlassen figur1 figur2 garderobe garderobe-wahl gesten geste musik-start news optionen-unten tasten taste-neu taste-info suche optionen-spiel pause-musik; do
+  for datei in schub ladestart cheats start hud inventar kreativ pause wechsel-leer wechsel gewechselt oberflaeche schnellstart karten karte2 karte3 verbinden verbindet zurueck beitritt ankunft weiter verlassen figur1 figur2 garderobe garderobe-wahl gesten geste musik-start news optionen-unten tasten taste-neu taste-info suche optionen-spiel pause-musik; do
     [ -f "vorschau-$mc-$datei.png" ] || continue
     echo "SPIELBILD ${datei//-/_} $(convert "vorschau-$mc-$datei.png" -resize "2600x>" -quality 80 jpg:- | base64 -w 0)"
   done
@@ -97,13 +97,13 @@ xdotool mousemove 150 700 sleep 2 && foto figur1
 xdotool mousemove 1880 250 sleep 2 && foto figur2
 # Ein Klick auf die Figur öffnet die Garderobe.
 klick 1520 430 && foto garderobe
-klick 560 480 && foto garderobe-wahl
-klick 1180 88 && foto gesten
-klick 400 400 && sleep 0.3 && foto geste
+klick 260 480 && foto garderobe-wahl
+klick 1062 124 && foto gesten
+xdotool mousemove 300 330 sleep 1 click 1 sleep 0.6 && foto geste
 xdotool key Escape sleep 4
 musik an && foto musik-start
 # Die Steuerung schreibt ihren Befehl für den Launcher.
-klick 592 220
+klick 520 236
 grep -q toggle "$NAVIRA_SHARED_DIR/playing/command.json" || mangel "Der Player lässt sich nicht steuern."
 klick 860 220 && foto news
 xdotool key Escape sleep 3

@@ -89,7 +89,7 @@ public final class TitleLayout extends MenuLayout {
 		gfx.sprite("inset", x + 4, y + 4, 24, 24);
 		Icon.NEWS.paint(gfx, x + 11, y + 11, 10);
 		Ui.left(gfx, Component.literal(NewsLayout.date(item)), Ui.Type.SMALL, x + 33, y + 10, width - 40, Ui.MUTED);
-		Ui.left(gfx, MediaCard.shorten(item.title(), Ui.Type.NORMAL, width - 40), Ui.Type.NORMAL, x + 33, y + 21, width - 40, Ui.INK);
+		Ui.wandering(gfx, Component.literal(item.title()), Ui.Type.NORMAL, x + 33, y + 21, width - 40, Ui.INK);
 	}
 
 	/** Über dem Titel: links die Musik, rechts die News. Fehlt eines, bekommt das andere mehr Platz. */

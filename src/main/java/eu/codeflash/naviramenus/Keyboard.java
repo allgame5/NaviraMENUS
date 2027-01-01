@@ -66,15 +66,21 @@ final class Keyboard {
 		this.tasks.clear();
 
 		for (KeyMapping mapping : mappings) {
-			if (!mapping.isUnbound()) {
+			if (!mapping.isUnbound() && counts(mapping)) {
 				this.used.merge(mapping.saveString(), 1, Integer::sum);
 				this.tasks.merge(mapping.saveString(), Component.translatable(mapping.getName()).getString(), (a, b) -> a + ", " + b);
 			}
 		}
 	}
 
+	/** Tasten, die nur zusammen mit F3 oder nur als Zuschauer gelten, stören die anderen nicht. */
+	private static boolean counts(KeyMapping mapping) {
+		String name = mapping.getName();
+		return !name.startsWith("key.debug.") && !name.startsWith("key.spectator") || name.equals("key.debug.overlay");
+	}
+
 	boolean clashes(KeyMapping mapping) {
-		return !mapping.isUnbound() && this.used.getOrDefault(mapping.saveString(), 0) > 1;
+		return !mapping.isUnbound() && counts(mapping) && this.used.getOrDefault(mapping.saveString(), 0) > 1;
 	}
 
 	int height(int width) {
@@ -160,6 +166,8 @@ final class Keyboard {
 			case "key.keyboard.page.down" -> Component.literal("PgDn");
 			case "key.keyboard.menu" -> Component.literal("Menu");
 			case "key.keyboard.backspace" -> Component.literal("Back");
+			case "key.keyboard.tab" -> Component.literal("Tab");
+			case "key.keyboard.enter" -> Component.literal("Enter");
 			default -> Component.literal(InputConstants.getKey(key).getDisplayName().getString().toUpperCase(java.util.Locale.ROOT));
 		};
 	}

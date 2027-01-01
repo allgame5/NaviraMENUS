@@ -15,6 +15,7 @@ import net.minecraft.network.chat.Component;
  */
 final class MediaCard {
 	static final int HEIGHT = 32;
+	static final int FLAT = 24;
 	private static final String COVER = "dynamic/cover.png";
 	private static final long POLL = 400_000_000L;
 	/** Der Launcher meldet sich alle zehn Sekunden. Danach gilt er als beendet. */
@@ -120,19 +121,49 @@ final class MediaCard {
 
 		int buttons = 48;
 		int space = width - 34 - buttons - 4;
-		Ui.left(gfx, shorten(song.title, Ui.Type.NORMAL, space), Ui.Type.NORMAL, x + 33, y + 10, space, Ui.INK);
+		Ui.wandering(gfx, Component.literal(song.title), Ui.Type.NORMAL, x + 33, y + 10, space, Ui.INK);
 		Ui.left(gfx, shorten(song.artist, Ui.Type.SMALL, space), Ui.Type.SMALL, x + 33, y + 19.5F, space, Ui.MUTED);
 
-		if (song.duration > 0) {
-			double position = song.position + (song.playing ? (System.currentTimeMillis() - song.at) / 1000D : 0D);
-			int length = width - 37;
-			gfx.sprite("track", x + 33, y + 26, length, 2);
-			gfx.sprite("track_fill", x + 33, y + 26, Math.max(4, (int) (length * Math.max(0D, Math.min(1D, position / song.duration)))), 2);
+		progress(gfx, x + 33, y + 26, width - 37);
+		place(x + width - buttons - 2, y + 5);
+	}
+
+	/** Flache Fassung für das Pausemenü: Titel und Künstler stehen nebeneinander. */
+	void paintFlat(Gfx gfx, int x, int y, int width) {
+		gfx.sprite("bar", x, y, width, FLAT);
+
+		if (song.cover) {
+			gfx.part(COVER, x + 4, y + 4, 16, 16, 0F, 0F, 128, 128, 128, 128, Gfx.faded(0xFFFFFFFF));
+		} else {
+			Icon.MUSIC.paint(gfx, x + 7, y + 7, 10, Ui.MUTED);
 		}
 
-		MenuLayout.place(this.previous, x + width - buttons - 2, y + 5, 16, 16);
-		MenuLayout.place(this.toggle, x + width - buttons + 14, y + 5, 16, 16);
-		MenuLayout.place(this.next, x + width - buttons + 30, y + 5, 16, 16);
+		int buttons = 48;
+		int space = width - 26 - buttons - 6;
+		Component title = Component.literal(song.title);
+		int name = Math.min(space, Ui.width(title, Ui.Type.NORMAL));
+		Ui.wandering(gfx, title, Ui.Type.NORMAL, x + 26, y + 11, name, Ui.INK);
+
+		if (space - name > 30) {
+			Ui.left(gfx, shorten(song.artist, Ui.Type.SMALL, space - name - 7), Ui.Type.SMALL, x + 33 + name, y + 11.5F, space - name - 7, Ui.MUTED);
+		}
+
+		progress(gfx, x + 26, y + FLAT - 4, width - 32);
+		place(x + width - buttons - 2, y + 3);
+	}
+
+	private static void progress(Gfx gfx, int x, int y, int length) {
+		if (song.duration > 0) {
+			double position = song.position + (song.playing ? (System.currentTimeMillis() - song.at) / 1000D : 0D);
+			gfx.sprite("track", x, y, length, 2);
+			gfx.sprite("track_fill", x, y, Math.max(4, (int) (length * Math.max(0D, Math.min(1D, position / song.duration)))), 2);
+		}
+	}
+
+	private void place(int x, int y) {
+		MenuLayout.place(this.previous, x, y, 16, 16);
+		MenuLayout.place(this.toggle, x + 16, y, 16, 16);
+		MenuLayout.place(this.next, x + 32, y, 16, 16);
 	}
 
 	/** Kürzt mit Punkten, statt die Schrift winzig zu machen. */

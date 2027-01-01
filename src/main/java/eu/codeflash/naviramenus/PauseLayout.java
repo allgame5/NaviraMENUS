@@ -86,10 +86,12 @@ public final class PauseLayout extends MenuLayout {
 		boolean wide = buttons.size() % 2 == 1;
 		int rows = (buttons.size() + 1) / 2;
 		int top = BAR_TOP + BAR_HEIGHT;
-		int music = this.media.visible() ? MediaCard.HEIGHT + GAP : 0;
-		int bottom = this.screen.height - margin();
-		int gap = Math.max(3, Math.min(GAP, (bottom - top - HERO_HEIGHT - music - rows * ROW) / Math.max(1, rows + 1)));
-		int height = HERO_HEIGHT + rows * (ROW + gap) + music;
+		boolean music = this.media.visible();
+		int bottom = this.screen.height - (music ? 12 : margin());
+		int content = HERO_HEIGHT + rows * ROW + (music ? MediaCard.FLAT : 0);
+		int gaps = rows + (music ? 1 : 0);
+		int gap = Math.max(3, Math.min(GAP, (bottom - top - content) / (gaps + 1)));
+		int height = content + gaps * gap;
 		int y = hero(gfx, Math.max(top + 4, (top + bottom - height) / 2), tags, place(), info, column());
 		int leave = quit == null ? 0 : LEAVE + GAP;
 
@@ -111,8 +113,8 @@ public final class PauseLayout extends MenuLayout {
 
 		grid(buttons, 2, edge(), below, column(), ROW, gap);
 
-		if (music > 0) {
-			this.media.paint(gfx, edge(), below + (buttons.size() + 1) / 2 * (ROW + gap), column());
+		if (music) {
+			this.media.paintFlat(gfx, edge(), below + (buttons.size() + 1) / 2 * (ROW + gap), column());
 		} else {
 			this.media.hide();
 		}

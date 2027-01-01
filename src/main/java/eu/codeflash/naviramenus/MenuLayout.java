@@ -213,7 +213,7 @@ public abstract class MenuLayout {
 			if (figure.isHovered() && away == 0F) {
 				Component hint = Component.translatable("naviramenus.wardrobe.open");
 				int wide = Ui.width(hint, Ui.Type.SMALL) + 10;
-				Ui.chip(gfx, "tag", hint, Math.round(center - wide / 2F), this.screen.height - FOOT + 4, 13, Ui.WHITE);
+				Ui.chip(gfx, "tag", hint, Math.round(center - wide / 2F), this.screen.height - FOOT - 7, 13, Ui.WHITE);
 			}
 		}
 	}
