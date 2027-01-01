@@ -11,7 +11,7 @@ Fabric-Mod, die das Hauptmenü und alle weiteren Menüs von Minecraft in den Sti
 
 - **fünf Designs mit eigenem Bild, eigener Farbe und eigenen Teilchen:** Winter, Herbst, Bambus, Koralle und Tiefe Stadt, dazu **Vanilla**, das alle Menüs wieder wie im normalen Minecraft aussehen lässt (Optionen → Navira-Design)
 - **deine Spielfigur** steht groß im Menü, atmet, schaut zur Maus und zeigt Gesten; ein Klick öffnet die **Garderobe**
-- **Garderobe:** Outfits und Capes wechseln, Skins anderer Spieler holen, 12 Gesten; dieselben Outfits wie im Navira Launcher
+- **Garderobe:** Outfits und Capes wechseln, Skins anderer Spieler holen, acht Gesten; dieselben Outfits wie im Navira Launcher
 - **eigener Startbildschirm:** Beim Start von Minecraft setzt sich das Logo zusammen, darunter rasten Bausteine ein, danach fliegt es an seinen Platz auf der Startseite.
 - **Animationen:** Beim Öffnen gleitet alles herein. Beim Betreten einer Welt rennt die Figur los, ein eigener Ladebildschirm zeigt den Fortschritt, danach blendet die Welt mit ihrem Namen ein
 - eigene Startseite: Leiste mit allen Bereichen, Titel mit Startknopf, darunter die zuletzt gespielten Welten und der erste Server als Bildkarten
