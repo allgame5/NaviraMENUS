@@ -39,7 +39,27 @@ starten
 aufnahme &
 versuche=1
 
+# Kleine Vorschaubilder auch ins Protokoll, als Base64-JPEG.
+bilder() {
+  for datei in "$bild" "vorschau-$mc-optionen.png" "vorschau-$mc-musik.png" "vorschau-$mc-welt.png"; do
+    [ -f "$datei" ] || continue
+    echo "VORSCHAU $(convert "$datei" -quality 82 jpg:- | base64 -w 0)"
+  done
+  for datei in ladestart cheats start hud inventar kreativ pause wechsel-leer wechsel gewechselt oberflaeche schnellstart karten karte2 karte3 verbinden verbindet zurueck beitritt ankunft weiter verlassen figur1 figur2 garderobe garderobe-wahl gesten geste musik-start news optionen-unten tasten taste-neu taste-info suche optionen-spiel pause-musik; do
+    [ -f "vorschau-$mc-$datei.png" ] || continue
+    echo "SPIELBILD ${datei//-/_} $(convert "vorschau-$mc-$datei.png" -resize "2600x>" -quality 80 jpg:- | base64 -w 0)"
+  done
+  for datei in vorschau-"$mc"-design*.png; do
+    [ -f "$datei" ] || continue
+    name="${datei#vorschau-$mc-}"
+    echo "SPIELBILD $(echo "${name%.png}" | tr - _) $(convert "$datei" -quality 80 jpg:- | base64 -w 0)"
+  done
+}
+# Merkt sich einen Fehler, macht aber weiter, damit alle Bilder entstehen.
+mangel() { echo "::error title=Minecraft $mc::$1"; echo "$1" >> maengel; }
+
 ende() {
+  bilder
   tail -n 60 client.log
   for bericht in run/crash-reports/*.txt; do
     [ -f "$bericht" ] && echo "ABSTURZBERICHT" && head -n 45 "$bericht"
@@ -84,7 +104,7 @@ xdotool key Escape sleep 4
 musik an && foto musik-start
 # Die Steuerung schreibt ihren Befehl für den Launcher.
 klick 592 220
-grep -q toggle "$NAVIRA_SHARED_DIR/playing/command.json" || ende "Der Player lässt sich nicht steuern."
+grep -q toggle "$NAVIRA_SHARED_DIR/playing/command.json" || mangel "Der Player lässt sich nicht steuern."
 klick 860 220 && foto news
 xdotool key Escape sleep 3
 musik aus
@@ -104,7 +124,7 @@ foto suche
 klick 280 545
 foto oberflaeche
 xdotool key Escape sleep 3 key Escape sleep 4
-grep -rq "keyboard.f9" --include=options.txt . || ende "Die neue Taste wurde nicht gespeichert."
+grep -rq "keyboard.f9" --include=options.txt . || mangel "Die neue Taste wurde nicht gespeichert."
 klick 300 712 && foto welt
 
 # Welt mit erlaubten Befehlen anlegen und die Oberflächen im Spiel fotografieren.
@@ -204,7 +224,7 @@ klick 1385 881 && werte > schub-an2
 klick 1385 881 && werte > schub-aus2
 echo "SCHUB an: $(tr '\n' ' ' < schub-an)"
 echo "SCHUB aus: $(tr '\n' ' ' < schub-aus)"
-if cmp -s schub-an schub-aus || ! cmp -s schub-an schub-an2 || ! cmp -s schub-aus schub-aus2; then echo '::error::FPS-Schub stellt die Einstellungen nicht richtig um'; exit 1; fi
+if cmp -s schub-an schub-aus || ! cmp -s schub-an schub-an2 || ! cmp -s schub-aus schub-aus2; then mangel 'FPS-Schub stellt die Einstellungen nicht richtig um'; fi
 xdotool key Escape sleep 3 key Escape sleep 11
 foto karten
 klick 590 890
@@ -242,20 +262,9 @@ foto wechsel
 klick 388 596
 sleep 6
 foto gewechselt
-grep -q "Connecting to 10.255.255.1" client.log || ende "Der schnelle Wechsel hat nicht zum Server verbunden."
+grep -q "Connecting to 10.255.255.1" client.log || mangel "Der schnelle Wechsel hat nicht zum Server verbunden."
 
-# Kleine Vorschaubilder auch ins Protokoll, als Base64-JPEG.
-for datei in "$bild" "vorschau-$mc-optionen.png" "vorschau-$mc-musik.png" "vorschau-$mc-welt.png"; do
-  [ -f "$datei" ] || continue
-  echo "VORSCHAU $(convert "$datei" -quality 82 jpg:- | base64 -w 0)"
-done
-for datei in ladestart cheats start hud inventar kreativ pause wechsel-leer wechsel gewechselt oberflaeche schnellstart karten karte2 karte3 verbinden verbindet zurueck beitritt ankunft weiter verlassen figur1 figur2 garderobe garderobe-wahl gesten geste musik-start news optionen-unten tasten taste-neu taste-info suche optionen-spiel pause-musik; do
-  echo "SPIELBILD ${datei//-/_} $(convert "vorschau-$mc-$datei.png" -resize "2600x>" -quality 80 jpg:- | base64 -w 0)"
-done
-for datei in vorschau-"$mc"-design*.png; do
-  name="${datei#vorschau-$mc-}"
-  echo "SPIELBILD $(echo "${name%.png}" | tr - _) $(convert "$datei" -quality 80 jpg:- | base64 -w 0)"
-done
+bilder
 kill -0 "$client" 2>/dev/null || ende "Nach dem Start beendet."
 grep -Eq "MixinApplyError|InvalidInjectionException|Reported exception thrown|---- Minecraft Crash Report ----" client.log && ende "Abgestürzt."
 
@@ -285,3 +294,4 @@ if awk "BEGIN{exit !($hintergrund > 0.2 || $logo < 0.05)}"; then
   echo "::error title=Minecraft $mc::Das Navira-Hauptmenü ist nicht zu sehen."
   exit 1
 fi
+[ ! -s maengel ]
