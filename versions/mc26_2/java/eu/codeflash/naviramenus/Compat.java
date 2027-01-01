@@ -112,8 +112,9 @@ public final class Compat {
 		return server.publishServer(MinecraftServer.MultiplayerScope.LAN, port);
 	}
 
-	static void unpublish(IntegratedServer server) {
-		server.unpublishServer();
+	/** {@code false}: Diese Version kann das lokale Netz nicht wieder schließen, das geht erst ab 26.2. */
+	static boolean unpublish(IntegratedServer server) {
+		return server.unpublishServer();
 	}
 
 	static void browse(String url) {

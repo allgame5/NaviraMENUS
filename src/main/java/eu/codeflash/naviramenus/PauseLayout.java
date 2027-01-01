@@ -33,6 +33,7 @@ public final class PauseLayout extends MenuLayout {
 		super(screen);
 		this.player = figure();
 		this.change = add(Ui.button(Component.translatable("naviramenus.switch"), button -> LayoutScreen.change(), Ui.row(Icon.SERVER)));
+		WorldLink.load();
 		this.host = add(Ui.button(Component.translatable("naviramenus.host"), button -> LayoutScreen.host(), Ui.row(Icon.GLOBE)));
 		this.media = new MediaCard(this, Settings.MUSIC_PAUSE);
 	}
@@ -49,7 +50,7 @@ public final class PauseLayout extends MenuLayout {
 		List<AbstractWidget> buttons = new ArrayList<>(List.of(this.change));
 		List<AbstractWidget> icons = new ArrayList<>();
 
-		if (local()) {
+		if (local() && WorldLink.available()) {
 			int others = Math.max(0, WorldLink.guests().size() - 1);
 			this.host.setMessage(WorldLink.on() ? Component.translatable("naviramenus.host.button", others) : Component.translatable("naviramenus.host"));
 			buttons.add(this.host);

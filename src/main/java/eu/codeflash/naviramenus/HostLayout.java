@@ -100,7 +100,7 @@ final class HostLayout extends MenuLayout {
 		grid(List.of(this.ask, this.save), 2, x, y, width, TOOLS, 0);
 		y += TOOLS + 14;
 		int playing = (int) entries.stream().filter(entry -> entry.kind() == Kind.GUEST || entry.kind() == Kind.HOST).count();
-		Ui.left(gfx, Component.translatable("naviramenus.host.players", playing, seats()), Ui.Type.HEAD, x, y, width, Ui.INK);
+		Ui.left(gfx, Component.translatable("naviramenus.host.players", Math.max(1, playing), seats()), Ui.Type.HEAD, x, y, width, Ui.INK);
 		y += 14;
 		players(gfx, entries, x, y, width, panel.bottom() - y);
 	}
@@ -224,7 +224,7 @@ final class HostLayout extends MenuLayout {
 	private static void row(Gfx gfx, Entry entry, int x, int y, int width) {
 		gfx.sprite("field", x, y, width, ROW);
 		boolean gone = entry.kind() == Kind.BLOCKED || entry.kind() == Kind.ALLOWED;
-		Icon.PERSON.paint(gfx, x + 8, y + 7, 10, gone ? Ui.MUTED : Ui.INK);
+		Icon.USERS.paint(gfx, x + 8, y + 7, 10, gone ? Ui.MUTED : Ui.INK);
 		Component name = Component.literal(entry.name());
 		Ui.left(gfx, name, Ui.Type.NORMAL, x + 24, y + ROW / 2F, 130, gone ? Ui.MUTED : Ui.INK);
 		int after = x + 24 + Math.min(130, Ui.width(name, Ui.Type.NORMAL)) + 8;
@@ -241,7 +241,7 @@ final class HostLayout extends MenuLayout {
 		WorldLink.Person person = entries.stream().filter(entry -> entry.kind() == key.kind() && entry.id().equals(key.id())).findFirst().orElseThrow().person();
 		return switch (key.kind()) {
 			case REQUEST -> List.of(action("deny", () -> WorldLink.deny(person), Ui.soft(null, Ui.Type.SMALL, null)), action("accept", () -> WorldLink.allow(person), Ui.primary(null, Ui.Type.SMALL, null)));
-			case GUEST -> List.of(action("block", () -> WorldLink.block(person), Ui.danger(null, Component.translatable("naviramenus.host.block"))), action("kick", () -> WorldLink.kick(person), Ui.soft(null, Ui.Type.SMALL, null)));
+			case GUEST -> List.of(action("block", () -> WorldLink.block(person), Ui.danger(null, Ui.Type.SMALL, Component.translatable("naviramenus.host.block"))), action("kick", () -> WorldLink.kick(person), Ui.soft(null, Ui.Type.SMALL, null)));
 			case ALLOWED -> List.of(action("forget", () -> WorldLink.forget(person), Ui.soft(null, Ui.Type.SMALL, null)));
 			case BLOCKED -> List.of(action("unblock", () -> WorldLink.unblock(person), Ui.soft(null, Ui.Type.SMALL, null)));
 			case HOST -> List.of();

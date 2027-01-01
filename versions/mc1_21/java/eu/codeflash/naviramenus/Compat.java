@@ -105,8 +105,9 @@ public final class Compat {
 		return server.publishServer(null, false, port);
 	}
 
-	static void unpublish(IntegratedServer server) {
-		// Geht erst ab Minecraft 26.2.
+	/** {@code false}: Diese Version kann das lokale Netz nicht wieder schließen, das geht erst ab 26.2. */
+	static boolean unpublish(IntegratedServer server) {
+		return false;
 	}
 
 	static void browse(String url) {

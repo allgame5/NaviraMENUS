@@ -74,6 +74,11 @@ public final class WorldLink {
 	private WorldLink() {
 	}
 
+	/** Ob ein Relay eingetragen ist. Ohne ihn zeigt das Pausemenü keinen Knopf. */
+	static boolean available() {
+		return target() != null;
+	}
+
 	static State state() {
 		return state;
 	}
@@ -238,7 +243,13 @@ public final class WorldLink {
 		}
 
 		boolean close = opened;
-		opened = false;
+
+		if (!close) {
+			// Das lokale Netz hat jemand selbst geöffnet, dort entscheidet wieder Minecraft.
+			server = null;
+			guests = List.of();
+		}
+
 		world.execute(() -> {
 			for (ServerPlayer player : List.copyOf(world.getPlayerList().getPlayers())) {
 				if (!isHost(player.getScoreboardName())) {
@@ -247,8 +258,12 @@ public final class WorldLink {
 			}
 
 			if (close) {
-				// Ältere Versionen können das lokale Netz nicht wieder schließen, dort weist check() jeden ab.
-				Minecraft.getInstance().execute(() -> Compat.unpublish(world));
+				// Kann die Version das lokale Netz nicht schließen, weist check() dort jeden ab.
+				Minecraft.getInstance().execute(() -> {
+					if (!on() && Compat.unpublish(world)) {
+						opened = false;
+					}
+				});
 			}
 		});
 	}

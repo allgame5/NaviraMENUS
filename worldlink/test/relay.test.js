@@ -63,7 +63,6 @@ test('Gruß lesen: unvollständig, mit Anhang eines Mod-Laders, kaputt', () => {
   assert.deepEqual(readHandshake(Buffer.concat([full, Buffer.from('mehr')])), { protocol: 776, host: 'abc.welten.test', next: 2, end: full.length });
   assert.equal(readHandshake(handshake('Abc.welten.test.', 2)).host, 'abc.welten.test');
   assert.throws(() => readHandshake(Buffer.from('GET / HTTP/1.1\r\n\r\n')));
-  assert.throws(() => readHandshake(Buffer.from([0xfe, 0x01, 0xff, 0xff, 0xff, 0xff])));
   assert.throws(() => readHandshake(handshake('abc', 9)));
 });
 

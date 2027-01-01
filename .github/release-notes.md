@@ -1,3 +1,5 @@
+- **Mit Freunden spielen:** Öffne deine Einzelspieler-Welt direkt im Pausemenü. Deine Freunde treten mit einer Adresse bei, ganz ohne Portfreigabe und ohne Mod
+- Dazu eine Schaltzentrale: Adresse kopieren oder erneuern, Welt speichern, Spieler annehmen, rauswerfen und sperren
 - Musik-Player zum Einstellen unter Optionen → Musik & Geräusche: an oder aus, auf der Startseite, im Pausemenü, mit oder ohne Cover und Fortschrittsleiste
 - Neue Musikkarte: bewegte Balken, App-Name, Bild in der Designfarbe, wenn es kein Cover gibt, und Spulen per Klick auf die Leiste
 - News sind jetzt ein kleines Zeichen oben rechts statt einer Karte. Ein Punkt zeigt, wenn es etwas Neues gibt. Abschaltbar im Navira-Design

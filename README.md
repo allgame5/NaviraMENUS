@@ -18,6 +18,7 @@ Fabric-Mod, die das Hauptmenü und alle weiteren Menüs von Minecraft in den Sti
 - Pausemenü im eigenen Raster
 - **schneller Wechsel:** im Pausemenü oder mit der Taste **J** direkt zu einem anderen Server oder in eine andere Welt
 - **Optionen auf einer Seite:** Bereiche links, Suche über alles, kurze Erklärungen und eine Tastatur, die belegte und doppelt belegte Tasten zeigt
+- **Mit Freunden spielen:** die eigene Welt im Pausemenü öffnen, Adresse weitergeben, Spieler verwalten. Läuft über den eigenen Relay, siehe [worldlink/](worldlink/README.md)
 - **Musik-Player:** Lied und Steuerung auf der Startseite und im Pausemenü, solange der Navira Launcher offen ist. Einstellbar unter Optionen → Musik & Geräusche
 - **News** von Navira und Minecraft hinter einem kleinen Zeichen oben rechts
 - Welt erstellen und alle weiteren Menüs behalten die gewohnte Anordnung von Minecraft
