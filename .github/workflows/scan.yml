@@ -7,7 +7,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        mc: ["1.21.1","1.21.3","1.21.8","1.21.10","1.21.11","26.1.2","26.2","26.3","26.4.1"]
+        mc: ["26.2","26.3","26.4.1"]
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-java@v5
@@ -17,16 +17,5 @@ jobs:
           find ~/.gradle .gradle -name 'minecraft*.jar' -size +5M > jars
           for j in $(cat jars); do unzip -l $j | grep -q 'net/minecraft/client/gui/screens/PauseScreen.class' && J=$j; done
           set +e
-          P="javap -private -cp $J"; U=net.minecraft.client
-          $P $U.gui.GuiGraphics | grep -i scissor || true; $P $U.gui.GuiGraphicsExtractor | grep -i scissor || true
-          $P com.mojang.blaze3d.platform.NativeImage | grep -E 'copyRect|NativeImage\(|fillRect'
-          $P 'net.minecraft.core.ClientAsset$ResourceTexture' | grep public || true
-          $P $U.Minecraft | grep -iE 'resize|resourcePack|updateMaxMip|execute' ; $P $U.Options | grep -iE 'guiScale|resize'
-          javap -private -c -cp $J $U.gui.screens.options.VideoSettingsScreen | sed -n '/mouseClicked/,/^$/p' | grep invoke
-          javap -private -c -cp $J $U.Options | grep -iE 'resize'
-          javap -private -c -cp $J $U.gui.screens.options.OptionsScreen | sed -n '/void init/,/^$/p' | grep -E 'ldc|String|Method' | cut -c1-170
-          $P $U.gui.screens.Screen | grep -iE 'addWidget|addRenderable|boolean mouse|boolean key|rebuild|setInitialFocus|setFocused'
-          $P $U.gui.components.AbstractWidget | grep -E 'public'; $P $U.gui.components.EditBox | grep -E 'set|get'
-          $P $U.gui.components.events.ContainerEventHandler | grep -E 'mouse|key'; $P $U.input.KeyEvent 2>/dev/null| grep public || true;  $P $U.input.MouseButtonEvent 2>/dev/null | grep public || true
-          $P 'com.mojang.blaze3d.platform.InputConstants$Type' | grep public
-          $P $U.resources.language.I18n | grep public; $P $U.KeyMapping\$Category 2>/dev/null | grep public || true
+          for j in $(echo $J | tr ':' ' '); do unzip -Z1 $j 2>/dev/null | grep -E 'DynamicTexture|/AbstractTexture|NativeImage|net/minecraft/util/Util|TextureManager|ConfirmLink'; done | sort -u
+          for c in net.minecraft.util.Util net.minecraft.client.gui.screens.ConfirmLinkScreen net.minecraft.client.renderer.texture.TextureManager net.minecraft.client.renderer.texture.DynamicTexture 'net.minecraft.util.Util$OS' net.minecraft.client.Minecraft; do javap -private -cp $J "$c" | grep -iE 'uri|platform|link|open|register|DynamicTexture' | head -30; done
