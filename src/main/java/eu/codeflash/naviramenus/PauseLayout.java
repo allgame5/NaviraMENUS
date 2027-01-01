@@ -26,12 +26,14 @@ public final class PauseLayout extends MenuLayout {
 	private final Map<AbstractWidget, Part> parts = new IdentityHashMap<>();
 	private final AbstractWidget player;
 	private final AbstractWidget change;
+	private final AbstractWidget host;
 	private final MediaCard media;
 
 	private PauseLayout(Screen screen) {
 		super(screen);
 		this.player = figure();
 		this.change = add(Ui.button(Component.translatable("naviramenus.switch"), button -> LayoutScreen.change(), Ui.row(Icon.SERVER)));
+		this.host = add(Ui.button(Component.translatable("naviramenus.host"), button -> LayoutScreen.host(), Ui.row(Icon.GLOBE)));
 		this.media = new MediaCard(this, Settings.MUSIC_PAUSE);
 	}
 
@@ -46,6 +48,14 @@ public final class PauseLayout extends MenuLayout {
 		AbstractWidget quit = null;
 		List<AbstractWidget> buttons = new ArrayList<>(List.of(this.change));
 		List<AbstractWidget> icons = new ArrayList<>();
+
+		if (local()) {
+			int others = Math.max(0, WorldLink.guests().size() - 1);
+			this.host.setMessage(WorldLink.on() ? Component.translatable("naviramenus.host.button", others) : Component.translatable("naviramenus.host"));
+			buttons.add(this.host);
+		} else {
+			hide(this.host);
+		}
 
 		for (AbstractWidget widget : foreign()) {
 			switch (this.parts.computeIfAbsent(widget, this::identify)) {
@@ -66,6 +76,10 @@ public final class PauseLayout extends MenuLayout {
 
 		List<Component> tags = new ArrayList<>();
 		tags.add(Component.translatable(local() ? "menu.singleplayer" : "menu.multiplayer"));
+
+		if (WorldLink.state() == WorldLink.State.ONLINE) {
+			tags.add(Component.translatable("naviramenus.host.live"));
+		}
 
 		if (this.client.gameMode != null) {
 			tags.add(this.client.gameMode.getPlayerMode().getShortDisplayName());

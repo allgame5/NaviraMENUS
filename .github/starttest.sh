@@ -21,6 +21,12 @@ python3 .github/testdaten.py "$NAVIRA_SHARED_DIR"
 convert -size 128x128 gradient:'#ff7a59'-'#5b2bd0' "$NAVIRA_SHARED_DIR/playing/cover.png"
 musik() { if [ "$1" = an ]; then cp "$NAVIRA_SHARED_DIR/playing/lied.json" "$NAVIRA_SHARED_DIR/playing/now.json"; else rm -f "$NAVIRA_SHARED_DIR/playing/now.json"; fi; sleep 1; }
 
+# Relay für „Mit Freunden spielen“, mit einer gesperrten Person in der Liste
+DATA_DIR="$PWD/relay" DOMAIN=worldlink.test GAME_PORT=25570 LINK_PORT=6468 ALLOW_OFFLINE=1 node worldlink/src/main.js > relay.log 2>&1 &
+for i in $(seq 20); do grep -q '#' relay.log && break; sleep 0.5; done
+export NAVIRA_WORLDLINK_TEST=1
+echo "{\"server\":\"localhost:6468#$(sed -n 's/.*#//p' relay.log | head -1)\",\"ask\":true,\"blocked\":[{\"id\":\"11111111-1111-3111-8111-111111111111\",\"name\":\"Stoerenfried\"}]}" > "$NAVIRA_SHARED_DIR/worldlink.json"
+
 starten() {
   ./gradlew fertigTest -Pmc="$mc" -Pjar="$jar" "$@" > client.log 2>&1 &
   client=$!
@@ -45,7 +51,7 @@ bilder() {
     [ -f "$datei" ] || continue
     echo "VORSCHAU $(convert "$datei" -quality 82 jpg:- | base64 -w 0)"
   done
-  for datei in schub ladestart cheats start hud inventar kreativ pause wechsel-leer wechsel gewechselt oberflaeche schnellstart karten karte2 karte3 verbinden verbindet zurueck beitritt ankunft weiter verlassen figur1 figur2 garderobe garderobe-wahl gesten geste musik-start news optionen-unten tasten taste-neu taste-info suche optionen-spiel pause-musik; do
+  for datei in schub ladestart cheats start hud inventar kreativ pause wechsel-leer wechsel gewechselt oberflaeche schnellstart karten karte2 karte3 verbinden verbindet zurueck beitritt ankunft weiter verlassen figur1 figur2 garderobe garderobe-wahl gesten geste musik-start news optionen-unten tasten taste-neu taste-info suche optionen-spiel pause-musik host-aus host-an host-anfrage host-gast host-gespeichert; do
     [ -f "vorschau-$mc-$datei.png" ] || continue
     echo "SPIELBILD ${datei//-/_} $(convert "vorschau-$mc-$datei.png" -resize "2600x>" -quality 80 jpg:- | base64 -w 0)"
   done
@@ -258,6 +264,38 @@ sleep 8
 xdotool mousemove 300 644 sleep 1 click 1 sleep 25 key Escape sleep 3
 musik an && foto pause-musik
 musik aus
+# Mit Freunden spielen: öffnen, Anfrage annehmen, rauswerfen, speichern, schließen
+klick 860 644 && foto host-aus
+klick 1576 304
+for i in $(seq 20); do grep -q "Welt online" relay.log && break; sleep 1; done
+sleep 1
+foto host-an
+klick 1624 452
+adresse=$(timeout 5 xclip -o -selection clipboard)
+echo "WORLDLINK Adresse $adresse"
+gast() { timeout 70 node worldlink/test/gast.js 25570 "$adresse" "$@"; }
+gast Freund | tee gast1.log | cut -c1-300
+grep -q '^status.*New World' gast1.log || mangel "Die Welt ist über den Relay nicht zu sehen."
+grep -q '^kick.*asked' gast1.log || mangel "Ein neuer Gast wird nicht erst angefragt."
+sleep 1
+foto host-anfrage
+klick 1388 760
+gast Freund bleiben > gast2.log &
+for i in $(seq 20); do grep -q '^drin' gast2.log && break; sleep 1; done
+grep -q '^drin' gast2.log || mangel "Ein angenommener Gast kommt nicht in die Welt."
+sleep 2
+foto host-gast
+klick 1388 872
+sleep 2
+grep -q '^raus' gast2.log || mangel "Rauswerfen wirkt nicht."
+klick 1380 560 && foto host-gespeichert
+klick 1576 304
+sleep 2
+foto host-zu
+gast | tee gast3.log | cut -c1-300
+grep -q 'nicht online' gast3.log || mangel "Die Welt ist nach dem Schließen noch erreichbar."
+cat relay.log gast2.log | cut -c1-300
+xdotool key Escape sleep 3
 xdotool key Escape sleep 3
 # Schneller Wechsel mitten im Spiel: Taste J, dann auf die Karte des Servers.
 xdotool key j sleep 3

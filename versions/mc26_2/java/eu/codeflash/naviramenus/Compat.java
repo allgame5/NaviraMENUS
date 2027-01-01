@@ -20,7 +20,9 @@ import net.minecraft.client.gui.components.PlayerSkinWidget;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.server.IntegratedServer;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.network.chat.FontDescription;
 import net.minecraft.network.chat.Style;
 import net.minecraft.resources.Identifier;
@@ -103,6 +105,15 @@ public final class Compat {
 	/** Nach einer neuen GUI-Größe alles neu anordnen. */
 	static void resize(Minecraft client) {
 		client.resizeGui();
+	}
+
+	/** Öffnet die Welt im lokalen Netz. Spielmodus und Rechte der Gäste kommen aus der Welt. */
+	static boolean publish(IntegratedServer server, int port) {
+		return server.publishServer(MinecraftServer.MultiplayerScope.LAN, port);
+	}
+
+	static void unpublish(IntegratedServer server) {
+		server.unpublishServer();
 	}
 
 	static void browse(String url) {
