@@ -92,7 +92,7 @@ final class News {
 				JsonObject each = element.getAsJsonObject();
 
 				if (Shared.text(each, "category").contains("Java")) {
-					found.add(new Item(false, Shared.text(each, "title"), Shared.text(each, "text"), LocalDate.parse(Shared.text(each, "date")).atStartOfDay().toInstant(ZoneOffset.UTC), Shared.text(each, "readMoreLink")));
+					found.add(new Item(false, Shared.text(each, "title"), plain(Shared.text(each, "text")), LocalDate.parse(Shared.text(each, "date")).atStartOfDay().toInstant(ZoneOffset.UTC), Shared.text(each, "readMoreLink")));
 				}
 			}
 		});
@@ -101,7 +101,7 @@ final class News {
 				JsonObject each = element.getAsJsonObject();
 
 				if (Shared.text(each, "type").equals("release") && found.size() < 6) {
-					found.add(new Item(false, Shared.text(each, "title"), Shared.text(each, "shortText"), Instant.parse(Shared.text(each, "date")), "https://www.minecraft.net/en-us/article"));
+					found.add(new Item(false, Shared.text(each, "title"), plain(Shared.text(each, "shortText")), Instant.parse(Shared.text(each, "date")), "https://www.minecraft.net/en-us/article"));
 				}
 			}
 		});

@@ -66,7 +66,12 @@ public final class TitleLayout extends MenuLayout {
 			Ui.small(Icon.NEWS, false).paint(gfx, widget, highlighted);
 
 			if (News.unread()) {
-				gfx.sprite("primary", widget.getX() + 13, widget.getY() + 2, 5, 5);
+				int x = widget.getX() + 13;
+				int y = widget.getY() + 3;
+				int color = Gfx.faded(Theme.current().bright);
+				gfx.fill(x + 1, y, x + 4, y + 5, color);
+				gfx.fill(x, y + 1, x + 1, y + 4, color);
+				gfx.fill(x + 4, y + 1, x + 5, y + 4, color);
 			}
 		})), Tone.PAGE);
 		this.news.setTooltip(Tooltip.create(this.news.getMessage()));
