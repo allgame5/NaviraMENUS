@@ -1,23 +1,11 @@
 name: Nachschlagen
-on: push
+on: { push: { branches: [nachschlagen] } }
 jobs:
-  scan:
-    name: Scan ${{ matrix.mc }}
+  relay:
     runs-on: ubuntu-24.04
-    strategy:
-      fail-fast: false
-      matrix:
-        mc: ["26.4.1"]
     steps:
       - uses: actions/checkout@v6
-      - uses: actions/setup-java@v5
-        with: { distribution: microsoft, java-version: '25', cache: gradle }
-      - run: |
-          chmod +x gradlew; ./gradlew compileJava -Pmc=${{ matrix.mc }} > g.log 2>&1 || tail -20 g.log
-          find ~/.gradle .gradle -name 'minecraft*.jar' -size +5M > jars
-          for j in $(cat jars); do unzip -l $j | grep -q 'net/minecraft/client/gui/screens/PauseScreen.class' && J=$j; done
-          set +e
-          for c in client.multiplayer.ClientHandshakePacketListenerImpl server.network.ServerLoginPacketListenerImpl; do echo "# $c"; javap -private -c -cp $J net.minecraft.$c | grep -E '^  [a-z].*\(|invoke|getstatic|const|if' | cut -c1-230 | awk '/^  [a-z]/{p=/[Oo]ptions|ompression|LoginFinished|finishLogin|verifyLogin/} p'; done
-          javap -private -constants -cp $J 'net.minecraft.network.protocol.login.ConnectionOptionsPacket$Flags'
-          javap -private -constants -cp $J 'net.minecraft.network.protocol.login.ConnectionOptionsPacket'
-          echo "# nmn.Connection"; javap -private -c -cp $J net.minecraft.network.Connection | grep -E '^  [a-z].*\(|invoke|getstatic|const|if|String' | cut -c1-230 | awk '/^  [a-z]/{p=/[Oo]ptions|ompression/} p'
+        with: { ref: worldlink }
+      - uses: actions/setup-node@v6
+        with: { node-version: 24 }
+      - run: node worldlink/test/server.js 'worldlink.navira.codeflash.eu:6468#3PTD848lUQceaGcu82Nspmfas9YEMDzGewGQrmbzgf0' 6469
