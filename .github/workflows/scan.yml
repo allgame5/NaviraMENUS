@@ -7,7 +7,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        mc: ["26.3","26.4.1"]
+        mc: ["26.4.1"]
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-java@v5
@@ -17,5 +17,6 @@ jobs:
           find ~/.gradle .gradle -name 'minecraft*.jar' -size +5M > jars
           for j in $(cat jars); do unzip -l $j | grep -q 'net/minecraft/client/gui/screens/PauseScreen.class' && J=$j; done
           set +e
-          for c in network.protocol.login.LoginProtocols network.protocol.configuration.ConfigurationProtocols; do echo "# $c"; javap -private -c -cp $J net.minecraft.$c | grep -E 'getstatic|invokevirtual.*(addPacket|withBundle)' | grep -v addPacket | sed 's/.*Field//' | cut -c1-200; done
-          for c in network.protocol.login.ServerboundHelloPacket network.protocol.login.ServerboundLoginAcknowledgedPacket network.protocol.login.ClientboundLoginFinishedPacket network.protocol.login.ClientboundGameProfilePacket network.protocol.configuration.ServerboundSelectKnownPacks network.protocol.login.ClientboundLoginCompressionPacket network.CompressionEncoder network.CompressionDecoder network.PacketEncoder network.Connection; do echo "# $c"; javap -private -c -cp $J net.minecraft.$c | grep -E 'invoke|public|private' | cut -c1-200 | head -30; done
+          unzip -Z1 $J | grep -iE 'network/.*(compress|zstd|options|ServerLogin)'
+          for c in network.protocol.login.ClientboundSetupCompressionPacket network.protocol.login.ClientboundApplyOptionsPacket network.protocol.login.ServerboundOptionsAppliedPacket network.protocol.login.ClientboundLoginFinishedPacket network.CompressionEncoder network.CompressionDecoder server.network.ServerLoginPacketListenerImpl; do echo "# $c"; javap -private -c -cp $J net.minecraft.$c | grep -vE '(aload|astore|dup|pop|return$|goto|nop)' | cut -c1-220 | head -230; done
+          for c in $(unzip -Z1 $J | grep -iE 'network/[A-Za-z]*(compress|zstd)[A-Za-z$0-9]*.class' | sed 's/.class//' ); do echo "# $c"; javap -private -c -cp $J "$c" | grep -E 'invoke|private|public|ldc|const|push' | cut -c1-200 | head -60; done
