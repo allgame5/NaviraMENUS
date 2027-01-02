@@ -19,10 +19,12 @@ function loadSecret() {
   return readFileSync(file);
 }
 
+process.umask(0o077);
 const { tls, pin } = loadTls(dataDir);
 const relay = createRelay({
   domain, tls, pin, offline, secret: loadSecret(),
   publicPort: Number(env.PUBLIC_GAME_PORT || gamePort), maxWorlds: Number(env.MAX_WORLDS || 200),
+  bytesPerSecond: Number(env.MBIT_PER_WORLD || 48) * 125_000, blocked: (env.BLOCKED || '').split(/[\s,]+/).filter(Boolean),
 });
 await relay.listen(gamePort, linkPort);
 console.log(`Navira WorldLink läuft: Spieler auf Port ${gamePort}, Mod auf Port ${linkPort}`);

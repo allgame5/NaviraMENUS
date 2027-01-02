@@ -1,7 +1,9 @@
 package eu.codeflash.naviramenus;
 
 import java.io.IOException;
+import java.net.InetSocketAddress;
 import java.net.ServerSocket;
+import java.net.SocketAddress;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
@@ -11,6 +13,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -70,7 +73,9 @@ public final class WorldLink {
 	private static final Map<UUID, String> ALLOWED = new ConcurrentHashMap<>();
 	private static final Map<UUID, String> BLOCKED = new ConcurrentHashMap<>();
 	private static final List<Person> REQUESTS = new CopyOnWriteArrayList<>();
-	private static volatile boolean ask;
+	/** Abgelehnt, bis die Welt zugeht. So kann niemand den Host mit Anfragen nerven. */
+	private static final Set<UUID> DENIED = ConcurrentHashMap.newKeySet();
+	private static volatile boolean ask = true;
 	private static long generation;
 	private static String relay = "";
 
@@ -257,6 +262,7 @@ public final class WorldLink {
 		state = State.OFF;
 		address = "";
 		REQUESTS.clear();
+		DENIED.clear();
 		IntegratedServer world = server;
 
 		if (world == null) {
@@ -322,6 +328,7 @@ public final class WorldLink {
 			saving = false;
 			guests = List.of();
 			REQUESTS.clear();
+			DENIED.clear();
 			return;
 		}
 
@@ -369,11 +376,12 @@ public final class WorldLink {
 	 *
 	 * @return der Grund, warum dieser Spieler nicht herein darf, oder {@code null}
 	 */
-	public static Component check(UUID id, String name) {
+	public static Component check(SocketAddress from, UUID id, String name) {
 		IntegratedServer world = server;
 
+		// Der Host spielt im selben Programm und kommt nie über das Netz. Auf den Namen allein ist kein Verlass.
 		// Ohne WorldLink gilt nur, was Minecraft selbst entscheidet.
-		if (world == null || isHost(name)) {
+		if (world == null || !(from instanceof InetSocketAddress)) {
 			return null;
 		}
 
@@ -386,6 +394,10 @@ public final class WorldLink {
 		}
 
 		if (ask && !ALLOWED.containsKey(id)) {
+			if (DENIED.contains(id)) {
+				return Component.translatableWithFallback("naviramenus.host.not_allowed", "The host does not let you join this world.");
+			}
+
 			Person person = new Person(id, name);
 
 			if (!REQUESTS.contains(person) && REQUESTS.size() < MAX_REQUESTS) {
@@ -408,6 +420,7 @@ public final class WorldLink {
 	}
 
 	static void setAsk(boolean on) {
+		DENIED.clear();
 		ask = on;
 		store();
 	}
@@ -420,6 +433,7 @@ public final class WorldLink {
 	}
 
 	static void deny(Person person) {
+		DENIED.add(person.id());
 		REQUESTS.remove(person);
 	}
 
@@ -463,7 +477,8 @@ public final class WorldLink {
 		}
 
 		JsonObject file = Shared.json(FILE);
-		ask = Shared.flag(file, "ask");
+		// Solange niemand es abschaltet, muss der Host jeden Beitritt bestätigen.
+		ask = !file.has("ask") || Shared.flag(file, "ask");
 		relay = Shared.text(file, "server");
 
 		try {

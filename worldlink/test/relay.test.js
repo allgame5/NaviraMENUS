@@ -9,7 +9,7 @@ import { join } from 'node:path';
 import { after, test } from 'node:test';
 import tls from 'node:tls';
 import { packet, readHandshake, readPacket, varInt } from '../src/minecraft.js';
-import { createRelay, loginHash } from '../src/relay.js';
+import { addressOf, createRelay, loginHash } from '../src/relay.js';
 import { loadTls } from '../src/tls.js';
 
 const DOMAIN = 'welten.test';
@@ -72,7 +72,7 @@ test('Freund kommt in die Welt, Bytes gehen unverändert in beide Richtungen', a
   const mod = await host(t, link);
   assert.equal(mod.first.t, 'ready');
   const [code] = mod.first.address.split('.');
-  assert.match(mod.first.address, /^[a-km-np-z2-9]{8}\.welten\.test$/);
+  assert.match(mod.first.address, /^[a-km-np-z2-9]{10}\.welten\.test$/);
 
   const guest = net.connect(game, '127.0.0.1');
   const hello = Buffer.concat([handshake(`${code}.${DOMAIN}`, 2), Buffer.from('Anmeldung')]);
@@ -174,6 +174,85 @@ test('Wer Adressen durchprobiert, wird ausgesperrt', async (t) => {
   const tryOne = async (i) => { const s = net.connect(game, '127.0.0.1'); s.on('error', () => {}); s.write(handshake(`code${i}.${DOMAIN}`, 2)); return collect(s).catch(() => Buffer.alloc(0)); };
   for (let i = 0; i < 5; i++) assert.ok((await tryOne(i)).length);
   assert.equal((await tryOne(9)).length, 0);
+});
+
+test('Kaputte und bösartige Zeilen bringen den Relay nicht zum Absturz', async (t) => {
+  const { app, link } = await relay(t);
+  for (const line of ['{"t":"data","id":{"toString":1}}', '{"t":"host","v":1,"name":{"toString":1}}', '{"t":"host","v":1,"name":["a"]}', '[]', 'null', '1', '{', `{"t":"${'x'.repeat(3000)}"}`]) {
+    const socket = tls.connect({ port: link, host: '127.0.0.1', rejectUnauthorized: false });
+    socket.on('error', () => {});
+    socket.write(`${line}\n`);
+    await once(socket, 'close');
+  }
+  assert.equal((await host(t, link)).first.t, 'ready');
+  assert.equal(app.worlds.size, 1);
+});
+
+test('Abgewiesene bekommen genau eine Antwort und fliegen bald raus', async (t) => {
+  const { game } = await relay(t);
+  const many = net.connect(game, '127.0.0.1');
+  many.on('error', () => {});
+  many.write(Buffer.concat([handshake(`aaaaaaaa.${DOMAIN}`, 1), ...Array(5000).fill(packet(0))]));
+  assert.ok((await collect(many).catch(() => Buffer.alloc(0))).length < 400);
+
+  const talker = net.connect(game, '127.0.0.1');
+  talker.on('error', () => {});
+  talker.write(handshake(`aaaaaaaa.${DOMAIN}`, 1));
+  const timer = setInterval(() => talker.write(Buffer.from([5])), 200); // ein Paket, das nie fertig wird
+  const start = Date.now();
+  await once(talker, 'close');
+  clearInterval(timer);
+  assert.ok(Date.now() - start < 5000);
+});
+
+test('Eine IP kann nicht alle Plätze einer Welt belegen', async (t) => {
+  const { game, link } = await relay(t);
+  const mod = await host(t, link);
+  const open = () => { const s = net.connect(game, '127.0.0.1'); s.on('error', () => {}); t.after(() => s.destroy()); s.write(handshake(mod.first.address, 2)); return s; };
+  for (let i = 0; i < 6; i++) { open(); assert.equal((await mod.next()).t, 'open'); }
+  assert.match((await collect(open())).toString(), /nicht online/);
+});
+
+test('Grenzen je IP: offene Leitungen und Anmeldungen, gesperrte Konten', async (t) => {
+  const few = await relay(t, { openPerIp: 2 });
+  const held = [net.connect(few.link, '127.0.0.1'), net.connect(few.link, '127.0.0.1')];
+  await Promise.all(held.map((s) => once(s, 'connect')));
+  const third = net.connect(few.link, '127.0.0.1');
+  third.on('error', () => {});
+  await once(third, 'close');
+  held.forEach((s) => s.destroy());
+
+  const slow = await relay(t, { signInsPerMinute: 1 });
+  assert.equal((await host(t, slow.link)).first.t, 'ready');
+  assert.equal((await host(t, slow.link)).first.code, 'full');
+
+  const id = '069a79f4-44e9-4726-a5be-fca90e38aaf5';
+  const ban = await relay(t, { blocked: [id], login: async () => id.replaceAll('-', '') });
+  assert.equal((await host(t, ban.link)).first.code, 'login');
+});
+
+test('Tempo je Welt ist begrenzt, es geht nichts verloren', async (t) => {
+  const { game, link } = await relay(t, { bytesPerSecond: 1_000_000 });
+  const mod = await host(t, link);
+  const guest = net.connect(game, '127.0.0.1');
+  guest.write(handshake(mod.first.address, 2));
+  const { id } = await mod.next();
+  const line = tls.connect({ port: link, host: '127.0.0.1', rejectUnauthorized: false });
+  const big = randomBytes(2_500_000);
+  const start = Date.now();
+  line.write(`${JSON.stringify({ t: 'data', id })}\n`);
+  line.end(big);
+  line.resume();
+  assert.ok((await collect(guest)).equals(big));
+  assert.ok(Date.now() - start > 1000);
+});
+
+test('IP zählen: IPv4 in IPv6 und ganze /64', () => {
+  const of = (remoteAddress) => addressOf({ remoteAddress });
+  assert.equal(of('::ffff:1.2.3.4'), '1.2.3.4');
+  assert.equal(of('2001:db8:1:2:aaaa::1'), of('2001:db8:1:2:bbbb:1:2:3'));
+  assert.notEqual(of('2001:db8:1:2::1'), of('2001:db8:1:3::1'));
+  assert.equal(of('::1'), '0:0:0:0');
 });
 
 /** Der echte Tunnel der Mod gegen den echten Relay, dahinter eine Welt, die nur ein Echo ist. */

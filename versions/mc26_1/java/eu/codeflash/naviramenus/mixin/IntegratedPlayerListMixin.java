@@ -18,7 +18,7 @@ import net.minecraft.server.players.NameAndId;
 abstract class IntegratedPlayerListMixin {
 	@Inject(method = "canPlayerLogin", at = @At("HEAD"), cancellable = true)
 	private void naviramenus$check(SocketAddress address, NameAndId player, CallbackInfoReturnable<Component> cir) {
-		Component reason = WorldLink.check(player.id(), player.name());
+		Component reason = WorldLink.check(address, player.id(), player.name());
 
 		if (reason != null) {
 			cir.setReturnValue(reason);

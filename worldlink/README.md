@@ -44,16 +44,22 @@ Andere Werte kommen in `worldlink/.env`:
 | `GAME_PORT` | `6469` | Steht mit in der Adresse. Nur bei `25565` fällt er dort weg |
 | `LINK_PORT` | `6468` | |
 | `MAX_WORLDS` | `200` | Welten gleichzeitig |
+| `MBIT_PER_WORLD` | `48` | Höchstes Tempo je Welt |
+| `BLOCKED` | | UUIDs von Konten, die keine Welt öffnen dürfen, mit Komma getrennt |
 
 Aktualisieren: `git pull && docker compose up -d --build`. Wer gerade über den Relay spielt, fliegt dabei kurz raus.
 
 ## Sicherheit
 
 - **Nur echte Konten** können eine Welt öffnen. Der Relay fragt bei Mojang nach, der Zugang zum Konto geht nie an ihn.
+- **Beitritte muss der Host bestätigen**, solange er das nicht abschaltet. Eine Adresse allein ist kein Geheimnis: Sie steht im
+  Klartext in DNS-Anfragen und im ersten Gruß von Minecraft.
 - **Wer herein darf, entscheidet der PC des Hosts.** Minecraft prüft jeden Gast bei Mojang, erst danach gelten die Listen der Mod.
 - **Das Spiel ist zwischen Gast und Host verschlüsselt**, der Relay kann es nicht mitlesen. Er sieht IP-Adressen, Namen beim
   Anmelden und die Datenmenge. Gast und Host sehen die IP des anderen nicht.
-- **Adressen** sind zufällig (40 Bit) und bleiben gleich, bis der Host eine neue erstellt. Wer Adressen durchprobiert, wird gesperrt.
+- **Gegen Überlastung** gelten Grenzen je IP und je Welt: neue und offene Verbindungen, Anmeldungen, Tempo. Gezählt wird schon
+  vor der TLS-Begrüßung. Der Container hat feste Grenzen für Speicher, Rechenzeit und Protokolle.
+- **Adressen** sind zufällig (50 Bit) und bleiben gleich, bis der Host eine neue erstellt. Wer Adressen durchprobiert, wird gesperrt.
 - **Leitung zur Mod:** TLS 1.3, geprüft über den Fingerabdruck.
 - Der Relay speichert nichts über Spieler oder Welten.
 

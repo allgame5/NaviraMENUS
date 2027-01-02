@@ -17,6 +17,7 @@ import java.util.Base64;
 import java.util.HexFormat;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -86,6 +87,8 @@ final class Tunnel {
 	private final Listener listener;
 	private final SSLContext tls;
 	private final Set<Socket> guests = ConcurrentHashMap.newKeySet();
+	/** Zählt schon vor dem Verbinden, damit auch ein übernommener Relay hier keine Threads ohne Ende starten kann. */
+	private final AtomicInteger open = new AtomicInteger();
 	private volatile boolean stopped;
 	private volatile Socket line;
 
@@ -186,13 +189,28 @@ final class Tunnel {
 					}
 					case "ready" -> {
 						online = true;
-						this.listener.online(text(message, "address"));
+						String address = text(message, "address");
+
+						// Nur eine Welt dieses Relays, nichts anderes soll jemand weitergeben.
+						if (!address.matches("[a-z0-9]{1,32}\\." + Pattern.quote(this.relay.host()) + "(:\\d{1,5})?") && !this.relay.local()) {
+							throw new IOException("Unerwartete Adresse vom Relay");
+						}
+
+						this.listener.online(address);
 					}
 					case "open" -> {
 						String id = text(message, "id");
 
-						if (this.guests.size() < 2 * MAX_GUESTS) {
-							thread("Navira WorldLink Gast", () -> guest(id));
+						if (this.open.incrementAndGet() > MAX_GUESTS) {
+							this.open.decrementAndGet();
+						} else {
+							thread("Navira WorldLink Gast", () -> {
+								try {
+									guest(id);
+								} finally {
+									this.open.decrementAndGet();
+								}
+							});
 						}
 					}
 					case "ping" -> send(socket, message("pong"));

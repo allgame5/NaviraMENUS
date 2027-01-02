@@ -7,6 +7,10 @@ const VERSION = 1;
 const MAX_LINE = 1024;
 const GREET_MS = 8000; // so lange darf jemand brauchen, um sich vorzustellen
 const MAX_PIPES = 24; // Leitungen je Welt, samt Abfragen aus der Serverliste
+const MAX_PIPES_PER_IP = 6; // davon für eine IP, sonst könnte einer alle Plätze einer Welt belegen
+const REFUSE_MS = 3000; // spätestens dann ist eine abgewiesene Verbindung zu, egal was sie noch schickt
+const CODE_LENGTH = 10; // 50 Bit
+const MAX_LINES = 120; // Zeilen je Minute auf der Leitung des Hosts, üblich sind drei
 const LETTERS = 'abcdefghijkmnpqrstuvwxyz23456789'; // ohne l, o, 0 und 1
 
 const OFFLINE = 'Diese Welt ist gerade nicht online.\nThis world is not online right now.';
@@ -35,6 +39,28 @@ function limiter(max) {
   };
 }
 
+/** Zählt gleichzeitig offene Verbindungen je IP. false: zu viele. */
+function counter(max) {
+  const counts = new Map();
+  return (ip, socket) => {
+    const n = counts.get(ip) ?? 0;
+    if (n >= max) return false;
+    counts.set(ip, n + 1);
+    socket.once('close', () => { const left = counts.get(ip) - 1; if (left) counts.set(ip, left); else counts.delete(ip); });
+    return true;
+  };
+}
+
+/** Bei IPv6 gehört jemandem gleich ein ganzes /64, dort zählt nur der vordere Teil. */
+export function addressOf(socket) {
+  const ip = (socket.remoteAddress ?? '').replace(/^::ffff:(?=\d+\.)/, '');
+  if (!ip.includes(':')) return ip;
+  const [head, tail = ''] = ip.split('%')[0].split('::');
+  const parts = head.split(':').filter(Boolean);
+  if (ip.includes('::')) { const end = tail.split(':').filter(Boolean); while (parts.length + end.length < 8) parts.push('0'); parts.push(...end); }
+  return parts.slice(0, 4).join(':');
+}
+
 /**
  * Bringt Freunde in Welten, die jemand auf dem eigenen PC geöffnet hat.
  *
@@ -46,17 +72,23 @@ function limiter(max) {
 export function createRelay({
   domain, secret, tls = null, pin = '', offline = false, login = offline ? offlineLogin : mojangLogin, publicPort = 25565,
   maxWorlds = 200, maxConnections = 4000, pingMs = 20_000, pairMs = 8000, idleMs = 60_000, perMinute = 120, missesPerMinute = 30,
+  signInsPerMinute = 15, openPerIp = 40, bytesPerSecond = 6_000_000, blocked = [],
 }) {
   const worlds = new Map(); // Code -> Host
+  const budgets = new Map(); // Budget -> offene Leitungen
   const waiting = new Map(); // Kennung -> { guest, rest, host, timer }
   const links = limiter(perMinute);
   const guests = limiter(perMinute);
   const misses = limiter(missesPerMinute);
+  const signIns = limiter(signInsPerMinute);
+  const openLinks = counter(openPerIp);
+  const openGuests = counter(openPerIp);
+  const banned = new Set(blocked.map((id) => id.replaceAll('-', '').toLowerCase()));
 
   /** Dieselbe Person bekommt immer dieselbe Adresse, bis sie eine neue möchte. Erraten lässt sie sich nicht. */
   function codeOf(id, generation) {
     const hash = createHmac('sha256', secret).update(`${id}|${generation}`).digest();
-    return Array.from(hash.subarray(0, 8), (b) => LETTERS[b & 31]).join('');
+    return Array.from(hash.subarray(0, CODE_LENGTH), (b) => LETTERS[b & 31]).join('');
   }
 
   const send = (socket, message) => { if (socket.writable) socket.write(`${JSON.stringify(message)}\n`); };
@@ -72,7 +104,8 @@ export function createRelay({
       socket.pause();
       let message;
       try { message = JSON.parse(buffer.toString('utf8', 0, end)); } catch { return socket.destroy(); }
-      if (typeof message !== 'object' || !message) return socket.destroy();
+      // Nur einfache Werte: Ein Objekt an der falschen Stelle brächte sonst den ganzen Dienst zum Absturz.
+      if (typeof message !== 'object' || !message || Object.values(message).some((v) => typeof v === 'object')) return socket.destroy();
       const rest = buffer.subarray(end + 1);
       if (rest.length) socket.unshift(rest);
       done(message);
@@ -82,9 +115,7 @@ export function createRelay({
   }
 
   function onLink(socket) {
-    const ip = socket.remoteAddress ?? '';
     socket.on('error', () => {});
-    if (links.hit(ip)) return socket.destroy();
     socket.setNoDelay(true);
     const late = setTimeout(() => socket.destroy(), GREET_MS * 3);
     socket.once('close', () => clearTimeout(late));
@@ -109,8 +140,9 @@ export function createRelay({
     send(socket, { t: 'nonce', nonce });
     const answer = await new Promise((resolve) => { readLine(socket, resolve); socket.once('close', () => resolve(null)); });
     if (answer?.t !== 'login') return socket.destroy();
+    if (signIns.hit(addressOf(socket))) return fail(socket, 'full'); // schont auch unser Kontingent bei Mojang
     const id = await login(name, loginHash(nonce, pin));
-    if (!id) return fail(socket, 'login');
+    if (!id || banned.has(id)) return fail(socket, 'login');
     if (socket.destroyed) return;
 
     const code = codeOf(id, generation);
@@ -118,7 +150,7 @@ export function createRelay({
     for (const old of worlds.values()) if (old.id === id) { send(old.socket, { t: 'error', code: 'replaced' }); close(old, false); }
     if (worlds.size >= maxWorlds) return fail(socket, 'full');
     settled();
-    const host = { id, code, socket, seen: Date.now(), pipes: new Set() };
+    const host = { id, code, socket, seen: Date.now(), pipes: new Map(), budget: { left: bytesPerSecond, waiting: [] }, lines: 0 };
     worlds.set(code, host);
     socket.once('close', () => close(host, false));
     send(socket, { t: 'ready', address: `${code}.${domain}${publicPort === 25565 ? '' : `:${publicPort}`}` });
@@ -129,6 +161,7 @@ export function createRelay({
   function listen(host) {
     readLine(host.socket, (message) => {
       host.seen = Date.now();
+      if (++host.lines > MAX_LINES) return close(host, true);
       if (message.t === 'stop') return close(host, true);
       listen(host);
     });
@@ -140,15 +173,15 @@ export function createRelay({
       worlds.delete(host.code);
       console.log(`Welt offline, jetzt ${worlds.size}`);
     }
-    if (ended) for (const pipe of host.pipes) pipe.destroy();
+    if (ended) for (const pipe of host.pipes.keys()) pipe.destroy();
     host.socket.end();
     setTimeout(() => host.socket.destroy(), 1000).unref();
   }
 
   function onGuest(guest) {
-    const ip = guest.remoteAddress ?? '';
+    const ip = addressOf(guest);
     guest.on('error', () => {});
-    if (guests.hit(ip) || misses.over(ip)) return guest.destroy();
+    if (guests.hit(ip) || misses.over(ip) || !openGuests(ip, guest)) return guest.destroy();
     guest.setNoDelay(true);
     const late = setTimeout(() => guest.destroy(), GREET_MS);
     guest.once('close', () => clearTimeout(late));
@@ -163,12 +196,14 @@ export function createRelay({
       clearTimeout(late);
       const host = hello.host.endsWith(`.${domain}`) ? worlds.get(hello.host.slice(0, -domain.length - 1)) : null;
       if (!host) { misses.hit(ip); return refuse(guest, hello, buffer); }
-      if (host.pipes.size >= MAX_PIPES) return refuse(guest, hello, buffer);
+      let same = 0;
+      for (const other of host.pipes.values()) if (other === ip) same++;
+      if (host.pipes.size >= MAX_PIPES || same >= MAX_PIPES_PER_IP) return refuse(guest, hello, buffer);
       const id = randomBytes(16).toString('hex');
       const timer = setTimeout(() => { waiting.delete(id); host.pipes.delete(guest); refuse(guest, hello, buffer); }, pairMs);
-      host.pipes.add(guest);
+      host.pipes.set(guest, ip);
       guest.once('close', () => { clearTimeout(timer); waiting.delete(id); host.pipes.delete(guest); });
-      waiting.set(id, { guest, buffer, timer });
+      waiting.set(id, { guest, buffer, timer, host });
       send(host.socket, { t: 'open', id });
     };
     guest.on('data', onData);
@@ -177,18 +212,21 @@ export function createRelay({
   /** Antwortet wie ein Minecraft-Server, damit in der Serverliste und beim Beitreten ein verständlicher Satz steht. */
   function refuse(guest, hello, buffer) {
     if (guest.destroyed) return;
-    guest.setTimeout(5000, () => guest.destroy());
+    setTimeout(() => guest.destroy(), REFUSE_MS).unref();
     if (hello.next !== 1) {
       guest.resume(); // Rest abholen, sonst verwirft das System beim Schließen auch die Antwort.
       return guest.end(kickPacket(OFFLINE));
     }
     let rest = buffer.subarray(hello.end);
+    let answered = false;
     const answer = () => {
       try {
         for (let next = readPacket(rest); next; next = readPacket(rest)) {
           rest = rest.subarray(next.end);
-          if (next.id === 0) guest.write(statusPacket(hello.protocol, OFFLINE));
-          else return guest.end(packet(1, next.body));
+          // Genau eine Antwort, sonst ließen sich mit winzigen Anfragen große Antworten sammeln.
+          if (next.id === 0 && !answered) { answered = true; guest.write(statusPacket(hello.protocol, OFFLINE)); }
+          else if (next.id === 1 && next.body.length === 8) return guest.end(packet(1, next.body));
+          else return guest.destroy();
         }
         if (rest.length > MAX_LINE) guest.destroy();
       } catch { guest.destroy(); }
@@ -199,42 +237,76 @@ export function createRelay({
   }
 
   function onDataLine(line, hello) {
-    const entry = waiting.get(String(hello.id));
+    const entry = waiting.get(hello.id);
     if (!entry) return line.destroy();
-    waiting.delete(String(hello.id));
+    waiting.delete(hello.id);
     clearTimeout(entry.timer);
-    const { guest, buffer } = entry;
+    const { guest, buffer, host } = entry;
+    const { budget } = host;
+    budgets.set(budget, (budgets.get(budget) ?? 0) + 1);
+    line.once('close', () => { const left = budgets.get(budget) - 1; if (left) budgets.set(budget, left); else budgets.delete(budget); });
     line.write(buffer);
     for (const [from, to] of [[guest, line], [line, guest]]) {
       from.setTimeout(idleMs, () => from.destroy());
-      from.pipe(to); // schließt das Ziel, sobald alles angekommen ist
+      pump(from, to, budget);
       from.once('close', () => { to.end(); setTimeout(() => to.destroy(), 2000).unref(); });
     }
   }
 
+  /** Reicht Bytes weiter, höchstens so viele je Sekunde, wie der Welt zustehen. Schließt das Ziel, sobald alles angekommen ist. */
+  function pump(from, to, budget) {
+    let full = false;
+    let broke = false;
+    const go = () => { if (!full && !broke) from.resume(); };
+    from.on('data', (chunk) => {
+      budget.left -= chunk.length;
+      if (!to.writable) return;
+      if (!to.write(chunk)) { full = true; from.pause(); to.once('drain', () => { full = false; go(); }); }
+      if (budget.left <= 0 && !broke) { broke = true; from.pause(); budget.waiting.push(() => { broke = false; go(); }); }
+    });
+    from.on('end', () => to.end());
+    from.resume();
+  }
+
   const linkServer = tls ? createTlsServer({ ...tls, minVersion: 'TLSv1.3', handshakeTimeout: GREET_MS }, onLink) : net.createServer(onLink);
   const gameServer = net.createServer(onGuest);
+  // Zählt vor der teuren TLS-Begrüßung, nicht erst danach.
+  const linkDoor = net.createServer((socket) => {
+    const ip = addressOf(socket);
+    socket.on('error', () => {});
+    if (links.hit(ip) || !openLinks(ip, socket)) return socket.destroy();
+    linkServer.emit('connection', socket);
+  });
   linkServer.on('tlsClientError', (_, socket) => socket.destroy());
-  for (const server of [linkServer, gameServer]) server.maxConnections = maxConnections;
+  for (const server of [linkDoor, gameServer]) server.maxConnections = maxConnections;
 
-  const minute = setInterval(() => { links.clear(); guests.clear(); misses.clear(); }, 60_000);
+  const minute = setInterval(() => { for (const each of [links, guests, misses, signIns]) each.clear(); for (const host of worlds.values()) host.lines = 0; }, 60_000);
   const beat = setInterval(() => {
     for (const host of worlds.values()) {
       if (Date.now() - host.seen > pingMs * 3) close(host, false); else send(host.socket, { t: 'ping' });
     }
   }, pingMs);
 
+  // Auch Welten, deren Host gerade neu verbindet, haben noch Gäste. Deshalb hängt das Budget an den Leitungen.
+  const refill = setInterval(() => {
+    for (const budget of budgets.keys()) {
+      budget.left = Math.min(bytesPerSecond, budget.left + bytesPerSecond / 10);
+      if (budget.left > 0) for (const wake of budget.waiting.splice(0)) wake();
+    }
+  }, 100);
+
   const open = (server, port) => new Promise((resolve, reject) => { server.once('error', reject); server.listen(port, () => { server.off('error', reject); resolve(server.address().port); }); });
   return {
     worlds,
     /** Gibt die Ports zurück, bei 0 sucht das System freie aus. */
-    listen: async (game, link) => ({ game: await open(gameServer, game), link: await open(linkServer, link) }),
+    listen: async (game, link) => ({ game: await open(gameServer, game), link: await open(linkDoor, link) }),
     close: async () => {
       clearInterval(minute);
       clearInterval(beat);
+      clearInterval(refill);
       for (const entry of waiting.values()) entry.guest.destroy();
       for (const host of [...worlds.values()]) close(host, true);
-      await Promise.all([linkServer, gameServer].map((server) => new Promise((resolve) => { server.close(resolve); })));
+      await Promise.all([linkDoor, gameServer].map((server) => new Promise((resolve) => { server.close(resolve); })));
     },
   };
 }

@@ -19,7 +19,7 @@ import net.minecraft.network.chat.Component;
 abstract class IntegratedPlayerListMixin {
 	@Inject(method = "canPlayerLogin", at = @At("HEAD"), cancellable = true)
 	private void naviramenus$check(SocketAddress address, GameProfile player, CallbackInfoReturnable<Component> cir) {
-		Component reason = WorldLink.check(player.getId(), player.getName());
+		Component reason = WorldLink.check(address, player.getId(), player.getName());
 
 		if (reason != null) {
 			cir.setReturnValue(reason);

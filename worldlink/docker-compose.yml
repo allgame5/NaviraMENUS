@@ -3,15 +3,18 @@ services:
   relay:
     build: .
     restart: unless-stopped
+    # Nur IPv4: Über IPv6 sähe der Relay sonst nur die Adresse von Docker und könnte niemanden einzeln begrenzen.
     ports:
-      - "${GAME_PORT:-6469}:25565" # hier verbinden sich die Freunde
-      - "${LINK_PORT:-6468}:6468" # hier meldet sich die Mod des Hosts
+      - "0.0.0.0:${GAME_PORT:-6469}:25565" # hier verbinden sich die Freunde
+      - "0.0.0.0:${LINK_PORT:-6468}:6468" # hier meldet sich die Mod des Hosts
     volumes: ["data:/data"]
     environment:
       DOMAIN: "${DOMAIN:-worldlink.navira.codeflash.eu}"
       PUBLIC_GAME_PORT: "${GAME_PORT:-6469}" # steht in der Adresse, wenn es nicht 25565 ist
       PUBLIC_LINK_PORT: "${LINK_PORT:-6468}"
       MAX_WORLDS: "${MAX_WORLDS:-200}"
+      MBIT_PER_WORLD: "${MBIT_PER_WORLD:-48}"
+      BLOCKED: "${BLOCKED:-}"
     # Abschottung: Selbst wer in das Programm einbricht, kommt nicht weiter.
     init: true
     read_only: true
@@ -20,6 +23,9 @@ services:
     security_opt: ["no-new-privileges:true"]
     mem_limit: 512m
     pids_limit: 100
+    cpus: 1.0
+    ulimits: { nofile: 16384 }
+    logging: { driver: json-file, options: { max-size: 5m, max-file: "3" } } # volle Platte durch Protokolle verhindern
 
 volumes:
   data:
