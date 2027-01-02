@@ -42,9 +42,9 @@ public final class WorldLink {
 
 	/**
 	 * Der öffentliche Relay als „host:port#fingerabdruck“. Den Fingerabdruck zeigt der Relay beim Start an
-	 * (worldlink/README.md). Solange er hier fehlt, gilt nur die Adresse aus ~/.navira/worldlink.json.
+	 * (worldlink/README.md). Eine Adresse in ~/.navira/worldlink.json geht vor.
 	 */
-	private static final String RELAY = "";
+	private static final String RELAY = "worldlink.navira.codeflash.eu:6468#3PTD848lUQceaGcu82Nspmfas9YEMDzGewGQrmbzgf0";
 
 	private static final String FILE = "worldlink.json";
 	/** In diesem Bereich öffnet Minecraft die Welt auf dem eigenen PC. */
