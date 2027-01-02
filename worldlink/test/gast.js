@@ -58,7 +58,6 @@ if (!name) process.exit(0);
 
 let phase = 'login';
 const game = connect((id, body) => {
-  if (phase !== 'play') log('paket', phase, id, body.length);
   if (phase === 'login') {
     if (id === 0) log('kick', body.subarray(readVarInt(body, 0)[1]).toString());
     else if (id === 1) log('verschlüsselt');
@@ -73,7 +72,7 @@ const game = connect((id, body) => {
       if (!stay) setTimeout(() => game.socket.destroy(), 500);
     } else if (id === 4) game.send(4, body);
     else if (id === 5) game.send(5, body); // Die Fabric API fragt so nach, ob der Client fertig ist.
-    else if (id === 14) game.send(7, varInt(0));
+    else if (id === (protocol >= 777 ? 15 : 14)) game.send(7, varInt(0)); // ab 26.3 ein Paket weiter hinten
   }
 });
 game.socket.on('close', () => { log('raus'); process.exit(0); });
