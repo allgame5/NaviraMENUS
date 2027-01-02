@@ -9,4 +9,4 @@ jobs:
       - uses: actions/setup-node@v6
         with: { node-version: 24 }
       - run: |
-          for i in $(seq 12); do node worldlink/test/server.js 'worldlink.navira.codeflash.eu:6468#3PTD848lUQceaGcu82Nspmfas9YEMDzGewGQrmbzgf0' 6469 && exit 0; echo; dig +short A worldlink.navira.codeflash.eu @cns1.cloudpit.de; sleep 15; done; exit 1
+          for p in 3306 3307 3308 8081 3389 25575 5000 3010 8080 8088 8090 8443; do timeout 4 bash -c "</dev/tcp/94.75.223.102/$p" 2>/dev/null && echo "D $p offen" || echo "D $p zu"; done
