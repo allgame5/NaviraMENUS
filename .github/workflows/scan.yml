@@ -7,36 +7,14 @@ permissions:
 jobs:
   scan:
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 6
     steps:
-      - name: Server wie beim Nutzer starten
+      - uses: actions/checkout@v6
+        with: { ref: worldlink }
+      - run: node worldlink/test/server.js 'worldlink.navira.codeflash.eu:6468#3PTD848lUQceaGcu82Nspmfas9YEMDzGewGQrmbzgf0' 6469
+      - if: always()
         run: |
-          git clone -q --depth 1 --branch main https://github.com/allgame5/NaviraSOCIALS s && cd s/server
-          export DOMAIN=localhost WEB_ORIGIN=https://socials.codeflash.eu
-          docker compose up -d --build 2>&1 | tail -3; sleep 8
-          git fetch -q --depth 1 origin sicherheit && git checkout -q FETCH_HEAD
-          docker compose up -d --build --force-recreate 2>&1 | tail -4; sleep 10
-          docker compose ps; docker compose logs | tail -30
-          echo "--- direkt";  curl -sk https://localhost:6466/health; echo
-          echo "--- Caddy";   curl -ski https://localhost/health; echo
-          echo "--- 8081 von außen"; curl -s -m 3 http://localhost:8081/health || echo zu
-          npm init -y >/dev/null; npm i ws >/dev/null 2>&1
-          cat > a.mjs <<'X'
-          import WebSocket from 'ws';
-          const K = Buffer.alloc(32).toString('base64');
-          for (const u of ['wss://localhost:6466/ws', 'wss://localhost/ws'])
-            for (const m of [{ t: 'pair.start', pub: K, name: { toString: 1 } }, { t: 'auth', v: 3, key: K, name: { toString: 1 } }, { t: 'pair.start', pub: K, name: 'x' }])
-              await new Promise((r) => {
-                const ws = new WebSocket(u, { rejectUnauthorized: false, origin: 'https://socials.codeflash.eu' });
-                const got = [];
-                ws.on('message', (d) => { const o = JSON.parse(d); got.push(o.t); if (o.t === 'hello') ws.send(JSON.stringify(m)); });
-                ws.on('error', (e) => got.push(e.message));
-                setTimeout(() => { console.log(u, m.t, got.join(',')); ws.terminate(); r(); }, 1200);
-              });
-          X
-          node a.mjs; docker compose ps --format '{{.Service}} {{.Status}}'
-      - name: Core
-        if: always()
-        run: |
-          git clone -q --depth 1 --branch sicherheit https://github.com/allgame5/NaviraCORE c && cd c/server
-          docker compose up -d --build 2>&1 | tail -2; sleep 6; curl -sk https://localhost:6467/health; docker compose ps --format '{{.Service}} {{.Status}}'
+          echo "socials direkt $(curl -sk -m 8 https://94.75.223.102:6466/health)"
+          echo "socials nginx $(curl -s -m 8 https://api.socials.codeflash.eu/health)"
+          echo "core $(curl -sk -m 8 https://94.75.223.102:6467/health)"
+          for p in 3307 3308 3389 8081; do timeout 4 bash -c "</dev/tcp/94.75.223.102/$p" 2>/dev/null && echo "$p offen" || echo "$p zu"; done
