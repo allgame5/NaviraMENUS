@@ -7,14 +7,6 @@ permissions:
 jobs:
   scan:
     runs-on: ubuntu-latest
-    timeout-minutes: 6
     steps:
-      - uses: actions/checkout@v6
-        with: { ref: worldlink }
-      - run: node worldlink/test/server.js 'worldlink.navira.codeflash.eu:6468#3PTD848lUQceaGcu82Nspmfas9YEMDzGewGQrmbzgf0' 6469
-      - if: always()
-        run: |
-          echo "socials direkt $(curl -sk -m 8 https://94.75.223.102:6466/health)"
-          echo "socials nginx $(curl -s -m 8 https://api.socials.codeflash.eu/health)"
-          echo "core $(curl -sk -m 8 https://94.75.223.102:6467/health)"
-          for p in 3307 3308 3389 8081; do timeout 4 bash -c "</dev/tcp/94.75.223.102/$p" 2>/dev/null && echo "$p offen" || echo "$p zu"; done
+      - run: |
+          for u in https://socials.codeflash.eu https://navira.codeflash.eu; do echo "== $u"; curl -sI -m 15 $u | grep -iE "^HTTP|strict|frame|policy|nosniff"; done
