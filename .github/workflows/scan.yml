@@ -8,4 +8,8 @@ jobs:
         with: { ref: worldlink }
       - uses: actions/setup-node@v6
         with: { node-version: 24 }
-      - run: node worldlink/test/server.js 'worldlink.navira.codeflash.eu:6468#3PTD848lUQceaGcu82Nspmfas9YEMDzGewGQrmbzgf0' 6469
+      - run: |
+          ns=$(dig +short NS codeflash.eu); echo "D NS: $ns"
+          one=$(echo "$ns" | head -1)
+          for n in worldlink.navira aaaa.worldlink.navira navira aaaa.navira core.navira socials.navira aaaa; do echo "D $n: $(dig +short A $n.codeflash.eu @$one | tr '\n' ' ')"; done
+          for ip in 94.75.223.102 $(dig +short A navira.codeflash.eu); do for p in 6466 6467 6468 6469; do timeout 4 bash -c "</dev/tcp/$ip/$p" 2>/dev/null && echo "D $ip $p offen" || echo "D $ip $p zu"; done; done
