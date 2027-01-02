@@ -9,7 +9,4 @@ jobs:
       - uses: actions/setup-node@v6
         with: { node-version: 24 }
       - run: |
-          ns=$(dig +short NS codeflash.eu); echo "D NS: $ns"
-          one=$(echo "$ns" | head -1)
-          for n in worldlink.navira aaaa.worldlink.navira worldlink.navira.codeflash.eu aaaa.worldlink.navira.codeflash.eu api.socials navira aaaa.navira core.navira socials.navira aaaa; do echo "D $n: $(dig +short A $n.codeflash.eu @$one | tr '\n' ' ')"; done
-          for ip in 94.75.223.102 $(dig +short A navira.codeflash.eu); do for p in 6466 6467 6468 6469; do timeout 4 bash -c "</dev/tcp/$ip/$p" 2>/dev/null && echo "D $ip $p offen" || echo "D $ip $p zu"; done; done
+          for i in $(seq 12); do node worldlink/test/server.js 'worldlink.navira.codeflash.eu:6468#3PTD848lUQceaGcu82Nspmfas9YEMDzGewGQrmbzgf0' 6469 && exit 0; echo; dig +short A worldlink.navira.codeflash.eu @cns1.cloudpit.de; sleep 15; done; exit 1
