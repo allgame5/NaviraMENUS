@@ -18,6 +18,7 @@ import net.minecraft.client.gui.components.PlayerSkinWidget;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.server.IntegratedServer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
 import net.minecraft.resources.ResourceLocation;
@@ -100,6 +101,16 @@ public final class Compat {
 	/** Nach einer neuen GUI-Größe alles neu anordnen. */
 	static void resize(Minecraft client) {
 		client.resizeDisplay();
+	}
+
+	/** Öffnet die Welt im lokalen Netz. Spielmodus und Rechte der Gäste kommen aus der Welt. */
+	static boolean publish(IntegratedServer server, int port) {
+		return server.publishServer(null, false, port);
+	}
+
+	/** {@code false}: Diese Version kann das lokale Netz nicht wieder schließen, das geht erst ab 26.2. */
+	static boolean unpublish(IntegratedServer server) {
+		return false;
 	}
 
 	static void browse(String url) {

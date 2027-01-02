@@ -28,6 +28,7 @@ public final class NaviraMenus implements ClientModInitializer {
 
 		ClientLifecycleEvents.CLIENT_STARTED.register(client -> Pack.apply());
 		ClientTickEvents.END_CLIENT_TICK.register(Theme::tick);
+		ClientTickEvents.END_CLIENT_TICK.register(WorldLink::tick);
 		KeyMapping change = Compat.key("key.naviramenus.switch", InputConstants.KEY_J);
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {
 			while (change.consumeClick()) {

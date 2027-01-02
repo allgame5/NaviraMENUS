@@ -13,5 +13,5 @@ for i, bild in enumerate(sorted(quelle.glob("*.png"))):
     looks.append({"id": f"look-{i}", "name": bild.stem.title(), "file": datei, "slim": False, "cape": None})
 (ziel / "wardrobe" / "index.json").write_text(json.dumps({"worn": "look-1", "looks": looks}))
 (ziel / "discord.json").write_text(json.dumps({"id": "1", "name": "Synx", "avatar": None}))
-lied = {"title": "Nachtfahrt durch die Stadt", "artist": "Beispielband", "app": "Spotify", "playing": True, "position": 74, "duration": 214, "at": int(time.time() * 1000), "cover": "a"}
+lied = {"title": "Nachtfahrt durch die Stadt", "artist": "Beispielband", "app": "Spotify", "seek": True, "playing": True, "position": 74, "duration": 214, "at": int(time.time() * 1000), "cover": "a"}
 (ziel / "playing" / "lied.json").write_text(json.dumps(lied))

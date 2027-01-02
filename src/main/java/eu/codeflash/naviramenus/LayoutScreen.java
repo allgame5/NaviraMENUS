@@ -37,6 +37,11 @@ public final class LayoutScreen extends Screen implements MenuView {
 		Compat.open(parent -> new LayoutScreen(Component.translatable("naviramenus.news"), parent, NewsLayout::new));
 	}
 
+	/** Die eigene Welt für Freunde öffnen. */
+	public static void host() {
+		Compat.open(parent -> new LayoutScreen(Component.translatable("naviramenus.host"), parent, HostLayout::new));
+	}
+
 	@Override
 	public boolean mouseScrolled(double x, double y, double sideways, double amount) {
 		return this.layout.scroll(x, y, amount) || super.mouseScrolled(x, y, sideways, amount);

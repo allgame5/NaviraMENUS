@@ -9,6 +9,8 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.BooleanSupplier;
+import java.util.function.Consumer;
 
 import com.mojang.blaze3d.platform.InputConstants;
 
@@ -141,6 +143,13 @@ public final class OptionsLayout extends MenuLayout {
 		Tone.on(this.keys, Tone.SELECT);
 
 		video(options);
+		for (Settings setting : new Settings[] { Settings.MUSIC, Settings.MUSIC_TITLE, Settings.MUSIC_PAUSE, Settings.MUSIC_COVER, Settings.MUSIC_PROGRESS }) {
+			toggle(Page.SOUND, "player", setting.title, setting::on, on -> {
+				setting.set(on);
+				Settings.save();
+			});
+		}
+
 		options(Page.SOUND, "volume", Arrays.stream(SoundSource.values()).map(options::getSoundSourceOptionInstance).toArray(OptionInstance<?>[]::new));
 		options(Page.SOUND, "playback", options.soundDevice(), options.showSubtitles(), options.directionalAudio());
 		more(Page.SOUND, "playback", "sound");
@@ -164,21 +173,29 @@ public final class OptionsLayout extends MenuLayout {
 	}
 
 	private void video(Options options) {
-		Component boost = Component.translatable("naviramenus.boost");
-		AbstractWidget toggle = Ui.button(CommonComponents.optionStatus(boost, Boost.on()), button -> {
-			Boost.set(!Boost.on());
+		toggle(Page.VIDEO, "display", "naviramenus.boost", Boost::on, on -> {
+			Boost.set(on);
 			// Die anderen Regler zeigen sonst noch die Werte von vorher.
 			refresh();
-		}, (gfx, widget, highlighted) -> { });
-		OptionRow.compact(toggle);
-		Ui.paintWith(toggle, (gfx, widget, highlighted) -> OptionRow.paintCycle(widget, gfx));
-		this.rows.add(new Row(Page.VIDEO, "display", boost, Component.translatable("naviramenus.boost.info"), addInner(toggle), null, null));
+		});
 		options(Page.VIDEO, "display", options.fov(), options.guiScale(), options.gamma(), options.framerateLimit(), options.enableVsync(), options.fullscreen());
 		more(Page.VIDEO, "display", "display");
 		options(Page.VIDEO, "quality", options.renderDistance(), options.simulationDistance());
 		more(Page.VIDEO, "quality", "quality");
 		options(Page.VIDEO, "quality", options.cloudStatus(), options.particles(), options.ambientOcclusion(), options.entityShadows(), options.entityDistanceScaling(), options.biomeBlendRadius(), options.prioritizeChunkUpdates());
 		options(Page.VIDEO, "play", options.bobView(), options.attackIndicator(), options.mainHand(), options.showAutosaveIndicator());
+	}
+
+	/** Ein eigener Schalter zwischen denen von Minecraft. */
+	private void toggle(Page page, String section, String key, BooleanSupplier on, Consumer<Boolean> set) {
+		Component name = Component.translatable(key);
+		AbstractWidget toggle = Ui.button(CommonComponents.optionStatus(name, on.getAsBoolean()), button -> {
+			set.accept(!on.getAsBoolean());
+			button.setMessage(CommonComponents.optionStatus(name, on.getAsBoolean()));
+		}, (gfx, widget, highlighted) -> { });
+		OptionRow.compact(toggle);
+		Ui.paintWith(toggle, (gfx, widget, highlighted) -> OptionRow.paintCycle(widget, gfx));
+		this.rows.add(new Row(page, section, name, info(key), addInner(toggle), null, null));
 	}
 
 	/** Regler, deren Wert sich woanders geändert hat, werden durch neue ersetzt. */
@@ -231,7 +248,7 @@ public final class OptionsLayout extends MenuLayout {
 
 	/** Eigene Erklärung, sonst die von Minecraft, sonst keine. */
 	private static Component info(String key) {
-		for (String name : new String[] { "naviramenus.info." + key, key + ".tooltip", key + ".description" }) {
+		for (String name : new String[] { "naviramenus.info." + key, key + ".info", key + ".tooltip", key + ".description" }) {
 			if (Language.getInstance().has(name)) {
 				return Component.translatable(name);
 			}

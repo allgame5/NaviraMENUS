@@ -198,7 +198,11 @@ public final class Ui {
 
 	/** Verlassen und Ähnliches. */
 	public static PaintedButton.Painter danger(Icon icon, Component text) {
-		return (gfx, widget, highlighted) -> filled(gfx, widget, highlighted ? "danger_hover" : "danger", icon, Type.NORMAL, text, DANGER);
+		return danger(icon, Type.NORMAL, text);
+	}
+
+	static PaintedButton.Painter danger(Icon icon, Type type, Component text) {
+		return (gfx, widget, highlighted) -> filled(gfx, widget, highlighted ? "danger_hover" : "danger", icon, type, text, DANGER);
 	}
 
 	/** Einstellungszeile mit Schalter. */

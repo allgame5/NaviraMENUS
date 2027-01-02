@@ -10,6 +10,7 @@ import java.util.Map;
 
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.CreditsAndAttributionScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
@@ -62,11 +63,19 @@ public final class TitleLayout extends MenuLayout {
 		}
 
 		this.news = Tone.on(add(Ui.button(Component.translatable("naviramenus.news"), button -> LayoutScreen.news(), (gfx, widget, highlighted) -> {
-			if (!News.items().isEmpty()) {
-				headline(gfx, widget, News.items().get(0), highlighted);
+			Ui.small(Icon.NEWS, false).paint(gfx, widget, highlighted);
+
+			if (News.unread()) {
+				int x = widget.getX() + 13;
+				int y = widget.getY() + 3;
+				int color = Gfx.faded(Theme.current().bright);
+				gfx.fill(x + 1, y, x + 4, y + 5, color);
+				gfx.fill(x, y + 1, x + 1, y + 4, color);
+				gfx.fill(x + 4, y + 1, x + 5, y + 4, color);
 			}
 		})), Tone.PAGE);
-		this.media = new MediaCard(this);
+		this.news.setTooltip(Tooltip.create(this.news.getMessage()));
+		this.media = new MediaCard(this, Settings.MUSIC_TITLE);
 		this.player = figure();
 	}
 
@@ -75,44 +84,12 @@ public final class TitleLayout extends MenuLayout {
 		return (highlighted ? Ui.INK : Ui.MUTED) & 0xFFFFFF | Math.round((highlighted ? 0xFF : 0x99) * (1F - this.raised)) << 24;
 	}
 
-	/** Die neueste Meldung als schmale Karte. */
-	private static void headline(Gfx gfx, AbstractWidget widget, News.Item item, boolean highlighted) {
-		int x = widget.getX();
-		int y = widget.getY();
-		int width = widget.getWidth();
-		gfx.sprite("bar", x, y, width, widget.getHeight());
-
-		if (highlighted) {
-			gfx.sprite("pill", x + 2, y + 2, width - 4, widget.getHeight() - 4);
-		}
-
-		gfx.sprite("inset", x + 4, y + 4, 24, 24);
-		Icon.NEWS.paint(gfx, x + 11, y + 11, 10);
-		Ui.left(gfx, Component.literal(NewsLayout.date(item)), Ui.Type.SMALL, x + 33, y + 10, width - 40, Ui.MUTED);
-		Ui.wandering(gfx, Component.literal(item.title()), Ui.Type.NORMAL, x + 33, y + 21, width - 40, Ui.INK);
-	}
-
-	/** Über dem Titel: links die Musik, rechts die News. Fehlt eines, bekommt das andere mehr Platz. */
-	private void strip(Gfx gfx, int top, int bottom) {
-		boolean room = bottom - top >= MediaCard.HEIGHT + 2 * GAP;
-		boolean playing = this.media.visible() && room;
-		boolean news = !News.items().isEmpty() && room;
-		int y = Math.min(top + GAP + 2, bottom - GAP - MediaCard.HEIGHT);
-		int width = column();
-		int split = playing && news ? (width - GAP) * 11 / 20 : 0;
-
-		if (playing) {
-			this.media.paint(gfx, edge(), y, split == 0 ? Math.min(width, 190) : split);
+	/** Über dem Titel: was gerade läuft. */
+	private void music(Gfx gfx, int top, int bottom) {
+		if (bottom - top >= MediaCard.HEIGHT + 2 * GAP && this.media.visible()) {
+			this.media.paint(gfx, edge(), Math.min(top + GAP + 2, bottom - GAP - MediaCard.HEIGHT), Math.min(column(), 200));
 		} else {
 			this.media.hide();
-		}
-
-		this.news.active = news;
-
-		if (news) {
-			place(this.news, edge() + (split == 0 ? 0 : split + GAP), y, split == 0 ? Math.min(width, 150) : width - GAP - split, MediaCard.HEIGHT);
-		} else {
-			hide(this.news);
 		}
 	}
 
@@ -220,6 +197,15 @@ public final class TitleLayout extends MenuLayout {
 		}
 
 		icons.sort((a, b) -> Integer.compare(a.getX(), b.getX()));
+		this.news.active = Settings.NEWS.on();
+
+		if (this.news.active) {
+			place(this.news, right, barTop() + 1, 20, 20);
+			icons.add(0, this.news);
+		} else {
+			hide(this.news);
+		}
+
 		boolean below = bar(gfx, tabs, iconsFromRight(gfx, icons, right));
 		int top = below ? BAR_TOP + 2 * BAR_HEIGHT + GAP : BAR_TOP + BAR_HEIGHT;
 
@@ -293,7 +279,7 @@ public final class TitleLayout extends MenuLayout {
 			grid(this.cards.subList(0, this.entries.size()), Recent.MAX, margin(), cardsTop + Math.round(this.lowered * (this.screen.height - cardsTop + GAP)), column(), CARD_HEIGHT, 0);
 		}
 
-		strip(gfx, top, hero);
+		music(gfx, top, hero);
 		int buttons = hero(gfx, hero, tags(entry), entry == null ? Component.translatable("naviramenus.no_world") : entry.name(), info(entry), column());
 		this.play.active = entry != null;
 

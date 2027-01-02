@@ -1,7 +1,9 @@
-- Garderobe: Klick auf deine Figur, Skins ansehen, von Spielern holen und anziehen, dazu Capes und Gesten. Dieselben Outfits wie im Navira Launcher
-- Optionen im neuen Look: Bereiche links, Suche über alles, Erklärung zu jeder Einstellung und eine Tastatur, die belegte und doppelt belegte Tasten zeigt
-- Läuft gerade: Spotify, Browser und andere Player auf Startseite und im Pausemenü, mit Steuerung (braucht den offenen Navira Launcher)
-- News von Navira und Minecraft auf der Startseite
-- Sattere Klänge mit Varianten, damit es nie eintönig klingt
+- **Mit Freunden spielen:** Öffne deine Einzelspieler-Welt direkt im Pausemenü. Deine Freunde treten mit einer Adresse bei, ganz ohne Portfreigabe und ohne Mod
+- Dazu eine Schaltzentrale: Adresse kopieren oder erneuern, Welt speichern, Spieler annehmen, rauswerfen und sperren
+- Musik-Player zum Einstellen unter Optionen → Musik & Geräusche: an oder aus, auf der Startseite, im Pausemenü, mit oder ohne Cover und Fortschrittsleiste
+- Neue Musikkarte: bewegte Balken, App-Name, Bild in der Designfarbe, wenn es kein Cover gibt, und Spulen per Klick auf die Leiste
+- News sind jetzt ein kleines Zeichen oben rechts statt einer Karte. Ein Punkt zeigt, wenn es etwas Neues gibt. Abschaltbar im Navira-Design
+- Der Schalter für den FPS-Schub in den Grafikeinstellungen zeigt seinen Stand sofort richtig an
 
+Der Musik-Player braucht den offenen Navira Launcher, für das Spulen ab Version 1.8.1.
 Eine Datei für Minecraft 1.21 bis 26.4.1. Braucht Fabric, die Fabric API und [NaviraCORE](https://github.com/allgame5/NaviraCORE/releases/latest).

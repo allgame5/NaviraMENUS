@@ -10,6 +10,9 @@ on:
         description: Auch außerhalb von main jede Version starten
         type: boolean
         default: false
+      nur:
+        description: Nur diese Version starten, etwa 26.3
+        default: ''
 
 permissions:
   contents: read
@@ -32,7 +35,9 @@ jobs:
         run: |
           alle=$(jq -c 'keys_unsorted' targets.json)
           echo "liste=$alle" >> "$GITHUB_OUTPUT"
-          if [ "$GITHUB_REF" = refs/heads/main ] || [ "${{ inputs.alle }}" = true ]; then
+          if [ -n "${{ inputs.nur }}" ]; then
+            echo 'test=["${{ inputs.nur }}"]' >> "$GITHUB_OUTPUT"
+          elif [ "$GITHUB_REF" = refs/heads/main ] || [ "${{ inputs.alle }}" = true ]; then
             echo "test=$alle" >> "$GITHUB_OUTPUT"
           else
             echo 'test=["1.21.1","26.2"]' >> "$GITHUB_OUTPUT"
@@ -67,6 +72,23 @@ jobs:
           name: teil-${{ matrix.mc }}
           path: build/libs/naviramenus-*.jar
           if-no-files-found: error
+
+  worldlink:
+    name: WorldLink-Relay
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      # Der Tunnel der Mod nutzt nichts von Minecraft und läuft hier direkt gegen den Relay.
+      - run: |
+          curl -fsSLo /tmp/gson.jar https://repo1.maven.org/maven2/com/google/code/gson/gson/2.13.1/gson-2.13.1.jar
+          javac --release 17 -d /tmp/tunnel -cp /tmp/gson.jar src/main/java/eu/codeflash/naviramenus/Tunnel.java worldlink/test/TunnelProbe.java
+          cd worldlink
+          TUNNEL_CLASSPATH=/tmp/tunnel:/tmp/gson.jar npm test
+          docker build -t worldlink . && docker run -d --name relay --read-only --tmpfs /tmp --cap-drop ALL worldlink
+          sleep 3; docker logs relay; docker logs relay | grep -q 'Adresse für die Mod: worldlink.navira.codeflash.eu:6468#'
 
   eine-jar:
     name: Eine Jar für alle Versionen
@@ -106,7 +128,7 @@ jobs:
         with:
           name: NaviraMenus
           path: fertig
-      - run: sudo apt-get update && sudo apt-get install -y xvfb xdotool imagemagick libgl1-mesa-dri mesa-vulkan-drivers
+      - run: sudo apt-get update && sudo apt-get install -y xvfb xdotool imagemagick xclip libgl1-mesa-dri mesa-vulkan-drivers
       - run: chmod +x ./gradlew && bash .github/starttest.sh "${{ matrix.mc }}" fertig/NaviraMenus.jar
       - uses: actions/upload-artifact@v7
         if: always()
@@ -118,7 +140,7 @@ jobs:
 
   # Stellt die Jar nach bestandenem Test unter „Releases“ bereit.
   release:
-    needs: [eine-jar, starttest]
+    needs: [eine-jar, starttest, worldlink]
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     permissions:

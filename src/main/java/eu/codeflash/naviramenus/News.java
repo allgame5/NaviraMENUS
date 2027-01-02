@@ -1,6 +1,7 @@
 package eu.codeflash.naviramenus;
 
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
@@ -20,12 +21,14 @@ final class News {
 	record Item(boolean navira, String title, String text, Instant date, String url) {
 	}
 
+	private static final String SEEN = "news-seen.json";
 	private static final long AGE = 3_600_000L;
 	private static final String MOJANG = "https://launchercontent.mojang.com/v2/";
 	private static final String[][] PROJECTS = { { "Navira", "Navira Launcher" }, { "Navira_Client", "Navira Client" }, { "NaviraMENUS", "Navira Menus" }, { "NaviraSOCIALS", "NaviraSocials" } };
 
 	private static List<Item> items = List.of();
 	private static long loaded;
+	private static String seen;
 	private static boolean loading;
 
 	private News() {
@@ -47,6 +50,33 @@ final class News {
 		return items;
 	}
 
+	/** Ob es etwas gibt, das neuer ist als beim letzten Blick auf die News. */
+	static boolean unread() {
+		if (items().isEmpty()) {
+			return false;
+		}
+
+		if (seen == null) {
+			seen = Shared.text(Shared.json(SEEN), "date");
+		}
+
+		return !items.get(0).date().toString().equals(seen);
+	}
+
+	static void read() {
+		if (unread()) {
+			seen = items.get(0).date().toString();
+			JsonObject object = new JsonObject();
+			object.addProperty("date", seen);
+
+			try {
+				Shared.write(SEEN, object.toString().getBytes(StandardCharsets.UTF_8));
+			} catch (IOException e) {
+				System.err.println("[Navira Menus] News-Stand nicht gespeichert: " + e);
+			}
+		}
+	}
+
 	static boolean loading() {
 		return loading;
 	}
@@ -62,7 +92,7 @@ final class News {
 				JsonObject each = element.getAsJsonObject();
 
 				if (Shared.text(each, "category").contains("Java")) {
-					found.add(new Item(false, Shared.text(each, "title"), Shared.text(each, "text"), LocalDate.parse(Shared.text(each, "date")).atStartOfDay().toInstant(ZoneOffset.UTC), Shared.text(each, "readMoreLink")));
+					found.add(new Item(false, Shared.text(each, "title"), plain(Shared.text(each, "text")), LocalDate.parse(Shared.text(each, "date")).atStartOfDay().toInstant(ZoneOffset.UTC), Shared.text(each, "readMoreLink")));
 				}
 			}
 		});
@@ -71,7 +101,7 @@ final class News {
 				JsonObject each = element.getAsJsonObject();
 
 				if (Shared.text(each, "type").equals("release") && found.size() < 6) {
-					found.add(new Item(false, Shared.text(each, "title"), Shared.text(each, "shortText"), Instant.parse(Shared.text(each, "date")), "https://www.minecraft.net/en-us/article"));
+					found.add(new Item(false, Shared.text(each, "title"), plain(Shared.text(each, "shortText")), Instant.parse(Shared.text(each, "date")), "https://www.minecraft.net/en-us/article"));
 				}
 			}
 		});
