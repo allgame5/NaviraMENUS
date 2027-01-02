@@ -271,6 +271,7 @@ for i in $(seq 20); do grep -q "Welt online" relay.log && break; sleep 1; done
 sleep 1
 foto host-an
 klick 1624 452
+grep -oE '(hosted on port|port) ?[0-9]+|Starting integrated.*|on port [0-9]+' client.log | tail -3
 adresse=$(timeout 5 xclip -o -selection clipboard)
 echo "WORLDLINK Adresse $adresse"
 gast() { timeout 70 node worldlink/test/gast.js 25570 "$adresse" "$@"; }

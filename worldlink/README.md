@@ -4,8 +4,8 @@ Der Relay hinter „Mit Freunden spielen“ in Navira Menus. Er bringt Freunde i
 beim Host. Freunde brauchen keine Mod, nur die Adresse.
 
 ```
-Freund ── Minecraft ──► Relay :25565 ◄── TLS ── Navira Menus ──► Welt auf dem PC des Hosts
-                        abc23xyz.worldlink.navira.codeflash.eu
+Freund ── Minecraft ──► Relay :6469 ◄── TLS ── Navira Menus ──► Welt auf dem PC des Hosts
+                        abc23xyz.worldlink.navira.codeflash.eu:6469
 ```
 
 Der Host baut nur Verbindungen nach außen auf. Der Relay liest den ersten Gruß von Minecraft, findet über die Adresse darin die
@@ -15,7 +15,8 @@ Welt und reicht danach alle Bytes ungelesen durch.
 
 1. **DNS:** zwei A-Einträge auf die IP des Servers, bei Cloudflare mit grauer Wolke („Nur DNS“):
    `worldlink.navira.codeflash.eu` und `*.worldlink.navira.codeflash.eu`
-2. **Firewall:** TCP `25565` (Freunde) und `6468` (Mod) öffnen.
+2. **Firewall:** TCP `6469` (Freunde) und `6468` (Mod) öffnen. Beide liegen im Bereich 6000–7000 neben
+   NaviraSOCIALS (`6466`) und NaviraCORE (`6467`).
 3. **Starten**, braucht nur Docker:
 
    ```
@@ -40,7 +41,7 @@ Andere Werte kommen in `worldlink/.env`:
 | Name | Voreinstellung | |
 | --- | --- | --- |
 | `DOMAIN` | `worldlink.navira.codeflash.eu` | Die Welten bekommen Unteradressen davon |
-| `GAME_PORT` | `25565` | Bei einem anderen Port steht er mit in der Adresse |
+| `GAME_PORT` | `6469` | Steht mit in der Adresse. Nur bei `25565` fällt er dort weg |
 | `LINK_PORT` | `6468` | |
 | `MAX_WORLDS` | `200` | Welten gleichzeitig |
 
@@ -58,6 +59,8 @@ Aktualisieren: `git pull && docker compose up -d --build`. Wer gerade über den 
 
 ## Grenzen
 
+- Alle Welten teilen sich einen Port, der Relay unterscheidet sie an der Unteradresse. Auf dem PC des Hosts nimmt die Mod einen
+  freien Port zwischen 6000 und 7000.
 - Minecraft lässt in einer Einzelspieler-Welt höchstens 8 Spieler zu.
 - Die Leitung des Hosts und die Entfernung zum Relay bestimmen den Ping.
 - Vor Minecraft 26.2 bleibt die Welt nach dem Schließen im lokalen Netz sichtbar. Beitreten kann dann trotzdem niemand.

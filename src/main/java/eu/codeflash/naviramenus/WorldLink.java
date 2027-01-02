@@ -47,6 +47,9 @@ public final class WorldLink {
 	private static final String RELAY = "";
 
 	private static final String FILE = "worldlink.json";
+	/** In diesem Bereich öffnet Minecraft die Welt auf dem eigenen PC. */
+	private static final int FIRST_PORT = 6000;
+	private static final int LAST_PORT = 7000;
 	private static final int SNAPSHOT_TICKS = 10;
 	private static final int MAX_REQUESTS = 20;
 	private static final DateTimeFormatter CLOCK = DateTimeFormatter.ofPattern("HH:mm:ss");
@@ -147,13 +150,8 @@ public final class WorldLink {
 		}
 
 		if (!world.isPublished()) {
-			try (ServerSocket free = new ServerSocket(0)) {
-				int port = free.getLocalPort();
-				free.close();
-				opened = Compat.publish(world, port);
-			} catch (IOException e) {
-				opened = false;
-			}
+			int port = freePort();
+			opened = port > 0 && Compat.publish(world, port);
 
 			if (!opened) {
 				fail("lan");
@@ -168,6 +166,29 @@ public final class WorldLink {
 
 		server = world;
 		connect(target);
+	}
+
+	/** Ein freier Port zwischen {@link #FIRST_PORT} und {@link #LAST_PORT} oder -1. */
+	private static int freePort() {
+		int count = LAST_PORT - FIRST_PORT + 1;
+		int start = ThreadLocalRandom.current().nextInt(count);
+
+		for (int i = 0; i < count; i++) {
+			int port = FIRST_PORT + (start + i) % count;
+
+			// Discord sucht sich auf jedem PC einen dieser Ports.
+			if (port >= 6463 && port <= 6472) {
+				continue;
+			}
+
+			try (ServerSocket free = new ServerSocket(port)) {
+				return port;
+			} catch (IOException e) {
+				// Belegt, dann der nächste.
+			}
+		}
+
+		return -1;
 	}
 
 	private static void connect(Tunnel.Address target) {
