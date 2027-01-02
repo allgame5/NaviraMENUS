@@ -280,7 +280,7 @@ grep -q '^kick.*asked' gast1.log || mangel "Ein neuer Gast wird nicht erst angef
 sleep 1
 foto host-anfrage
 klick 1388 760
-gast Freund bleiben > gast2.log &
+gast Freund bleiben > gast2.log 2>&1 &
 for i in $(seq 20); do grep -q '^drin' gast2.log && break; sleep 1; done
 grep -q '^drin' gast2.log || mangel "Ein angenommener Gast kommt nicht in die Welt."
 sleep 2

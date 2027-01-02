@@ -58,10 +58,12 @@ if (!name) process.exit(0);
 
 let phase = 'login';
 const game = connect((id, body) => {
+  if (phase === 'login') log('paket', id, body.subarray(0, 60).toString('hex'));
   if (phase === 'login') {
     if (id === 0) log('kick', body.subarray(readVarInt(body, 0)[1]).toString());
     else if (id === 1) log('verschlüsselt');
     else if (id === 3) game.threshold = readVarInt(body, 0)[0];
+    else if (id === 6) game.send(5); // ab 26.4: Der Server handelt vor dem Abschluss noch Optionen aus.
     else if (id === 2) { game.send(3); phase = 'config'; }
   } else if (phase === 'config') {
     if (id === 2) log('kick', body.toString());

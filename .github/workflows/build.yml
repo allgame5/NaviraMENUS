@@ -87,8 +87,8 @@ jobs:
           javac --release 17 -d /tmp/tunnel -cp /tmp/gson.jar src/main/java/eu/codeflash/naviramenus/Tunnel.java worldlink/test/TunnelProbe.java
           cd worldlink
           TUNNEL_CLASSPATH=/tmp/tunnel:/tmp/gson.jar npm test
-          docker build -t worldlink . && docker run -d --name w --read-only --tmpfs /tmp --cap-drop ALL worldlink
-          sleep 3; docker logs w; docker logs w | grep -q 'Adresse für die Mod: worldlink.navira.codeflash.eu:6468#'
+          docker build -t worldlink . && docker run -d --name relay --read-only --tmpfs /tmp --cap-drop ALL worldlink
+          sleep 3; docker logs relay; docker logs relay | grep -q 'Adresse für die Mod: worldlink.navira.codeflash.eu:6468#'
 
   eine-jar:
     name: Eine Jar für alle Versionen
