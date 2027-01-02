@@ -57,14 +57,13 @@ const protocol = await new Promise((resolve) => {
 if (!name) process.exit(0);
 
 let phase = 'login';
+let later = -1;
 const game = connect((id, body) => {
-  if (phase === 'login') log('paket', id, body.subarray(0, 60).toString('hex'));
   if (phase === 'login') {
     if (id === 0) log('kick', body.subarray(readVarInt(body, 0)[1]).toString());
     else if (id === 1) log('verschlüsselt');
-    else if (id === 3) game.threshold = readVarInt(body, 0)[0];
-    else if (id === 6) game.send(5); // ab 26.4: Der Server handelt vor dem Abschluss noch Optionen aus.
-    else if (id === 2) { game.send(3); phase = 'config'; }
+    else if (id === 3) { later = readVarInt(body, 0)[0]; if (protocol < 778) game.threshold = later; }
+    else if (id === 2) { game.send(3); game.threshold = later; phase = 'config'; } // Ab 26.4 wird erst ab hier komprimiert.
   } else if (phase === 'config') {
     if (id === 2) log('kick', body.toString());
     else if (id === 3) {
